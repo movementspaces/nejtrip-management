@@ -634,6 +634,7 @@ function App() {
           <DashboardView records={records} stats={stats} />
         ) : activeKey === 'expenses' && isModalOpen ? (
           <ExpenseForm
+            editing={editing}
             trips={records.trips || []}
             vendors={records.vendors || []}
             employees={records.employees || []}
@@ -643,6 +644,11 @@ function App() {
               if (!supabase || !session) return;
               setLoading(true); setMessage('');
               try {
+                if (editing) {
+                  // Edit mode: delete old then insert new
+                  const { error: deleteError } = await supabase.from('expenses').delete().eq('id', editing.id);
+                  if (deleteError) throw deleteError;
+                }
                 for (const payload of items) {
                   const { error } = await supabase.from('expenses').insert(payload);
                   if (error) throw error;

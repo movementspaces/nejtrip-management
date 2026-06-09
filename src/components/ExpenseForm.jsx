@@ -67,15 +67,48 @@ const s = {
   tabGroup: { display: 'flex', gap: 8, marginBottom: 12 },
 };
 
-export function ExpenseForm({ trips = [], vendors = [], employees = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
-  const [showTripModal, setShowTripModal] = useState(true);
-  const [tripSelected, setTripSelected] = useState(false);
+export function ExpenseForm({ editing = null, trips = [], vendors = [], employees = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
+  const [showTripModal, setShowTripModal] = useState(!editing); // Don't show modal if editing
+  const [tripSelected, setTripSelected] = useState(!!editing); // Pre-selected if editing
   const [selectionMode, setSelectionMode] = useState('trip');
-  const [tripId, setTripId] = useState('');
+  const [tripId, setTripId] = useState(editing ? editing.trip_id : '');
   const [batchName, setBatchName] = useState('');
   const [vendorExpenses, setVendorExpenses] = useState([]);
   const [customExpenses, setCustomExpenses] = useState([]);
   const [salaryExpenses, setSalaryExpenses] = useState([]);
+
+  // Pre-populate expenses if editing
+  React.useEffect(() => {
+    if (editing && tripSelected) {
+      // Populate expenses based on editing data
+      const trip = trips.find(t => t.id === editing.trip_id);
+      
+      if (editing.vendor_id && editing.expense_category) {
+        // Vendor expense
+        setVendorExpenses([{
+          vendor_id: editing.vendor_id,
+          employee_id: '',
+          amount: editing.amount,
+          expense_date: editing.expense_date
+        }]);
+      } else if (editing.expense_category === 'Gaji') {
+        // Salary expense
+        setSalaryExpenses([{
+          employee_id: '',
+          keterangan: editing.notes?.replace(/^Gaji: [\w\s]+ - /, '') || '',
+          amount: editing.amount,
+          expense_date: editing.expense_date
+        }]);
+      } else {
+        // Custom expense
+        setCustomExpenses([{
+          custom_category: editing.expense_category,
+          amount: editing.amount,
+          expense_date: editing.expense_date
+        }]);
+      }
+    }
+  }, [editing, tripSelected]);
 
   // Group Via Pelni trips by batch
   const groupedByBatch = {};
