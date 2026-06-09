@@ -1,0 +1,301 @@
+import {
+  BarChart3,
+  Bell,
+  Calendar,
+  ChartLine,
+  ClipboardCheck,
+  CreditCard,
+  FileText,
+  MapPin,
+  PieChart,
+  Ticket,
+  Truck,
+  UserCheck,
+  Users,
+  DollarSign,
+  TrendingUp
+} from 'lucide-react';
+
+export function field(name, label, type = 'text', required = false, selectOptions = []) {
+  return { name, label, type, required, selectOptions };
+}
+
+export function relation(name, label, target) {
+  return { name, label, type: 'relation', target };
+}
+
+export const tables = [
+  {
+    key: 'dashboard',
+    label: 'Dasbor Utama',
+    title: 'Ringkasan Operasional',
+    description: 'Lihat metrik real-time, arus kas, dan ringkasan setiap modul sebelum masuk ke data detail.',
+    columns: []
+  },
+  {
+    key: 'users',
+    label: 'Kelola User',
+    title: 'Manajemen User & Role',
+    description: 'Kelola user account, assign role, dan atur permissions.',
+    columns: [
+      field('email', 'Email', 'email', true),
+      field('role', 'Role', 'select', true, ['owner', 'admin']),
+      field('last_sign_in_at', 'Terakhir Login', 'datetime'),
+    ]
+  },
+  {
+    key: 'trips',
+    label: 'Trip',
+    title: 'Manajemen Trip',
+    description: 'Kelola paket perjalanan, kuota, harga, tanggal, dan ringkasan omset, biaya, serta profit per trip.',
+    columns: [
+      field('trip_type', 'Jenis Trip', 'select', true, ['Open Trip', 'Via Pelni', 'Via Fastboat']),
+      field('trip_category', 'Kategori Trip', 'select', true, ['Open Trip', 'Private Trip']),
+      field('trip_code', 'Kode Trip', 'text', false),
+      field('trip_name', 'Nama Trip', 'text', true),
+      field('start_date', 'Mulai', 'date'),
+      field('end_date', 'Selesai', 'date'),
+      field('quota', 'Kuota', 'number'),
+      field('package_price', 'Harga Paket', 'currency'),
+      field('transport_included', 'Transport Termasuk', 'boolean'),
+      field('meeting_point', 'Meeting Point', 'select', false, ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda']),
+      field('status', 'Status', 'select', false, ['Perencanaan', 'Terkonfirmasi', 'Dalam Perjalanan', 'Selesai', 'Batal'])
+    ]
+  },
+  {
+    key: 'participants',
+    label: 'Peserta',
+    title: 'Manajemen Peserta',
+    description: 'Rekam peserta, no KTP, kontak, status pembayaran dan proses komunikasi WA per peserta.',
+    columns: [
+      relation('trip_id', 'Trip', 'trips'),
+      field('full_name', 'Nama Lengkap', 'text', true),
+      field('id_number', 'No. KTP', 'text'),
+      field('phone', 'Telepon'),
+      field('city', 'Kota'),
+      field('payment_status', 'Status Bayar', 'select', false, ['Unpaid', 'DP 50%', 'Lunas']),
+      field('payment_deadline', 'Deadline Bayar', 'date'),
+      field('wa_group_joined', 'Masuk Grup WA', 'boolean'),
+      field('trip_status', 'Status Trip', 'select', false, ['Terdaftar', 'Berlangsung', 'Selesai'])
+    ]
+  },
+  {
+    key: 'itineraries',
+    label: 'Itinerary',
+    title: 'Rencana Itinerary',
+    description: 'Atur rencana aktivitas harian dengan konteks trip dan tindak lanjut komunikasi sesuai lokasi.',
+    columns: [
+      relation('trip_id', 'Trip', 'trips'),
+      field('day_number', 'Hari Ke', 'number', true),
+      field('activity_time', 'Waktu', 'time'),
+      field('activity_title', 'Aktivitas', 'text', true),
+      field('notes', 'Catatan Tambahan', 'text')
+    ]
+  },
+  {
+    key: 'expenses',
+    label: 'Pengeluaran',
+    title: 'Pengeluaran Trip & Operasional',
+    description: 'Input manual semua pengeluaran per trip. Termasuk biaya internal dan barang luar open trip.',
+    columns: [
+      relation('trip_id', 'Trip', 'trips'),
+      relation('vendor_id', 'Vendor', 'vendors'),
+      field('expense_category', 'Kategori', 'text'),
+      field('amount', 'Jumlah', 'currency'),
+      field('expense_date', 'Tanggal Biaya', 'date'),
+      field('notes', 'Catatan', 'text'),
+      // field('external_item', 'Barang Non-Trip', 'boolean'),
+      // field('receipt_url', 'Bukti / Lokasi Simpan', 'url')
+    ]
+  },
+  {
+    key: 'profit_distributions',
+    label: 'Dana & Profit',
+    title: 'Dana Darurat dan Laba',
+    description: 'Kelola dana cadangan, dana darurat, pembagian bonus, dan proyeksi laba.',
+    columns: [
+      relation('trip_id', 'Trip', 'trips'),
+      field('total_income', 'Total Pendapatan', 'currency'),
+      field('total_expense', 'Total Pengeluaran', 'currency'),
+      field('net_profit', 'Laba Bersih', 'currency'),
+      field('emergency_fund', 'Dana Darurat (10%)', 'currency'),
+      field('company_cash', 'Kas Perusahaan (40%)', 'currency'),
+      field('team_bonus', 'Bonus Tim (20%)', 'currency'),
+      field('owner1_share', 'Owner 1 (15%)', 'currency'),
+      field('owner2_share', 'Owner 2 (15%)', 'currency')
+    ]
+  },
+  {
+    key: 'inventories',
+    label: 'Inventory',
+    title: 'Manajemen Inventory',
+    description: 'Rekam inventaris, harga, PIC, dan status balik modal.',
+    columns: [
+      field('item_name', 'Nama Item', 'text', true),
+      field('unit_price', 'Harga', 'currency'),
+      relation('employee_id', 'PIC', 'employees'),
+      field('category', 'Kategori', 'select', true, ['Aset Snorkeling', 'Aset Dokumentasi']),
+      field('unit_quantity', 'Jumlah Unit', 'number', true),
+      field('returned_to_profit', 'Balik Modal', 'boolean')
+    ]
+  },
+  {
+    key: 'payments',
+    label: 'Pembayaran',
+    title: 'Catatan Pembayaran',
+    description: 'Catat status pembayaran DP / lunas peserta dengan bukti dan riwayat WA.',
+    columns: [
+      relation('participant_id', 'Peserta', 'participants'),
+      field('payment_type', 'Tipe Bayar'),
+      field('amount', 'Jumlah', 'currency'),
+      field('payment_method', 'Metode'),
+      field('payment_date', 'Tanggal Bayar', 'date'),
+      field('proof_url', 'URL Bukti', 'url')
+    ]
+  },
+  {
+    key: 'follow_ups',
+    label: 'Tindak Lanjut',
+    title: 'Tindak Lanjut WA',
+    description: 'Siapkan pengingat pembayaran, follow up WA grup, dan status komunikasi peserta.',
+    columns: [
+      relation('participant_id', 'Peserta', 'participants'),
+      field('reminder_type', 'Jenis Pengingat'),
+      field('reminder_date', 'Tanggal Pengingat', 'date'),
+      field('sent_at', 'Terkirim Pada', 'datetime'),
+      field('status', 'Status'),
+      field('wa_link', 'Link WhatsApp', 'url')
+    ]
+  },
+  {
+    key: 'employees',
+    label: 'Karyawan',
+    title: 'Data Karyawan',
+    description: 'Rekam karyawan, bonus, dan PIC untuk trip.',
+    columns: [
+      field('full_name', 'Nama Lengkap', 'text', true),
+      field('position', 'Posisi'),
+      field('id_number', 'No. KTP', 'text'),
+      field('phone', 'Telepon'),
+      field('email', 'Email', 'email')
+    ]
+  },
+  {
+    key: 'vendors',
+    label: 'Vendor',
+    title: 'Data Vendor',
+    description: 'Mitra transport, hotel, konsumsi, dokumentasi, dan kebutuhan operasional.',
+    columns: [
+      field('vendor_name', 'Nama Vendor', 'text', true),
+      field('vendor_type', 'Tipe Vendor'),
+      field('price', 'Harga', 'currency'),
+      field('contact_person', 'PIC'),
+      field('phone', 'Telepon')
+    ]
+  },
+  {
+    key: 'trip_transports',
+    label: 'Transport Trip',
+    title: 'Transport Trip',
+    description: 'Transportasi per trip beserta vendor, provider, dan rute.',
+    columns: [
+      relation('trip_id', 'Trip', 'trips'),
+      relation('vendor_id', 'Vendor', 'vendors'),
+      field('transport_type', 'Tipe Transport'),
+      field('provider', 'Provider'),
+      field('route', 'Rute'),
+      field('included', 'Termasuk Paket', 'boolean')
+    ]
+  },
+  {
+    key: 'participant_transports',
+    label: 'Tiket',
+    title: 'Tiket Peserta',
+    description: 'Tiket transport peserta, nomor tiket, file, dan status.',
+    columns: [
+      relation('participant_id', 'Peserta', 'participants'),
+      relation('trip_transport_id', 'Transport Trip', 'trip_transports'),
+      field('ticket_number', 'Nomor Tiket'),
+      field('ticket_file', 'File Tiket', 'url'),
+      field('ticket_status', 'Status Tiket')
+    ]
+  },
+  {
+    key: 'trip_crews',
+    label: 'Kru Trip',
+    title: 'Penugasan Kru Trip',
+    description: 'Penugasan kru atau tour leader untuk setiap trip.',
+    columns: [
+      relation('trip_id', 'Trip', 'trips'),
+      relation('employee_id', 'Karyawan', 'employees'),
+      field('role', 'Peran'),
+      field('fee', 'Fee', 'currency')
+    ]
+  },
+  {
+    key: 'evaluations',
+    label: 'Evaluasi',
+    title: 'Evaluasi Trip',
+    description: 'Rating layanan hotel, transport, TL, dan dokumentasi.',
+    columns: [
+      relation('trip_id', 'Trip', 'trips'),
+      field('hotel_rating', 'Hotel', 'rating'),
+      field('transport_rating', 'Transport', 'rating'),
+      field('tl_rating', 'Tour Leader', 'rating'),
+      field('documentation_rating', 'Dokumentasi', 'rating')
+    ]
+  }
+];
+
+export const labelFields = {
+  trips: ['trip_code', 'trip_name'],
+  participants: ['full_name', 'phone'],
+  vendors: ['vendor_name', 'vendor_type'],
+  employees: ['full_name', 'position'],
+  trip_transports: ['transport_type', 'route'],
+  itineraries: ['activity_title', 'activity_time']
+};
+
+export const navIconMap = {
+  dashboard: PieChart,
+  users: UserCheck,
+  trips: ChartLine,
+  participants: Users,
+  itineraries: Calendar,
+  expenses: FileText,
+  profit_distributions: DollarSign,
+  inventories: Truck,
+  payments: CreditCard,
+  follow_ups: Bell,
+  employees: UserCheck,
+  vendors: MapPin,
+  trip_transports: TrendingUp,
+  participant_transports: Ticket,
+  trip_crews: BarChart3,
+  evaluations: ClipboardCheck
+};
+
+export const navSections = [
+  {
+    title: 'Admin',
+    keys: ['dashboard', 'users']
+  },
+  {
+    title: 'Operasional',
+    keys: ['trips', 'participants', 'itineraries']
+  },
+  {
+    title: 'Keuangan & Aset',
+    keys: ['expenses', 'profit_distributions', 'inventories']
+  },
+  {
+    title: 'Data Master',
+    keys: ['vendors', 'employees', 'evaluations']
+  }
+];
+
+export const money = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0
+});

@@ -1,0 +1,220 @@
+import React from 'react';
+import { displayValue, toWhatsAppUrl } from '../utils.js';
+
+function exportCSV(active, filteredRows, relationOptions) {
+  const headers = active.columns.map(c => c.label).join(',');
+  const rows = filteredRows.map(row =>
+    active.columns.map(col => {
+      const v = displayValue(col, row[col.name], relationOptions);
+      return `"${String(v).replace(/"/g, '""')}"`;
+    }).join(',')
+  );
+  const csv = [headers, ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${active.key}_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const s = {
+  panel: {
+    background: '#fff',
+    border: '1.5px solid #e5e7eb',
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  toolbar: {
+    alignItems: 'center',
+    display: 'flex',
+    justifyContent: 'space-between',
+    padding: '16px 20px',
+    borderBottom: '1.5px solid #f3f4f6',
+    gap: 12,
+    flexWrap: 'wrap',
+  },
+  toolbarTitle: { fontSize: 15, fontWeight: 700, margin: 0, color: '#111827' },
+  toolbarSub: { color: '#9ca3af', fontSize: 12, margin: '2px 0 0' },
+  toolbarRight: { display: 'flex', alignItems: 'center', gap: 10 },
+  addBtn: {
+    alignItems: 'center',
+    background: 'linear-gradient(135deg,#1e9dbf,#27b5d8)',
+    border: 0,
+    borderRadius: 9,
+    boxShadow: '0 2px 8px rgba(30,157,191,.25)',
+    color: '#fff',
+    display: 'inline-flex',
+    fontWeight: 700,
+    gap: 6,
+    minHeight: 38,
+    padding: '0 16px',
+    fontSize: 13,
+    transition: 'opacity .15s',
+  },
+  search: {
+    background: '#f9fafb',
+    border: '1.5px solid #e5e7eb',
+    borderRadius: 9,
+    color: '#111827',
+    height: 38,
+    padding: '0 12px',
+    width: 200,
+    fontSize: 13,
+    outline: 'none',
+    fontFamily: 'inherit',
+  },
+  wrap: { overflowX: 'auto' },
+  table: { borderCollapse: 'collapse', width: '100%', minWidth: 640 },
+  th: {
+    background: '#f9fafb',
+    borderBottom: '1.5px solid #f3f4f6',
+    color: '#6b7280',
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: '.06em',
+    padding: '10px 16px',
+    textAlign: 'left',
+    textTransform: 'uppercase',
+    whiteSpace: 'nowrap',
+  },
+  td: {
+    borderBottom: '1px solid #f3f4f6',
+    color: '#374151',
+    fontSize: 13,
+    padding: '11px 16px',
+    verticalAlign: 'middle',
+  },
+  actionsCell: { display: 'flex', gap: 6, alignItems: 'center' },
+  editBtn: {
+    background: '#eff6ff',
+    border: 0,
+    borderRadius: 7,
+    color: '#3b82f6',
+    fontSize: 12,
+    fontWeight: 600,
+    padding: '5px 10px',
+    transition: 'background .15s',
+  },
+  deleteBtn: {
+    background: '#fef2f2',
+    border: 0,
+    borderRadius: 7,
+    color: '#ef4444',
+    fontSize: 12,
+    fontWeight: 600,
+    padding: '5px 10px',
+    transition: 'background .15s',
+  },
+  waBtn: {
+    background: '#f0fdf4',
+    border: 0,
+    borderRadius: 7,
+    color: '#16a34a',
+    fontSize: 12,
+    fontWeight: 600,
+    padding: '5px 10px',
+  },
+  exportBtn: {
+    background: '#fff8f0',
+    border: '1.5px solid #fdd8a8',
+    borderRadius: 9,
+    color: '#a85e00',
+    fontSize: 12,
+    fontWeight: 600,
+    height: 38,
+    padding: '0 14px',
+    transition: 'background .15s',
+    whiteSpace: 'nowrap',
+  },
+  emptyRow: {
+    color: '#9ca3af',
+    fontSize: 13,
+    padding: '28px 16px',
+    textAlign: 'center',
+  },
+};
+
+export function TablePanel({
+  active, activeKey, currentRows, filteredRows,
+  loading, query, relationOptions,
+  onDelete, onEdit, onOpenCreateModal, onQueryChange,
+}) {
+  return (
+    <section style={s.panel}>
+      <div style={s.toolbar}>
+        <div>
+          <h2 style={s.toolbarTitle}>Data {active.label}</h2>
+          <p style={s.toolbarSub}>{filteredRows.length} dari {currentRows.length} record</p>
+        </div>
+        <div style={s.toolbarRight}>
+          <button style={s.addBtn} onClick={onOpenCreateModal} type="button">
+            + Tambah Data
+          </button>
+          <input
+            style={s.search}
+            value={query}
+            onChange={e => onQueryChange(e.target.value)}
+            placeholder="Cari data…"
+            type="search"
+          />
+          <button
+            style={s.exportBtn}
+            onClick={() => exportCSV(active, filteredRows, relationOptions)}
+            type="button"
+            title={`Export ${active.label} ke CSV`}
+          >
+            ↓ Export
+          </button>
+        </div>
+      </div>
+
+      <div style={s.wrap}>
+        <table style={s.table}>
+          <thead>
+            <tr>
+              {active.columns.slice(0, 6).map(col => (
+                <th key={col.name} style={s.th}>{col.label}</th>
+              ))}
+              <th style={s.th}>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredRows.map(row => (
+              <tr key={row.id} style={{ transition: 'background .1s' }}
+                onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
+                onMouseLeave={e => e.currentTarget.style.background = ''}
+              >
+                {active.columns.slice(0, 6).map(col => (
+                  <td key={col.name} style={s.td}>
+                    {displayValue(col, row[col.name], relationOptions)}
+                  </td>
+                ))}
+                <td style={s.td}>
+                  <div style={s.actionsCell}>
+                    <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
+                    <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
+                    {activeKey === 'participants' && row.phone && (
+                      <button style={s.waBtn} type="button"
+                        onClick={() => window.open(toWhatsAppUrl(row.phone, `Halo ${row.full_name}, ini pengingat pembayaran Anda.`), '_blank')}>
+                        WA
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!filteredRows.length && (
+              <tr>
+                <td style={s.emptyRow} colSpan={active.columns.slice(0, 6).length + 1}>
+                  {loading ? 'Memuat data…' : 'Belum ada data.'}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
