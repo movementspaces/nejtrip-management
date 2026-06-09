@@ -1,0 +1,100 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                    NEJTRIP VERCEL + SUPABASE SETUP                        ║
+║                         QUICK START GUIDE                                 ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+📍 STATUS: Application deployed to Vercel ✅
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 COMPLETE THESE 5 STEPS:
+
+1️⃣  VERCEL: Add Environment Variables
+   └─ Dashboard → Settings → Environment Variables
+   └─ Add: VITE_SUPABASE_URL
+   └─ Add: VITE_SUPABASE_ANON_KEY
+   └─ Save
+
+2️⃣  SUPABASE: Run Database Setup
+   └─ SQL Editor → New Query
+   └─ Paste: supabase/00_SETUP_COMPLETE.sql
+   └─ Click Run
+   └─ Wait for completion (~30 seconds)
+
+3️⃣  TEST LOGIN: Create Your Owner Account
+   └─ Visit your Vercel URL
+   └─ Click Login
+   └─ Sign up with your email
+   └─ Note your User ID from Supabase auth
+
+4️⃣  SUPABASE: Assign Owner Role
+   └─ SQL Editor → New Query
+   └─ Run: INSERT INTO public.user_roles (user_id, role) 
+           VALUES ('<USER_ID>', 'owner');
+   └─ Replace <USER_ID> with your ID
+
+5️⃣  VERCEL: Redeploy
+   └─ Deployments → Latest → ... → Redeploy
+   └─ Wait for deployment to finish
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📚 DOCUMENTATION:
+
+   • VERCEL_SETUP_SUMMARY.md    ← Start here for complete overview
+   • DEPLOYMENT_GUIDE.md        ← Detailed step-by-step instructions
+   • DEPLOYMENT_CHECKLIST.md    ← Track your progress
+   • supabase/00_SETUP_COMPLETE.sql ← Database setup script
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🔗 KEY LINKS:
+
+   Vercel Dashboard  → https://vercel.com
+   Supabase Console  → https://app.supabase.com
+   GitHub Repo       → https://github.com/movementspaces/nejtrip-management
+   Local Project     → /Users/iyam/Documents/Nejtrip/
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✨ CREDENTIALS (Already in .env.local):
+
+   Supabase URL:   https://britgszpwwesssulmpta.supabase.co
+   Anon Key:       eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+   
+   ℹ️  Copy these to Vercel Environment Variables (Step 1)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⏱️  ESTIMATED TIME: 15 minutes
+
+🎓 AFTER SETUP:
+
+   ✓ Login with your email
+   ✓ See "Dasbor Utama" (Dashboard)
+   ✓ See "Kelola Role" button (owner only)
+   ✓ Add trips, participants, expenses
+   ✓ Track revenue and costs
+   ✓ Manage team roles
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❌ COMMON ISSUES:
+
+   "Could not find table" 
+   → Re-run 00_SETUP_COMPLETE.sql
+
+   Login redirects to login
+   → Check Vercel environment variables are set
+
+   Can't see "Kelola Role"
+   → Verify owner role was assigned (Step 4)
+
+   App not updating
+   → Redeploy Vercel (Step 5)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 Ready? Start with Step 1 above!
+
+Need help? Open VERCEL_SETUP_SUMMARY.md in your editor.
