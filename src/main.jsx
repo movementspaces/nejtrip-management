@@ -20,6 +20,7 @@ import { ExpensesPanel } from './components/ExpensesPanel.jsx';
 import { ItineraryForm } from './components/ItineraryForm.jsx';
 import { ItineraryEditForm } from './components/ItineraryEditForm.jsx';
 import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
+import { EvaluationForm } from './components/EvaluationForm.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
 import { DashboardView } from './views/DashboardView.jsx';
 
@@ -699,6 +700,30 @@ function App() {
             }}
             onCancel={closeModal}
           />
+        ) : activeKey === 'evaluations' && isModalOpen ? (
+          <EvaluationForm
+            trips={records.trips || []}
+            loading={loading}
+            message={message}
+            onSave={async (items) => {
+              if (!supabase || !session) return;
+              setLoading(true); setMessage('');
+              try {
+                for (const payload of items) {
+                  const { error } = await supabase.from('evaluations').insert(payload);
+                  if (error) throw error;
+                }
+                await loadAll();
+                closeModal();
+                setMessage('Evaluasi berhasil disimpan.');
+              } catch (e) {
+                setMessage(`Gagal: ${e.message}`);
+              } finally {
+                setLoading(false);
+              }
+            }}
+            onCancel={closeModal}
+          />
         ) : activeKey === 'itineraries' && editingTrip ? (
           <ItineraryEditForm
             trip={editingTrip}
@@ -752,8 +777,8 @@ function App() {
           />
         )}
 
-        {/* Modal — hanya untuk tables biasa (bukan expenses, itineraries) */}
-        {!['expenses', 'itineraries'].includes(activeKey) && isModalOpen && (
+        {/* Modal — hanya untuk tables biasa (bukan expenses, itineraries, evaluations) */}
+        {!['expenses', 'itineraries', 'evaluations'].includes(activeKey) && isModalOpen && (
           <Modal
             active={active} activeKey={activeKey}
             editing={editing} form={form}
