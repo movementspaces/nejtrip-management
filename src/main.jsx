@@ -32,6 +32,10 @@ const supabase        = supabaseUrl && supabaseAnonKey ? createClient(supabaseUr
 const BLUE   = '#1e9dbf';
 const ORANGE = '#f5921e';
 
+/* Responsive utilities */
+const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 768;
+const isTablet = () => typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth < 1024;
+
 /* ── Inline style constants ────────────────────────────────────── */
 const S = {
   shell: {
