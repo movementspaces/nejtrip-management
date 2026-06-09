@@ -129,10 +129,16 @@ export function ExpensesPanel({
   onQueryChange, onOpenCreateModal, onEdit, onDelete,
 }) {
   const [openGroups, setOpenGroups] = useState({});
+  const [openSubGroups, setOpenSubGroups] = useState({});
   const [allOpen, setAllOpen] = useState(false);
 
   function toggleGroup(key) {
     setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }));
+  }
+
+  function toggleSubGroup(key, subKey) {
+    const fullKey = `${key}::${subKey}`;
+    setOpenSubGroups(prev => ({ ...prev, [fullKey]: !prev[fullKey] }));
   }
 
   // Build lookup maps
@@ -141,15 +147,17 @@ export function ExpensesPanel({
 
   // Filter and group by batch for Pelni, or individual trip
   const groups = {};
+  const subGroups = {}; // For Pelni batch, track individual trips
   const seenPelniKeys = new Set();
   const needle = query.trim().toLowerCase();
   
   (expenses || []).forEach(e => {
     const trip = tripMap[e.trip_id];
-    let key;
+    let key, subKey;
     if (trip && trip.trip_type === 'Via Pelni') {
       const batch = extractBatch(trip.trip_name) || 'Tanpa Batch';
       key = `pelni::${batch}`;
+      subKey = trip.id; // Track individual trip for sub-grouping
     } else {
       key = e.trip_id ? `individual::${e.trip_id}` : '__none__';
     }
@@ -173,6 +181,10 @@ export function ExpensesPanel({
       if (!seenPelniKeys.has(dupKey)) {
         seenPelniKeys.add(dupKey);
         groups[key].push(e);
+        // Track sub-group (individual trip within batch)
+        if (!subGroups[key]) subGroups[key] = {};
+        if (!subGroups[key][subKey]) subGroups[key][subKey] = [];
+        subGroups[key][subKey].push(e);
       }
     } else {
       groups[key].push(e);
@@ -202,8 +214,17 @@ export function ExpensesPanel({
     const next = !allOpen;
     setAllOpen(next);
     const state = {};
-    groupKeys.forEach(k => state[k] = next);
+    const subState = {};
+    groupKeys.forEach(k => {
+      state[k] = next;
+      if (k.startsWith('pelni::') && subGroups[k]) {
+        Object.keys(subGroups[k]).forEach(subKey => {
+          subState[`${k}::${subKey}`] = next;
+        });
+      }
+    });
     setOpenGroups(state);
+    setOpenSubGroups(subState);
   }
 
   return (
@@ -279,8 +300,81 @@ export function ExpensesPanel({
               <span style={{ ...s.chevron, transform: isOpen ? 'rotate(90deg)' : 'none' }}>▶</span>
             </div>
 
-            {/* Rows */}
-            {isOpen && (
+            {/* For Pelni batch: show sub-groups (individual trips) */}
+            {isPelni && isOpen && subGroups[key] && Object.keys(subGroups[key]).length > 0 && (
+              <div>
+                {Object.keys(subGroups[key]).map(subKey => {
+                  const subTrip = tripMap[subKey];
+                  const subRows = subGroups[key][subKey];
+                  const subTotal = subRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+                  const subIsOpen = openSubGroups[`${key}::${subKey}`] ?? false;
+
+                  return (
+                    <div key={`${key}::${subKey}`} style={{ borderLeft: `3px solid ${BLUE}` }}>
+                      {/* Sub-group header */}
+                      <div
+                        style={{
+                          ...s.tripHeader,
+                          background: '#f0f9fc',
+                          paddingLeft: '28px',
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => toggleSubGroup(key, subKey)}
+                      >
+                        <div>
+                          <p style={{ ...s.tripName, fontSize: 12 }}>
+                            {subTrip?.trip_code ? subTrip.trip_code + ' — ' : ''}{subTrip?.trip_name || 'Trip'}
+                          </p>
+                          {subTrip?.start_date && (
+                            <p style={s.tripCode}>{subTrip.start_date}</p>
+                          )}
+                        </div>
+                        <span style={s.tripCount}>{subRows.length} item</span>
+                        <span style={s.tripTotal}>{money.format(subTotal)}</span>
+                        <span style={{ ...s.chevron, transform: subIsOpen ? 'rotate(90deg)' : 'none' }}>▶</span>
+                      </div>
+
+                      {/* Sub-group rows */}
+                      {subIsOpen && (
+                        <table style={s.table}>
+                          <thead>
+                            <tr>
+                              {['Kategori', 'Vendor', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
+                                <th key={h} style={{ ...s.th, paddingLeft: '28px' }}>{h}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {subRows.map(row => (
+                              <tr key={`${row.id}-${row.amount}`}
+                                onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
+                                onMouseLeave={e => e.currentTarget.style.background = ''}>
+                                <td style={{ ...s.td, paddingLeft: '28px' }}>{row.expense_category || '-'}</td>
+                                <td style={s.td}>{vendorMap[row.vendor_id]?.vendor_name || '-'}</td>
+                                <td style={s.td}>{row.notes || '-'}</td>
+                                <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
+                                <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
+                                  {money.format(Number(row.amount || 0))}
+                                </td>
+                                <td style={s.td}>
+                                  <div style={s.actionsCell}>
+                                    <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
+                                    <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* For non-Pelni trips: show rows directly */}
+            {!isPelni && isOpen && (
               <table style={s.table}>
                 <thead>
                   <tr>
