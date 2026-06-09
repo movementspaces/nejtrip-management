@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Package, User } from 'lucide-react';
+import { CustomSelect } from './CustomSelect.jsx';
 
 const BLUE = '#1e9dbf';
 const ORANGE = '#f5921e';
@@ -8,60 +9,75 @@ const s = {
   wrapper: { display: 'flex', flexDirection: 'column', gap: 20 },
   
   card: {
-    background: '#fff', border: '1.5px solid #e2eaed', borderRadius: 18,
-    boxShadow: '0 1px 4px rgba(0,0,0,.04)', padding: '24px'
+    background: '#fff', border: '1.5px solid #e2eaed', borderRadius: 14,
+    boxShadow: '0 1px 3px rgba(0,0,0,.05)', padding: '20px'
   },
 
-  section: { marginBottom: 24 },
-  sectionTitle: { fontSize: 14, fontWeight: 700, color: '#111827', margin: '0 0 12px', textTransform: 'uppercase', letterSpacing: '.05em' },
-  formGroup: { display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 },
-  label: { color: '#374151', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.03em' },
+  sectionTitle: { fontSize: 13, fontWeight: 700, color: '#111827', margin: '0 0 14px', textTransform: 'uppercase', letterSpacing: '.05em' },
+  formGroup: { display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 },
+  label: { color: '#6b7280', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' },
   input: {
     background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 8,
-    color: '#111827', height: 40, padding: '0 12px', fontSize: 13,
-    outline: 'none', transition: 'border-color .15s', fontFamily: 'inherit'
-  },
-  textarea: {
-    background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 8,
-    color: '#111827', padding: '12px', fontSize: 13,
-    outline: 'none', transition: 'border-color .15s',
-    fontFamily: 'inherit', minHeight: 80, resize: 'none'
+    color: '#111827', minHeight: 38, padding: '0 12px', fontSize: 13,
+    outline: 'none', transition: 'border-color .15s', fontFamily: 'inherit', width: '100%'
   },
 
-  expensesGrid: { display: 'grid', gap: 12, marginTop: 12 },
+  expensesGrid: { display: 'grid', gap: 14, marginTop: 14 },
   expenseCard: {
-    background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 12,
-    padding: '16px', display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 12, alignItems: 'start'
+    background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 11,
+    padding: '14px', display: 'grid', gridTemplateColumns: '1fr auto', gap: 14, alignItems: 'start'
   },
-  expenseInputs: { display: 'flex', flexDirection: 'column', gap: 8 },
-  expenseRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 },
+  expenseInner: { display: 'flex', flexDirection: 'column', gap: 12 },
+  expenseTypeRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
+  expenseMainRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
+  expenseBottomRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
 
-  buttonGroup: { display: 'flex', gap: 12, justifyContent: 'space-between', marginTop: 24 },
+  typeTab: (active) => ({
+    background: active ? BLUE : '#e5e7eb',
+    border: 0, borderRadius: 7, color: '#fff', fontWeight: 600,
+    padding: '7px 14px', fontSize: 12, cursor: 'pointer', transition: 'background .15s'
+  }),
+
+  deleteBtn: {
+    background: '#fef2f2', border: 0, borderRadius: 8, color: '#dc2626',
+    cursor: 'pointer', padding: '8px', display: 'flex', alignItems: 'center',
+    justifyContent: 'center', transition: 'background .15s'
+  },
+
+  buttonGroup: { display: 'flex', gap: 12, justifyContent: 'space-between', marginTop: 20 },
   btn: (variant = 'primary') => ({
     background: variant === 'primary' ? `linear-gradient(135deg,${BLUE},#27b5d8)` : variant === 'secondary' ? '#f3f4f6' : '#10b981',
     border: variant === 'secondary' ? '1px solid #d1d5db' : 0,
-    borderRadius: 9, boxShadow: variant === 'primary' || variant === 'success' ? `0 2px 8px rgba(30,157,191,.2)` : 'none',
+    borderRadius: 8, boxShadow: variant === 'primary' || variant === 'success' ? `0 2px 8px rgba(30,157,191,.2)` : 'none',
     color: variant === 'secondary' ? '#374151' : '#fff',
-    fontWeight: 600, padding: '12px 20px', fontSize: 13,
+    fontWeight: 600, padding: '11px 20px', fontSize: 13,
     cursor: 'pointer', transition: 'opacity .15s', display: 'flex', alignItems: 'center', gap: 8
   }),
-  addExpenseBtn: {
-    background: 'transparent', border: `1.5px solid ${BLUE}`, borderRadius: 9,
-    color: BLUE, fontWeight: 600, padding: '12px 20px', fontSize: 13,
-    cursor: 'pointer', transition: 'background .15s', display: 'flex', alignItems: 'center', gap: 8
+  addBtn: {
+    background: 'transparent', border: `1.5px solid ${BLUE}`, borderRadius: 8,
+    color: BLUE, fontWeight: 600, padding: '11px 16px', fontSize: 12,
+    cursor: 'pointer', transition: 'background .15s', display: 'flex', alignItems: 'center', gap: 6
   },
 
   message: {
     background: '#e8f7fb', border: '1px solid #9ddaeb', borderRadius: 9,
     color: '#0f7a96', fontSize: 13, padding: '12px 16px', marginBottom: 16
   },
+  tabGroup: { display: 'flex', gap: 8, marginBottom: 12 },
 };
 
 export function ExpenseForm({ trips = [], vendors = [], employees = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
-  const [selectionMode, setSelectionMode] = useState('trip'); // 'trip' or 'batch'
+  const [selectionMode, setSelectionMode] = useState('trip');
   const [tripId, setTripId] = useState('');
   const [batchName, setBatchName] = useState('');
-  const [expenses, setExpenses] = useState([{ vendor_id: '', expense_category: '', amount: '', expense_date: '', notes: '', employee_name: '' }]);
+  const [expenses, setExpenses] = useState([{ 
+    type: 'vendor', // 'vendor' or 'custom'
+    vendor_id: '', 
+    custom_category: '',
+    amount: '', 
+    expense_date: '', 
+    employee_id: '' 
+  }]);
 
   // Group Via Pelni trips by batch
   const groupedByBatch = {};
@@ -89,7 +105,14 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
   };
 
   const addExpense = () => {
-    setExpenses(prev => [...prev, { vendor_id: '', expense_category: '', amount: '', expense_date: '', notes: '', employee_name: '' }]);
+    setExpenses(prev => [...prev, { 
+      type: 'vendor', 
+      vendor_id: '', 
+      custom_category: '',
+      amount: '', 
+      expense_date: '', 
+      employee_id: '' 
+    }]);
   };
 
   const removeExpense = (idx) => {
@@ -104,6 +127,19 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
     });
   };
 
+  const toggleExpenseType = (idx, newType) => {
+    setExpenses(prev => {
+      const newExpenses = [...prev];
+      newExpenses[idx].type = newType;
+      if (newType === 'vendor') {
+        newExpenses[idx].custom_category = '';
+      } else {
+        newExpenses[idx].vendor_id = '';
+      }
+      return newExpenses;
+    });
+  };
+
   const handleSave = async () => {
     const selectedTripIds = getSelectedTripIds();
     if (selectedTripIds.length === 0) {
@@ -111,7 +147,11 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
       return;
     }
 
-    const items = expenses.filter(exp => exp.vendor_id || exp.expense_category);
+    const items = expenses.filter(exp => {
+      if (exp.type === 'vendor') return exp.vendor_id;
+      if (exp.type === 'custom') return exp.custom_category;
+      return false;
+    });
     
     if (items.length === 0) {
       alert('Tambahkan minimal 1 pengeluaran');
@@ -122,13 +162,21 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
     const payloads = [];
     selectedTripIds.forEach(tid => {
       items.forEach(exp => {
+        const vendor = vendors.find(v => v.id === exp.vendor_id);
+        const employee = employees.find(e => e.id === exp.employee_id);
+        
+        let notes = '';
+        if (exp.type === 'vendor' && employee) {
+          notes = `Penyewa: ${employee.full_name}`;
+        }
+        
         payloads.push({
           trip_id: tid,
-          vendor_id: exp.vendor_id || null,
-          expense_category: exp.expense_category || null,
+          vendor_id: exp.type === 'vendor' ? exp.vendor_id : null,
+          expense_category: exp.type === 'vendor' ? vendor?.vendor_name : exp.custom_category,
           amount: Number(exp.amount) || 0,
           expense_date: exp.expense_date || new Date().toISOString().split('T')[0],
-          notes: (exp.employee_name ? `Penyewa: ${exp.employee_name}` : '') + (exp.notes ? ` - ${exp.notes}` : '') || null
+          notes: notes || null
         });
       });
     });
@@ -137,7 +185,14 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
     setSelectionMode('trip');
     setTripId('');
     setBatchName('');
-    setExpenses([{ vendor_id: '', expense_category: '', amount: '', expense_date: '', notes: '', employee_name: '' }]);
+    setExpenses([{ 
+      type: 'vendor', 
+      vendor_id: '', 
+      custom_category: '',
+      amount: '', 
+      expense_date: '', 
+      employee_id: '' 
+    }]);
 
     await onSave(payloads);
   };
@@ -227,36 +282,77 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
             <div style={s.expensesGrid}>
               {expenses.map((exp, idx) => (
                 <div key={idx} style={s.expenseCard}>
-                  <div style={s.expenseInputs}>
-                    <div style={s.expenseRow}>
+                  <div style={s.expenseInner}>
+                    {/* Expense Type Tabs */}
+                    <div style={s.tabGroup}>
+                      <button
+                        style={s.typeTab(exp.type === 'vendor')}
+                        onClick={() => toggleExpenseType(idx, 'vendor')}
+                        type="button"
+                      >
+                        <Package size={14} style={{ marginRight: 4 }} /> Vendor
+                      </button>
+                      <button
+                        style={s.typeTab(exp.type === 'custom')}
+                        onClick={() => toggleExpenseType(idx, 'custom')}
+                        type="button"
+                      >
+                        <User size={14} style={{ marginRight: 4 }} /> Custom
+                      </button>
+                    </div>
+
+                    {/* Vendor Type */}
+                    {exp.type === 'vendor' && (
+                      <>
+                        <div style={s.expenseTypeRow}>
+                          <div style={s.formGroup}>
+                            <label style={s.label}>Vendor</label>
+                            <select
+                              value={exp.vendor_id}
+                              onChange={e => updateExpense(idx, 'vendor_id', e.target.value)}
+                              style={s.input}
+                            >
+                              <option value="">-- Pilih Vendor --</option>
+                              {vendors.map(v => (
+                                <option key={v.id} value={v.id}>{v.vendor_name}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div style={s.formGroup}>
+                            <label style={s.label}>Penyewa</label>
+                            <select
+                              value={exp.employee_id}
+                              onChange={e => updateExpense(idx, 'employee_id', e.target.value)}
+                              style={s.input}
+                            >
+                              <option value="">-- Pilih Karyawan --</option>
+                              {employees.map(e => (
+                                <option key={e.id} value={e.id}>{e.full_name}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {/* Custom Type */}
+                    {exp.type === 'custom' && (
                       <div style={s.formGroup}>
-                        <label style={s.label}>Vendor</label>
-                        <select
-                          value={exp.vendor_id}
-                          onChange={e => updateExpense(idx, 'vendor_id', e.target.value)}
-                          style={s.input}
-                        >
-                          <option value="">-- Pilih Vendor --</option>
-                          {vendors.map(v => (
-                            <option key={v.id} value={v.id}>{v.vendor_name}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div style={s.formGroup}>
-                        <label style={s.label}>Kategori</label>
+                        <label style={s.label}>Kategori (Rokok, Snack, dll)</label>
                         <input
                           type="text"
-                          value={exp.expense_category}
-                          onChange={e => updateExpense(idx, 'expense_category', e.target.value)}
-                          placeholder="Kategori pengeluaran"
+                          value={exp.custom_category}
+                          onChange={e => updateExpense(idx, 'custom_category', e.target.value)}
+                          placeholder="Contoh: Rokok, Snack, Transport"
                           style={s.input}
                         />
                       </div>
-                    </div>
+                    )}
 
-                    <div style={s.expenseRow}>
+                    {/* Amount & Date Row */}
+                    <div style={s.expenseMainRow}>
                       <div style={s.formGroup}>
-                        <label style={s.label}>Jumlah</label>
+                        <label style={s.label}>Jumlah (Rp)</label>
                         <input
                           type="number"
                           value={exp.amount}
@@ -275,37 +371,16 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
                         />
                       </div>
                     </div>
-
-                    <div style={s.formGroup}>
-                      <label style={s.label}>Penyewa/Karyawan</label>
-                      <input
-                        type="text"
-                        value={exp.employee_name}
-                        onChange={e => updateExpense(idx, 'employee_name', e.target.value)}
-                        placeholder="Nama karyawan/penyewa"
-                        style={s.input}
-                      />
-                    </div>
-
-                    <div style={s.formGroup}>
-                      <label style={s.label}>Catatan</label>
-                      <textarea
-                        value={exp.notes}
-                        onChange={e => updateExpense(idx, 'notes', e.target.value)}
-                        placeholder="Catatan tambahan"
-                        style={{ ...s.textarea, minHeight: 60 }}
-                      />
-                    </div>
                   </div>
 
                   {expenses.length > 1 && (
                     <button
-                      style={{ background: 'transparent', border: 0, color: '#dc2626', cursor: 'pointer', padding: 0 }}
+                      style={s.deleteBtn}
                       onClick={() => removeExpense(idx)}
                       type="button"
                       title="Hapus pengeluaran"
                     >
-                      <Trash2 size={20} />
+                      <Trash2 size={18} />
                     </button>
                   )}
                 </div>
@@ -314,7 +389,7 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
 
             {/* Add Expense Button */}
             <button
-              style={s.addExpenseBtn}
+              style={s.addBtn}
               onClick={addExpense}
               type="button"
             >
