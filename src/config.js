@@ -236,13 +236,10 @@ export const tables = [
     key: 'evaluations',
     label: 'Evaluasi',
     title: 'Evaluasi Trip',
-    description: 'Rating layanan hotel, transport, TL, dan dokumentasi.',
+    description: 'Kritik dan saran dari peserta untuk setiap trip.',
     columns: [
       relation('trip_id', 'Trip', 'trips'),
-      field('hotel_rating', 'Hotel', 'rating'),
-      field('transport_rating', 'Transport', 'rating'),
-      field('tl_rating', 'Tour Leader', 'rating'),
-      field('documentation_rating', 'Dokumentasi', 'rating')
+      field('notes', 'Kritik & Saran', 'text')
     ]
   }
 ];
@@ -253,7 +250,8 @@ export const labelFields = {
   vendors: ['vendor_name', 'vendor_type'],
   employees: ['full_name', 'position'],
   trip_transports: ['transport_type', 'route'],
-  itineraries: ['activity_title', 'activity_time']
+  itineraries: ['activity_title', 'activity_time'],
+  evaluations: ['trip_id', 'notes']
 };
 
 export const navIconMap = {

@@ -1,0 +1,64 @@
+╔═══════════════════════════════════════════════════════════════╗
+║          CARA PERBAIKI ERROR EVALUASI - 3 LANGKAH           ║
+╚═══════════════════════════════════════════════════════════════╝
+
+ERROR YANG MUNCUL:
+"Gagal: Could not find the 'notes' column of 'evaluations' in the schema cache"
+
+PENYEBAB:
+Kolom 'notes' belum ada di tabel evaluations database Anda.
+
+SOLUSI CEPAT (3 MENIT):
+┌───────────────────────────────────────────────────────────────┐
+│ LANGKAH 1: BUKA SUPABASE                                      │
+└───────────────────────────────────────────────────────────────┘
+   • Buka: https://supabase.com/dashboard
+   • Login
+   • Pilih project Anda
+
+┌───────────────────────────────────────────────────────────────┐
+│ LANGKAH 2: BUKA SQL EDITOR                                    │
+└───────────────────────────────────────────────────────────────┘
+   • Klik "SQL Editor" di sidebar kiri
+   • Klik tombol "+ New query"
+
+┌───────────────────────────────────────────────────────────────┐
+│ LANGKAH 3: COPY & RUN SQL INI                                │
+└───────────────────────────────────────────────────────────────┘
+
+   COPY SQL DIBAWAH INI (tanpa border):
+
+alter table public.evaluations add column if not exists notes text;
+
+   Kemudian:
+   • Paste ke SQL Editor
+   • Klik tombol "Run"
+   • Tunggu muncul "Success"
+
+┌───────────────────────────────────────────────────────────────┐
+│ SELESAI!                                                       │
+└───────────────────────────────────────────────────────────────┘
+   • Refresh aplikasi Anda (tekan F5)
+   • Coba tambah evaluasi lagi
+   • Sekarang harusnya berfungsi! ✓
+
+
+FILE SQL LENGKAP ADA DI:
+→ COPY_THIS_TO_SUPABASE.sql
+
+
+MASIH ERROR?
+Cek apakah SQL berhasil dengan query ini:
+
+SELECT * FROM information_schema.columns 
+WHERE table_name = 'evaluations' AND column_name = 'notes';
+
+Harusnya ada hasil 1 row.
+
+
+BUTUH BANTUAN?
+• Cek RUN_MIGRATION_NOW.md untuk panduan detail
+• Atau screenshot error yang muncul
+
+
+═══════════════════════════════════════════════════════════════

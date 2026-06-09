@@ -139,6 +139,7 @@ create table if not exists public.evaluations (
   transport_rating integer check (transport_rating between 1 and 5),
   tl_rating integer check (tl_rating between 1 and 5),
   documentation_rating integer check (documentation_rating between 1 and 5),
+  notes text,
   created_at timestamptz default now()
 );
 

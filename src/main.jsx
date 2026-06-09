@@ -21,6 +21,7 @@ import { ItineraryForm } from './components/ItineraryForm.jsx';
 import { ItineraryEditForm } from './components/ItineraryEditForm.jsx';
 import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
 import { EvaluationForm } from './components/EvaluationForm.jsx';
+import { EvaluationsPanel } from './components/EvaluationsPanel.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
 import { DashboardView } from './views/DashboardView.jsx';
 
@@ -727,6 +728,15 @@ function App() {
               }
             }}
             onCancel={closeModal}
+          />
+        ) : activeKey === 'evaluations' ? (
+          <EvaluationsPanel
+            evaluations={filteredRows}
+            trips={records.trips || []}
+            query={query}
+            onQueryChange={setQuery}
+            onOpenCreateModal={openCreateModal}
+            onDelete={handleDelete}
           />
         ) : activeKey === 'itineraries' && editingTrip ? (
           <ItineraryEditForm

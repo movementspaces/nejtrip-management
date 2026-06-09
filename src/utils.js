@@ -48,6 +48,14 @@ export function displayValue(column, value, relationOptions) {
   if (column.type === 'boolean') return value ? 'Ya' : 'Tidak';
   if (column.type === 'rating') return `${value}/5`;
   if (column.type === 'datetime') return new Date(value).toLocaleString('id-ID');
+  // Special handling for notes field: extract kritik and saran
+  if (column.name === 'notes' && column.type === 'text') {
+    const parts = String(value).split('\n\n');
+    const kritik = parts[0]?.replace('Kritik: ', '') || '';
+    const saran = parts[1]?.replace('Saran: ', '') || '';
+    const combined = [kritik, saran].filter(Boolean).join(' | ');
+    return combined || '-';
+  }
   return String(value);
 }
 
