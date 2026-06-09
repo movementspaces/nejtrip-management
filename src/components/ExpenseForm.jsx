@@ -79,11 +79,16 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
 
   // Pre-populate expenses if editing
   React.useEffect(() => {
-    if (editing && tripSelected) {
+    if (editing && tripId) {
       // Populate expenses based on editing data
-      const trip = trips.find(t => t.id === editing.trip_id);
+      const trip = trips.find(t => t.id === tripId);
       
-      if (editing.vendor_id && editing.expense_category) {
+      // Check if expense has vendor_id AND expense_category matches a vendor name
+      const vendor = vendors.find(v => v.id === editing.vendor_id);
+      const isVendorExpense = editing.vendor_id && vendor;
+      const isSalaryExpense = editing.expense_category === 'Gaji';
+      
+      if (isVendorExpense) {
         // Vendor expense
         setVendorExpenses([{
           vendor_id: editing.vendor_id,
@@ -91,14 +96,19 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
           amount: editing.amount,
           expense_date: editing.expense_date
         }]);
-      } else if (editing.expense_category === 'Gaji') {
-        // Salary expense
+        setCustomExpenses([]);
+        setSalaryExpenses([]);
+      } else if (isSalaryExpense) {
+        // Salary expense - parse employee_id and keterangan from notes
+        const match = editing.notes?.match(/^Gaji: ([\w\s]+)(?: - (.+))?$/) || [];
         setSalaryExpenses([{
           employee_id: '',
-          keterangan: editing.notes?.replace(/^Gaji: [\w\s]+ - /, '') || '',
+          keterangan: match[2] || '',
           amount: editing.amount,
           expense_date: editing.expense_date
         }]);
+        setVendorExpenses([]);
+        setCustomExpenses([]);
       } else {
         // Custom expense
         setCustomExpenses([{
@@ -106,9 +116,11 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
           amount: editing.amount,
           expense_date: editing.expense_date
         }]);
+        setVendorExpenses([]);
+        setSalaryExpenses([]);
       }
     }
-  }, [editing, tripSelected]);
+  }, [editing, tripId, vendors]);
 
   // Group Via Pelni trips by batch
   const groupedByBatch = {};
