@@ -72,6 +72,7 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
   const [batchName, setBatchName] = useState('');
   const [vendorExpenses, setVendorExpenses] = useState([]);
   const [customExpenses, setCustomExpenses] = useState([]);
+  const [salaryExpenses, setSalaryExpenses] = useState([]);
 
   // Group Via Pelni trips by batch
   const groupedByBatch = {};
@@ -106,12 +107,20 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
     setCustomExpenses(prev => [...prev, { custom_category: '', amount: '', expense_date: '' }]);
   };
 
+  const addSalaryExpense = () => {
+    setSalaryExpenses(prev => [...prev, { employee_id: '', keterangan: '', amount: '', expense_date: '' }]);
+  };
+
   const removeVendorExpense = (idx) => {
     setVendorExpenses(prev => prev.filter((_, i) => i !== idx));
   };
 
   const removeCustomExpense = (idx) => {
     setCustomExpenses(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const removeSalaryExpense = (idx) => {
+    setSalaryExpenses(prev => prev.filter((_, i) => i !== idx));
   };
 
   const updateVendorExpense = (idx, field, value) => {
@@ -130,6 +139,14 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
     });
   };
 
+  const updateSalaryExpense = (idx, field, value) => {
+    setSalaryExpenses(prev => {
+      const newExpenses = [...prev];
+      newExpenses[idx][field] = value;
+      return newExpenses;
+    });
+  };
+
   const handleSave = async () => {
     const selectedTripIds = getSelectedTripIds();
     if (selectedTripIds.length === 0) {
@@ -139,8 +156,9 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
 
     const vendorItems = vendorExpenses.filter(exp => exp.vendor_id);
     const customItems = customExpenses.filter(exp => exp.custom_category);
+    const salaryItems = salaryExpenses.filter(exp => exp.employee_id);
     
-    if (vendorItems.length === 0 && customItems.length === 0) {
+    if (vendorItems.length === 0 && customItems.length === 0 && salaryItems.length === 0) {
       alert('Tambahkan minimal 1 pengeluaran');
       return;
     }
@@ -184,12 +202,33 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
       });
     });
 
+    // Salary expenses
+    selectedTripIds.forEach(tid => {
+      salaryItems.forEach(exp => {
+        const employee = employees.find(e => e.id === exp.employee_id);
+        let notes = `Gaji: ${employee?.full_name || ''}`;
+        if (exp.keterangan) {
+          notes += ` - ${exp.keterangan}`;
+        }
+        
+        payloads.push({
+          trip_id: tid,
+          vendor_id: null,
+          expense_category: 'Gaji',
+          amount: Number(exp.amount) || 0,
+          expense_date: exp.expense_date || new Date().toISOString().split('T')[0],
+          notes: notes || null
+        });
+      });
+    });
+
     // Reset form state before saving
     setSelectionMode('trip');
     setTripId('');
     setBatchName('');
     setVendorExpenses([]);
     setCustomExpenses([]);
+    setSalaryExpenses([]);
 
     await onSave(payloads);
   };
@@ -422,6 +461,88 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
             </button>
           </div>
 
+          {/* Salary Expenses Card */}
+          <div style={s.card}>
+            <h3 style={s.sectionTitle}>Pengeluaran Gaji</h3>
+
+            <div style={s.expensesGrid}>
+              {salaryExpenses.map((exp, idx) => (
+                <div key={`salary-${idx}`} style={s.expenseCard}>
+                  <div style={s.expenseInner}>
+                    <div style={s.expenseTypeRow}>
+                      <div style={s.formGroup}>
+                        <label style={s.label}>Karyawan</label>
+                        <select
+                          value={exp.employee_id}
+                          onChange={e => updateSalaryExpense(idx, 'employee_id', e.target.value)}
+                          style={s.input}
+                        >
+                          <option value="">-- Pilih Karyawan --</option>
+                          {employees.map(e => (
+                            <option key={e.id} value={e.id}>{e.full_name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div style={s.formGroup}>
+                      <label style={s.label}>Keterangan</label>
+                      <input
+                        type="text"
+                        value={exp.keterangan}
+                        onChange={e => updateSalaryExpense(idx, 'keterangan', e.target.value)}
+                        placeholder="Contoh: Gaji Bulan Januari"
+                        style={s.input}
+                      />
+                    </div>
+
+                    <div style={s.expenseMainRow}>
+                      <div style={s.formGroup}>
+                        <label style={s.label}>Jumlah (Rp)</label>
+                        <input
+                          type="number"
+                          value={exp.amount}
+                          onChange={e => updateSalaryExpense(idx, 'amount', e.target.value)}
+                          placeholder="0"
+                          style={s.input}
+                        />
+                      </div>
+                      <div style={s.formGroup}>
+                        <label style={s.label}>Tanggal</label>
+                        <input
+                          type="date"
+                          value={exp.expense_date}
+                          onChange={e => updateSalaryExpense(idx, 'expense_date', e.target.value)}
+                          style={s.input}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {salaryExpenses.length > 1 && (
+                    <button
+                      style={s.deleteBtn}
+                      onClick={() => removeSalaryExpense(idx)}
+                      type="button"
+                      title="Hapus pengeluaran"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Add Salary Expense Button */}
+            <button
+              style={{ ...s.addBtn, marginTop: 12 }}
+              onClick={addSalaryExpense}
+              type="button"
+            >
+              <Plus size={16} /> Tambah Gaji
+            </button>
+          </div>
+
           {/* Action Buttons */}
           <div style={s.buttonGroup}>
             <button
@@ -430,7 +551,7 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
               disabled={loading}
               type="button"
             >
-              Batal
+              ← Kembali
             </button>
             <button
               style={s.btn('primary')}
