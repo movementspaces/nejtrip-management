@@ -37,6 +37,7 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
   const [showTripModal, setShowTripModal] = useState(true);
   const [tripSelected, setTripSelected] = useState(false);
   const [tripId, setTripId] = useState('');
+  const [batchName, setBatchName] = useState('');
   const [kritik, setKritik] = useState('');
   const [saran, setSaran] = useState('');
 
@@ -45,6 +46,19 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
   const handleTripModalSelect = (mode, value) => {
     if (mode === 'trip') {
       setTripId(value);
+      setBatchName('');
+      setTripSelected(true);
+    } else if (mode === 'batch') {
+      // For batch, store batch name and use first trip in batch as reference
+      setBatchName(value);
+      const batchTrips = trips.filter(t => {
+        const match = String(t.trip_name || '').match(/\(?(batch\s*\d+)\)?/i);
+        const batch = match ? match[1].replace(/\s+/g, ' ').trim() : 'Tanpa Batch';
+        return batch === value;
+      });
+      if (batchTrips.length > 0) {
+        setTripId(batchTrips[0].id);
+      }
       setTripSelected(true);
     }
     setShowTripModal(false);
@@ -55,8 +69,8 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
   };
 
   const handleSave = async () => {
-    if (!tripId) {
-      alert('Pilih trip terlebih dahulu');
+    if (!tripId && !batchName) {
+      alert('Pilih trip atau batch terlebih dahulu');
       return;
     }
 
@@ -73,6 +87,7 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
     setSaran('');
     setTripSelected(false);
     setTripId('');
+    setBatchName('');
 
     await onSave([payload]);
   };
@@ -93,15 +108,28 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
         <>
           {/* Selected Trip Info Card */}
           <div style={s.card}>
-            <h3 style={s.sectionTitle}>Trip Terpilih</h3>
+            <h3 style={s.sectionTitle}>{batchName ? 'Batch Terpilih' : 'Trip Terpilih'}</h3>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
               <div>
-                <p style={{ fontSize: 13, fontWeight: 700, color: '#111827', margin: '0 0 4px' }}>
-                  {selectedTrip?.trip_code} - {selectedTrip?.trip_name}
-                </p>
-                <p style={{ fontSize: 12, color: '#9ca3af', margin: 0 }}>
-                  {selectedTrip?.trip_type} • {selectedTrip?.trip_category}
-                </p>
+                {batchName ? (
+                  <>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: '#111827', margin: '0 0 4px' }}>
+                      Via Pelni — {batchName}
+                    </p>
+                    <p style={{ fontSize: 12, color: '#9ca3af', margin: 0 }}>
+                      Evaluasi untuk semua trip dalam batch ini
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: '#111827', margin: '0 0 4px' }}>
+                      {selectedTrip?.trip_code} - {selectedTrip?.trip_name}
+                    </p>
+                    <p style={{ fontSize: 12, color: '#9ca3af', margin: 0 }}>
+                      {selectedTrip?.trip_type} • {selectedTrip?.trip_category}
+                    </p>
+                  </>
+                )}
               </div>
               <button
                 style={{
@@ -112,7 +140,7 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
                 onClick={handleChangeTripSelection}
                 type="button"
               >
-                Ubah Trip
+                Ubah {batchName ? 'Batch' : 'Trip'}
               </button>
             </div>
           </div>
