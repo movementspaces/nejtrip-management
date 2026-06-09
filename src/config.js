@@ -86,10 +86,7 @@ export const tables = [
     description: 'Atur rencana aktivitas harian dengan konteks trip dan tindak lanjut komunikasi sesuai lokasi.',
     columns: [
       relation('trip_id', 'Trip', 'trips'),
-      field('day_number', 'Hari Ke', 'number', true),
-      field('activity_time', 'Waktu', 'time'),
-      field('activity_title', 'Aktivitas', 'text', true),
-      field('notes', 'Catatan Tambahan', 'text')
+      field('notes', 'Deskripsi Itinerary', 'text')
     ]
   },
   {
@@ -250,7 +247,7 @@ export const labelFields = {
   vendors: ['vendor_name', 'vendor_type'],
   employees: ['full_name', 'position'],
   trip_transports: ['transport_type', 'route'],
-  itineraries: ['activity_title', 'activity_time'],
+  itineraries: ['trip_id', 'notes'],
   evaluations: ['trip_id', 'notes']
 };
 

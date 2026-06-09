@@ -17,7 +17,7 @@ import { Modal }         from './components/Modal.jsx';
 import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
-import { ItineraryForm } from './components/ItineraryForm.jsx';
+import { ItinerarySimpleForm } from './components/ItinerarySimpleForm.jsx';
 import { ItineraryEditForm } from './components/ItineraryEditForm.jsx';
 import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
 import { EvaluationForm } from './components/EvaluationForm.jsx';
@@ -682,7 +682,7 @@ function App() {
             onDelete={handleDelete}
           />
         ) : activeKey === 'itineraries' && isModalOpen ? (
-          <ItineraryForm
+          <ItinerarySimpleForm
             trips={records.trips || []}
             loading={loading}
             message={message}
@@ -696,7 +696,7 @@ function App() {
                 }
                 await loadAll();
                 closeModal();
-                setMessage(`${items.length} kegiatan berhasil ditambahkan.`);
+                setMessage('Itinerary berhasil disimpan.');
               } catch (e) {
                 setMessage(`Gagal: ${e.message}`);
               } finally {
