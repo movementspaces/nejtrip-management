@@ -133,6 +133,12 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
       });
     });
 
+    // Reset form state before saving
+    setSelectionMode('trip');
+    setTripId('');
+    setBatchName('');
+    setExpenses([{ vendor_id: '', expense_category: '', amount: '', expense_date: '', notes: '', employee_name: '' }]);
+
     await onSave(payloads);
   };
 
