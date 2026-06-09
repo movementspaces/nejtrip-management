@@ -1,4 +1,5 @@
 import React from 'react';
+import { CustomSelect } from './CustomSelect.jsx';
 
 export function Input({ column, value, options, onChange }) {
   const base = {
@@ -15,14 +16,14 @@ export function Input({ column, value, options, onChange }) {
   };
 
   if (column.type === 'relation' || column.type === 'select') {
-    const opts = column.type === 'relation'
-      ? options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)
-      : (column.selectOptions || []).map(o => <option key={o} value={o}>{o}</option>);
     return (
-      <select style={base} value={value} onChange={e => onChange(e.target.value)} required={column.required}>
-        <option value="">— Pilih {column.label} —</option>
-        {opts}
-      </select>
+      <CustomSelect
+        column={column}
+        value={value}
+        options={options}
+        onChange={onChange}
+        required={column.required}
+      />
     );
   }
 
