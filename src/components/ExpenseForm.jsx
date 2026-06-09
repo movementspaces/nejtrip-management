@@ -44,7 +44,7 @@ const s = {
     justifyContent: 'center', transition: 'background .15s'
   },
 
-  buttonGroup: { display: 'flex', gap: 12, justifyContent: 'space-between', marginTop: 20 },
+  buttonGroup: { display: 'flex', gap: 12, justifyContent: 'space-between', marginTop: 28 },
   btn: (variant = 'primary') => ({
     background: variant === 'primary' ? `linear-gradient(135deg,${BLUE},#27b5d8)` : variant === 'secondary' ? '#f3f4f6' : '#10b981',
     border: variant === 'secondary' ? '1px solid #d1d5db' : 0,
@@ -70,14 +70,8 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
   const [selectionMode, setSelectionMode] = useState('trip');
   const [tripId, setTripId] = useState('');
   const [batchName, setBatchName] = useState('');
-  const [expenses, setExpenses] = useState([{ 
-    type: 'vendor', // 'vendor' or 'custom'
-    vendor_id: '', 
-    custom_category: '',
-    amount: '', 
-    expense_date: '', 
-    employee_id: '' 
-  }]);
+  const [vendorExpenses, setVendorExpenses] = useState([]);
+  const [customExpenses, setCustomExpenses] = useState([]);
 
   // Group Via Pelni trips by batch
   const groupedByBatch = {};
@@ -104,38 +98,34 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
     return [];
   };
 
-  const addExpense = () => {
-    setExpenses(prev => [...prev, { 
-      type: 'vendor', 
-      vendor_id: '', 
-      custom_category: '',
-      amount: '', 
-      expense_date: '', 
-      employee_id: '' 
-    }]);
+  const addVendorExpense = () => {
+    setVendorExpenses(prev => [...prev, { vendor_id: '', employee_id: '', amount: '', expense_date: '' }]);
   };
 
-  const removeExpense = (idx) => {
-    setExpenses(prev => prev.filter((_, i) => i !== idx));
+  const addCustomExpense = () => {
+    setCustomExpenses(prev => [...prev, { custom_category: '', amount: '', expense_date: '' }]);
   };
 
-  const updateExpense = (idx, field, value) => {
-    setExpenses(prev => {
+  const removeVendorExpense = (idx) => {
+    setVendorExpenses(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const removeCustomExpense = (idx) => {
+    setCustomExpenses(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const updateVendorExpense = (idx, field, value) => {
+    setVendorExpenses(prev => {
       const newExpenses = [...prev];
       newExpenses[idx][field] = value;
       return newExpenses;
     });
   };
 
-  const toggleExpenseType = (idx, newType) => {
-    setExpenses(prev => {
+  const updateCustomExpense = (idx, field, value) => {
+    setCustomExpenses(prev => {
       const newExpenses = [...prev];
-      newExpenses[idx].type = newType;
-      if (newType === 'vendor') {
-        newExpenses[idx].custom_category = '';
-      } else {
-        newExpenses[idx].vendor_id = '';
-      }
+      newExpenses[idx][field] = value;
       return newExpenses;
     });
   };
@@ -147,36 +137,49 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
       return;
     }
 
-    const items = expenses.filter(exp => {
-      if (exp.type === 'vendor') return exp.vendor_id;
-      if (exp.type === 'custom') return exp.custom_category;
-      return false;
-    });
+    const vendorItems = vendorExpenses.filter(exp => exp.vendor_id);
+    const customItems = customExpenses.filter(exp => exp.custom_category);
     
-    if (items.length === 0) {
+    if (vendorItems.length === 0 && customItems.length === 0) {
       alert('Tambahkan minimal 1 pengeluaran');
       return;
     }
 
     // Create expense entries for each selected trip
     const payloads = [];
+    
+    // Vendor expenses
     selectedTripIds.forEach(tid => {
-      items.forEach(exp => {
+      vendorItems.forEach(exp => {
         const vendor = vendors.find(v => v.id === exp.vendor_id);
         const employee = employees.find(e => e.id === exp.employee_id);
         
         let notes = '';
-        if (exp.type === 'vendor' && employee) {
+        if (employee) {
           notes = `Penyewa: ${employee.full_name}`;
         }
         
         payloads.push({
           trip_id: tid,
-          vendor_id: exp.type === 'vendor' ? exp.vendor_id : null,
-          expense_category: exp.type === 'vendor' ? vendor?.vendor_name : exp.custom_category,
+          vendor_id: exp.vendor_id,
+          expense_category: vendor?.vendor_name,
           amount: Number(exp.amount) || 0,
           expense_date: exp.expense_date || new Date().toISOString().split('T')[0],
           notes: notes || null
+        });
+      });
+    });
+
+    // Custom expenses
+    selectedTripIds.forEach(tid => {
+      customItems.forEach(exp => {
+        payloads.push({
+          trip_id: tid,
+          vendor_id: null,
+          expense_category: exp.custom_category,
+          amount: Number(exp.amount) || 0,
+          expense_date: exp.expense_date || new Date().toISOString().split('T')[0],
+          notes: null
         });
       });
     });
@@ -185,14 +188,8 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
     setSelectionMode('trip');
     setTripId('');
     setBatchName('');
-    setExpenses([{ 
-      type: 'vendor', 
-      vendor_id: '', 
-      custom_category: '',
-      amount: '', 
-      expense_date: '', 
-      employee_id: '' 
-    }]);
+    setVendorExpenses([]);
+    setCustomExpenses([]);
 
     await onSave(payloads);
   };
@@ -277,86 +274,48 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
         <>
           {/* Expenses Card */}
           <div style={s.card}>
-            <h3 style={s.sectionTitle}>Pengeluaran</h3>
+            <h3 style={s.sectionTitle}>Pengeluaran Vendor</h3>
 
             <div style={s.expensesGrid}>
-              {expenses.map((exp, idx) => (
-                <div key={idx} style={s.expenseCard}>
+              {vendorExpenses.map((exp, idx) => (
+                <div key={`vendor-${idx}`} style={s.expenseCard}>
                   <div style={s.expenseInner}>
-                    {/* Expense Type Tabs */}
-                    <div style={s.tabGroup}>
-                      <button
-                        style={s.typeTab(exp.type === 'vendor')}
-                        onClick={() => toggleExpenseType(idx, 'vendor')}
-                        type="button"
-                      >
-                        <Package size={14} style={{ marginRight: 4 }} /> Vendor
-                      </button>
-                      <button
-                        style={s.typeTab(exp.type === 'custom')}
-                        onClick={() => toggleExpenseType(idx, 'custom')}
-                        type="button"
-                      >
-                        <User size={14} style={{ marginRight: 4 }} /> Custom
-                      </button>
+                    <div style={s.expenseTypeRow}>
+                      <div style={s.formGroup}>
+                        <label style={s.label}>Vendor</label>
+                        <select
+                          value={exp.vendor_id}
+                          onChange={e => updateVendorExpense(idx, 'vendor_id', e.target.value)}
+                          style={s.input}
+                        >
+                          <option value="">-- Pilih Vendor --</option>
+                          {vendors.map(v => (
+                            <option key={v.id} value={v.id}>{v.vendor_name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div style={s.formGroup}>
+                        <label style={s.label}>Penyewa</label>
+                        <select
+                          value={exp.employee_id}
+                          onChange={e => updateVendorExpense(idx, 'employee_id', e.target.value)}
+                          style={s.input}
+                        >
+                          <option value="">-- Pilih Karyawan --</option>
+                          {employees.map(e => (
+                            <option key={e.id} value={e.id}>{e.full_name}</option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
 
-                    {/* Vendor Type */}
-                    {exp.type === 'vendor' && (
-                      <>
-                        <div style={s.expenseTypeRow}>
-                          <div style={s.formGroup}>
-                            <label style={s.label}>Vendor</label>
-                            <select
-                              value={exp.vendor_id}
-                              onChange={e => updateExpense(idx, 'vendor_id', e.target.value)}
-                              style={s.input}
-                            >
-                              <option value="">-- Pilih Vendor --</option>
-                              {vendors.map(v => (
-                                <option key={v.id} value={v.id}>{v.vendor_name}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div style={s.formGroup}>
-                            <label style={s.label}>Penyewa</label>
-                            <select
-                              value={exp.employee_id}
-                              onChange={e => updateExpense(idx, 'employee_id', e.target.value)}
-                              style={s.input}
-                            >
-                              <option value="">-- Pilih Karyawan --</option>
-                              {employees.map(e => (
-                                <option key={e.id} value={e.id}>{e.full_name}</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    {/* Custom Type */}
-                    {exp.type === 'custom' && (
-                      <div style={s.formGroup}>
-                        <label style={s.label}>Kategori (Rokok, Snack, dll)</label>
-                        <input
-                          type="text"
-                          value={exp.custom_category}
-                          onChange={e => updateExpense(idx, 'custom_category', e.target.value)}
-                          placeholder="Contoh: Rokok, Snack, Transport"
-                          style={s.input}
-                        />
-                      </div>
-                    )}
-
-                    {/* Amount & Date Row */}
                     <div style={s.expenseMainRow}>
                       <div style={s.formGroup}>
                         <label style={s.label}>Jumlah (Rp)</label>
                         <input
                           type="number"
                           value={exp.amount}
-                          onChange={e => updateExpense(idx, 'amount', e.target.value)}
+                          onChange={e => updateVendorExpense(idx, 'amount', e.target.value)}
                           placeholder="0"
                           style={s.input}
                         />
@@ -366,17 +325,17 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
                         <input
                           type="date"
                           value={exp.expense_date}
-                          onChange={e => updateExpense(idx, 'expense_date', e.target.value)}
+                          onChange={e => updateVendorExpense(idx, 'expense_date', e.target.value)}
                           style={s.input}
                         />
                       </div>
                     </div>
                   </div>
 
-                  {expenses.length > 1 && (
+                  {vendorExpenses.length > 1 && (
                     <button
                       style={s.deleteBtn}
-                      onClick={() => removeExpense(idx)}
+                      onClick={() => removeVendorExpense(idx)}
                       type="button"
                       title="Hapus pengeluaran"
                     >
@@ -387,13 +346,79 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
               ))}
             </div>
 
-            {/* Add Expense Button */}
+            {/* Add Vendor Expense Button */}
             <button
-              style={s.addBtn}
-              onClick={addExpense}
+              style={{ ...s.addBtn, marginTop: 12 }}
+              onClick={addVendorExpense}
               type="button"
             >
-              <Plus size={16} /> Tambah Pengeluaran
+              <Plus size={16} /> Tambah Vendor
+            </button>
+          </div>
+
+          {/* Custom Expenses Card */}
+          <div style={s.card}>
+            <h3 style={s.sectionTitle}>Pengeluaran Custom</h3>
+
+            <div style={s.expensesGrid}>
+              {customExpenses.map((exp, idx) => (
+                <div key={`custom-${idx}`} style={s.expenseCard}>
+                  <div style={s.expenseInner}>
+                    <div style={s.formGroup}>
+                      <label style={s.label}>Kategori (Rokok, Snack, dll)</label>
+                      <input
+                        type="text"
+                        value={exp.custom_category}
+                        onChange={e => updateCustomExpense(idx, 'custom_category', e.target.value)}
+                        placeholder="Contoh: Rokok, Snack, Transport"
+                        style={s.input}
+                      />
+                    </div>
+
+                    <div style={s.expenseMainRow}>
+                      <div style={s.formGroup}>
+                        <label style={s.label}>Jumlah (Rp)</label>
+                        <input
+                          type="number"
+                          value={exp.amount}
+                          onChange={e => updateCustomExpense(idx, 'amount', e.target.value)}
+                          placeholder="0"
+                          style={s.input}
+                        />
+                      </div>
+                      <div style={s.formGroup}>
+                        <label style={s.label}>Tanggal</label>
+                        <input
+                          type="date"
+                          value={exp.expense_date}
+                          onChange={e => updateCustomExpense(idx, 'expense_date', e.target.value)}
+                          style={s.input}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {customExpenses.length > 1 && (
+                    <button
+                      style={s.deleteBtn}
+                      onClick={() => removeCustomExpense(idx)}
+                      type="button"
+                      title="Hapus pengeluaran"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Add Custom Expense Button */}
+            <button
+              style={{ ...s.addBtn, marginTop: 12 }}
+              onClick={addCustomExpense}
+              type="button"
+            >
+              <Plus size={16} /> Tambah Custom
             </button>
           </div>
 
