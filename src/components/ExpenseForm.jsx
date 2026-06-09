@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, Package, User } from 'lucide-react';
 import { CustomSelect } from './CustomSelect.jsx';
+import { TripSelectionModal } from './TripSelectionModal.jsx';
 
 const BLUE = '#1e9dbf';
 const ORANGE = '#f5921e';
@@ -67,6 +68,8 @@ const s = {
 };
 
 export function ExpenseForm({ trips = [], vendors = [], employees = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
+  const [showTripModal, setShowTripModal] = useState(true);
+  const [tripSelected, setTripSelected] = useState(false);
   const [selectionMode, setSelectionMode] = useState('trip');
   const [tripId, setTripId] = useState('');
   const [batchName, setBatchName] = useState('');
@@ -97,6 +100,21 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
       return [tripId];
     }
     return [];
+  };
+
+  const handleTripModalSelect = (mode, value) => {
+    setSelectionMode(mode);
+    if (mode === 'trip') {
+      setTripId(value);
+    } else {
+      setBatchName(value);
+    }
+    setTripSelected(true);
+    setShowTripModal(false);
+  };
+
+  const handleChangeTripSelection = () => {
+    setShowTripModal(true);
   };
 
   const addVendorExpense = () => {
@@ -235,82 +253,58 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
 
   return (
     <div style={s.wrapper}>
+      {/* Trip Selection Modal */}
+      <TripSelectionModal
+        isOpen={showTripModal}
+        trips={trips}
+        onSelect={handleTripModalSelect}
+        onClose={onCancel}
+      />
+
       {message && <p style={s.message}>{message}</p>}
 
-      {/* Trip Selection Card */}
-      <div style={s.card}>
-        <h3 style={s.sectionTitle}>Pilih Trip</h3>
-        
-        {/* Selection Mode Tabs */}
-        <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
-          <button
-            style={{
-              background: selectionMode === 'trip' ? BLUE : '#e5e7eb',
-              border: 0, borderRadius: 8, color: '#fff', fontWeight: 600,
-              padding: '8px 16px', fontSize: 12, cursor: 'pointer', transition: 'background .15s'
-            }}
-            onClick={() => { setSelectionMode('trip'); setBatchName(''); }}
-            type="button"
-          >
-            Trip Individual
-          </button>
-          {Object.keys(groupedByBatch).length > 0 && (
-            <button
-              style={{
-                background: selectionMode === 'batch' ? BLUE : '#e5e7eb',
-                border: 0, borderRadius: 8, color: '#fff', fontWeight: 600,
-                padding: '8px 16px', fontSize: 12, cursor: 'pointer', transition: 'background .15s'
-              }}
-              onClick={() => { setSelectionMode('batch'); setTripId(''); }}
-              type="button"
-            >
-              Via Pelni Batch
-            </button>
-          )}
-        </div>
-
-        {/* Trip Selection */}
-        {selectionMode === 'trip' ? (
-          <div style={s.formGroup}>
-            <label style={s.label}>Trip</label>
-            <select
-              value={tripId}
-              onChange={e => setTripId(e.target.value)}
-              style={s.input}
-              onFocus={e => e.target.style.borderColor = BLUE}
-              onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-            >
-              <option value="">-- Pilih Trip --</option>
-              {nonPelniTrips.map(trip => (
-                <option key={trip.id} value={trip.id}>
-                  {trip.trip_code} - {trip.trip_name}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : (
-          <div style={s.formGroup}>
-            <label style={s.label}>Batch</label>
-            <select
-              value={batchName}
-              onChange={e => setBatchName(e.target.value)}
-              style={s.input}
-              onFocus={e => e.target.style.borderColor = BLUE}
-              onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-            >
-              <option value="">-- Pilih Batch --</option>
-              {Object.keys(groupedByBatch).sort().map(batch => (
-                <option key={batch} value={batch}>
-                  {batch} ({groupedByBatch[batch].length} trip)
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-
-      {(tripId || batchName) && (
+      {/* Show form only after trip is selected */}
+      {tripSelected && (
         <>
+          {/* Selected Trip Info Card */}
+          <div style={s.card}>
+            <h3 style={s.sectionTitle}>Trip Terpilih</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+              <div>
+                {selectionMode === 'trip' ? (
+                  <>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: '#111827', margin: '0 0 4px' }}>
+                      {trips.find(t => t.id === tripId)?.trip_code} - {trips.find(t => t.id === tripId)?.trip_name}
+                    </p>
+                    <p style={{ fontSize: 12, color: '#9ca3af', margin: 0 }}>
+                      {trips.find(t => t.id === tripId)?.trip_type}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: '#111827', margin: '0 0 4px' }}>
+                      Via Pelni — {batchName}
+                    </p>
+                    <p style={{ fontSize: 12, color: '#9ca3af', margin: 0 }}>
+                      {groupedByBatch[batchName]?.length} trip
+                    </p>
+                  </>
+                )}
+              </div>
+              <button
+                style={{
+                  background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 8,
+                  color: '#374151', fontWeight: 600, padding: '9px 16px', fontSize: 12,
+                  cursor: 'pointer', transition: 'background .15s'
+                }}
+                onClick={handleChangeTripSelection}
+                type="button"
+              >
+                Ubah Trip
+              </button>
+            </div>
+          </div>
+
           {/* Expenses Card */}
           <div style={s.card}>
             <h3 style={s.sectionTitle}>Pengeluaran Vendor</h3>
@@ -556,7 +550,7 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
             <button
               style={s.btn('primary')}
               onClick={handleSave}
-              disabled={loading || getSelectedTripIds().length === 0}
+              disabled={loading}
               type="button"
             >
               {loading ? 'Menyimpan...' : '✓ Simpan Pengeluaran'}
