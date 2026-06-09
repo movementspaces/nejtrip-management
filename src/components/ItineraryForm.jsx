@@ -35,10 +35,6 @@ const s = {
   activitiesGrid: { display: 'grid', gap: 8 },
   activityRow: {
     background: '#fff', border: '1px solid #d1d5db', borderRadius: 8,
-    padding: '8px 10px', display: 'grid', gridTemplateColumns: 'auto auto 1fr auto', gap: 8, alignItems: 'center'
-  },
-  activityRow: {
-    background: '#fff', border: '1px solid #d1d5db', borderRadius: 8,
     padding: '8px 10px', display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 8, alignItems: 'center'
   },
   timeInput: { width: '100%' },
