@@ -58,8 +58,35 @@ const s = {
 };
 
 export function ExpenseForm({ trips = [], vendors = [], employees = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
+  const [selectionMode, setSelectionMode] = useState('trip'); // 'trip' or 'batch'
   const [tripId, setTripId] = useState('');
+  const [batchName, setBatchName] = useState('');
   const [expenses, setExpenses] = useState([{ vendor_id: '', expense_category: '', amount: '', expense_date: '', notes: '', employee_name: '' }]);
+
+  // Group Via Pelni trips by batch
+  const groupedByBatch = {};
+  const nonPelniTrips = [];
+  
+  trips.forEach(trip => {
+    if (trip.trip_type === 'Via Pelni') {
+      const match = String(trip.trip_name || '').match(/\(?(batch\s*\d+)\)?/i);
+      const batch = match ? match[1].replace(/\s+/g, ' ').trim() : 'Tanpa Batch';
+      if (!groupedByBatch[batch]) groupedByBatch[batch] = [];
+      groupedByBatch[batch].push(trip);
+    } else {
+      nonPelniTrips.push(trip);
+    }
+  });
+
+  // Get all trip IDs for selected batch
+  const getSelectedTripIds = () => {
+    if (selectionMode === 'batch' && batchName && groupedByBatch[batchName]) {
+      return groupedByBatch[batchName].map(t => t.id);
+    } else if (selectionMode === 'trip' && tripId) {
+      return [tripId];
+    }
+    return [];
+  };
 
   const addExpense = () => {
     setExpenses(prev => [...prev, { vendor_id: '', expense_category: '', amount: '', expense_date: '', notes: '', employee_name: '' }]);
@@ -78,8 +105,9 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
   };
 
   const handleSave = async () => {
-    if (!tripId) {
-      alert('Pilih trip terlebih dahulu');
+    const selectedTripIds = getSelectedTripIds();
+    if (selectedTripIds.length === 0) {
+      alert('Pilih trip atau batch terlebih dahulu');
       return;
     }
 
@@ -90,14 +118,20 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
       return;
     }
 
-    const payloads = items.map(exp => ({
-      trip_id: tripId,
-      vendor_id: exp.vendor_id || null,
-      expense_category: exp.expense_category || null,
-      amount: Number(exp.amount) || 0,
-      expense_date: exp.expense_date || new Date().toISOString().split('T')[0],
-      notes: (exp.employee_name ? `Penyewa: ${exp.employee_name}` : '') + (exp.notes ? ` - ${exp.notes}` : '') || null
-    }));
+    // Create expense entries for each selected trip
+    const payloads = [];
+    selectedTripIds.forEach(tid => {
+      items.forEach(exp => {
+        payloads.push({
+          trip_id: tid,
+          vendor_id: exp.vendor_id || null,
+          expense_category: exp.expense_category || null,
+          amount: Number(exp.amount) || 0,
+          expense_date: exp.expense_date || new Date().toISOString().split('T')[0],
+          notes: (exp.employee_name ? `Penyewa: ${exp.employee_name}` : '') + (exp.notes ? ` - ${exp.notes}` : '') || null
+        });
+      });
+    });
 
     await onSave(payloads);
   };
@@ -109,26 +143,76 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
       {/* Trip Selection Card */}
       <div style={s.card}>
         <h3 style={s.sectionTitle}>Pilih Trip</h3>
-        <div style={s.formGroup}>
-          <label style={s.label}>Trip</label>
-          <select
-            value={tripId}
-            onChange={e => setTripId(e.target.value)}
-            style={s.input}
-            onFocus={e => e.target.style.borderColor = BLUE}
-            onBlur={e => e.target.style.borderColor = '#e5e7eb'}
+        
+        {/* Selection Mode Tabs */}
+        <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+          <button
+            style={{
+              background: selectionMode === 'trip' ? BLUE : '#e5e7eb',
+              border: 0, borderRadius: 8, color: '#fff', fontWeight: 600,
+              padding: '8px 16px', fontSize: 12, cursor: 'pointer', transition: 'background .15s'
+            }}
+            onClick={() => { setSelectionMode('trip'); setBatchName(''); }}
+            type="button"
           >
-            <option value="">-- Pilih Trip --</option>
-            {trips.map(trip => (
-              <option key={trip.id} value={trip.id}>
-                {trip.trip_code} - {trip.trip_name}
-              </option>
-            ))}
-          </select>
+            Trip Individual
+          </button>
+          {Object.keys(groupedByBatch).length > 0 && (
+            <button
+              style={{
+                background: selectionMode === 'batch' ? BLUE : '#e5e7eb',
+                border: 0, borderRadius: 8, color: '#fff', fontWeight: 600,
+                padding: '8px 16px', fontSize: 12, cursor: 'pointer', transition: 'background .15s'
+              }}
+              onClick={() => { setSelectionMode('batch'); setTripId(''); }}
+              type="button"
+            >
+              Via Pelni Batch
+            </button>
+          )}
         </div>
+
+        {/* Trip Selection */}
+        {selectionMode === 'trip' ? (
+          <div style={s.formGroup}>
+            <label style={s.label}>Trip</label>
+            <select
+              value={tripId}
+              onChange={e => setTripId(e.target.value)}
+              style={s.input}
+              onFocus={e => e.target.style.borderColor = BLUE}
+              onBlur={e => e.target.style.borderColor = '#e5e7eb'}
+            >
+              <option value="">-- Pilih Trip --</option>
+              {nonPelniTrips.map(trip => (
+                <option key={trip.id} value={trip.id}>
+                  {trip.trip_code} - {trip.trip_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div style={s.formGroup}>
+            <label style={s.label}>Batch</label>
+            <select
+              value={batchName}
+              onChange={e => setBatchName(e.target.value)}
+              style={s.input}
+              onFocus={e => e.target.style.borderColor = BLUE}
+              onBlur={e => e.target.style.borderColor = '#e5e7eb'}
+            >
+              <option value="">-- Pilih Batch --</option>
+              {Object.keys(groupedByBatch).sort().map(batch => (
+                <option key={batch} value={batch}>
+                  {batch} ({groupedByBatch[batch].length} trip)
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
-      {tripId && (
+      {(tripId || batchName) && (
         <>
           {/* Expenses Card */}
           <div style={s.card}>
@@ -245,7 +329,7 @@ export function ExpenseForm({ trips = [], vendors = [], employees = [], loading 
             <button
               style={s.btn('primary')}
               onClick={handleSave}
-              disabled={loading || !tripId}
+              disabled={loading || getSelectedTripIds().length === 0}
               type="button"
             >
               {loading ? 'Menyimpan...' : '✓ Simpan Pengeluaran'}
