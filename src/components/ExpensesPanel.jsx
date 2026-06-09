@@ -299,7 +299,7 @@ export function ExpensesPanel({
                       <td style={s.td}>{row.notes || '-'}</td>
                       <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
                       <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
-                        {isPelni ? '-' : money.format(Number(row.amount || 0))}
+                        {money.format(Number(row.amount || 0))}
                       </td>
                       <td style={s.td}>
                         <div style={s.actionsCell}>
