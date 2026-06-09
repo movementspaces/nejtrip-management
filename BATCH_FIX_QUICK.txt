@@ -1,0 +1,97 @@
+╔════════════════════════════════════════════════════════════════╗
+║         BATCH SELECTION BUG FIX - COMPLETE ✅                 ║
+╚════════════════════════════════════════════════════════════════╝
+
+🐛 BUG YANG TADI ADA
+────────────────────
+
+Saat memilih "Via Pelni Batch 2" di Evaluasi:
+❌ Form kritik & saran TIDAK MUNCUL
+❌ Hanya blank screen
+❌ Hanya bisa pilih trip individual
+
+PENYEBAB:
+- handleTripModalSelect hanya handle mode === 'trip'
+- mode === 'batch' tidak ada handling → form tidak muncul
+
+✅ SUDAH DIPERBAIKI
+──────────────────
+
+Update EvaluationForm.jsx untuk handle batch selection:
+✅ Tambah state: batchName
+✅ Handle mode === 'batch' di handleTripModalSelect
+✅ Extract first trip dalam batch (untuk trip_id)
+✅ Display batch name di info card
+✅ Show message "Evaluasi untuk semua trip dalam batch ini"
+
+🎯 TEST SEKARANG
+────────────────
+
+1. Klik "Evaluasi" di sidebar
+2. Klik "Tambah Evaluasi"
+3. Modal muncul dengan 2 tab:
+   - Trip Individual
+   - Via Pelni Batch
+
+4. SEBELUMNYA (bug):
+   Pilih "Via Pelni Batch 2" → Form tidak muncul ❌
+
+5. SEKARANG (fixed):
+   Pilih "Via Pelni Batch 2" → Form MUNCUL ✅
+   
+   Info card:
+   ┌─────────────────────────────┐
+   │ Batch Terpilih              │
+   │ Via Pelni — Batch 2         │
+   │ Evaluasi untuk semua trip   │
+   │ dalam batch ini             │
+   │ [Ubah Batch]               │
+   └─────────────────────────────┘
+
+6. Tulis Kritik & Saran
+7. Klik "Simpan Evaluasi"
+8. Done! Data tersimpan ✓
+
+📝 CONTOH FLOW
+───────────────
+
+Trip Individual:
+  Evaluasi → Tambah → Pilih OT-OT-001 → Form Muncul → Isi & Simpan ✓
+
+Batch (FIXED):
+  Evaluasi → Tambah → Pilih Batch 2 → Form Muncul → Isi & Simpan ✓
+
+🔄 VERIFICATION
+────────────────
+
+✅ Build: Berhasil
+✅ Push: Ke GitHub
+✅ Deploy: Live (Vercel)
+✅ Form: Support batch selection sekarang
+
+🚀 DEPLOYMENT
+──────────────
+
+✅ Live URL: https://nejtrip-management.vercel.app
+✅ Refresh aplikasi: F5 atau Cmd+R
+
+📊 COMPONENTS STATUS
+──────────────────
+
+✅ EvaluationForm: FIXED (batch selection now works)
+✅ ExpenseForm: OK (already supported batch)
+✅ ItinerarySimpleForm: OK (no batch issue)
+
+💾 FILES CHANGED
+───────────────
+
+Modified:
+- src/components/EvaluationForm.jsx (added batch handling)
+
+🎉 DONE!
+────────
+
+Batch selection di Evaluasi sekarang BERFUNGSI dengan baik!
+Bisa pilih trip individual atau batch, keduanya bisa input kritik & saran.
+
+═════════════════════════════════════════════════════════════════
