@@ -46,9 +46,11 @@ const s = {
     outline: 'none',
     transition: 'border-color .15s, box-shadow .15s',
     fontFamily: 'inherit',
-    minHeight: 240,
+    minHeight: 300,
     resize: 'vertical',
     lineHeight: 1.6,
+    width: '100%',
+    boxSizing: 'border-box'
   },
 
   hint: {

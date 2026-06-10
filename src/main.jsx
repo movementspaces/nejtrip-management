@@ -18,7 +18,7 @@ import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
 import { ItinerarySimpleForm } from './components/ItinerarySimpleForm.jsx';
-import { ItineraryEditForm } from './components/ItineraryEditForm.jsx';
+import { ItinerarySimpleEditForm } from './components/ItinerarySimpleEditForm.jsx';
 import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
 import { EvaluationForm } from './components/EvaluationForm.jsx';
 import { EvaluationsPanel } from './components/EvaluationsPanel.jsx';
@@ -739,7 +739,7 @@ function App() {
             onDelete={handleDelete}
           />
         ) : activeKey === 'itineraries' && editingTrip ? (
-          <ItineraryEditForm
+          <ItinerarySimpleEditForm
             trip={editingTrip}
             existingItineraries={filteredRows.filter(it => it.trip_id === editingTrip.id)}
             loading={loading}
