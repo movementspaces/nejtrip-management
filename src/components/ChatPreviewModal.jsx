@@ -1,5 +1,4 @@
 import React from 'react';
-import { MessageCircle, Copy, Send, X } from 'lucide-react';
 
 export function ChatPreviewModal({
   isOpen,
@@ -75,9 +74,10 @@ export function ChatPreviewModal({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                fontSize: 20,
               }}
             >
-              <MessageCircle size={20} style={{ color: '#1e9dbf' }} />
+              💬
             </div>
             <h2 style={{ fontSize: 18, fontWeight: 700, color: '#111827', margin: 0 }}>
               {title}
@@ -150,7 +150,7 @@ export function ChatPreviewModal({
             }}
             className="hover:bg-gray-50 active:scale-95"
           >
-            <Copy size={16} />
+            📋
             Salin
           </button>
 
@@ -169,7 +169,7 @@ export function ChatPreviewModal({
             }}
             className="hover:bg-gray-50 active:scale-95"
           >
-            Batal
+            ✕ Batal
           </button>
 
           {whatsappLink && (
@@ -193,7 +193,6 @@ export function ChatPreviewModal({
               }}
               className="hover:shadow-lg active:scale-95"
             >
-              <Send size={16} />
               {loading ? 'Mengirim...' : 'Kirim ke WA'}
             </button>
           )}

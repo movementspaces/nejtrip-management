@@ -917,6 +917,14 @@ function App() {
             records={records}
             onDelete={handleDelete} onEdit={startEdit}
             onOpenCreateModal={openCreateModal} onQueryChange={setQuery}
+            onShowChatPreview={(chatData) => {
+              setChatPreviewModal({
+                isOpen: true,
+                title: chatData.title,
+                message: chatData.message,
+                whatsappLink: chatData.whatsappLink,
+              });
+            }}
           />
         )}
 

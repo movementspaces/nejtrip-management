@@ -1,5 +1,5 @@
 import React from 'react';
-import { displayValue, toWhatsAppUrl } from '../utils.js';
+import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
 function exportCSV(active, filteredRows, relationOptions) {
   const headers = active.columns.map(c => c.label).join(',');
@@ -140,6 +140,7 @@ export function TablePanel({
   active, activeKey, currentRows, filteredRows,
   loading, query, relationOptions, records,
   onDelete, onEdit, onOpenCreateModal, onQueryChange,
+  onShowChatPreview,
 }) {
   return (
     <section style={s.panel}>
@@ -204,11 +205,34 @@ export function TablePanel({
                             trip = (records.trips || []).find(t => t.id === row.trip_id);
                           }
                           
-                          const waLink = toWhatsAppUrl(row.phone, null, row, trip);
-                          if (waLink) {
-                            window.open(waLink, '_blank');
+                          if (trip) {
+                            // Format the welcome message (already encoded)
+                            const encodedMessage = formatMessageNewParticipant(row, trip);
+                            // Decode to show preview
+                            const readableMessage = decodeURIComponent(encodedMessage);
+                            // Create WA link with encoded message
+                            let normalized = String(row.phone).trim();
+                            if (normalized.startsWith('0')) {
+                              normalized = '+62' + normalized.substring(1);
+                            }
+                            if (!normalized.startsWith('+')) {
+                              normalized = '+62' + normalized.replace(/[^0-9]/g, '');
+                            } else {
+                              normalized = '+' + normalized.replace(/[^0-9]/g, '');
+                            }
+                            const phoneNumber = normalized.replace(/^\+/, '');
+                            const waLink = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+                            
+                            // Show chat preview
+                            if (onShowChatPreview) {
+                              onShowChatPreview({
+                                title: `Pesan untuk ${row.full_name}`,
+                                message: encodedMessage,
+                                whatsappLink: waLink,
+                              });
+                            }
                           } else {
-                            alert('Nomor telepon peserta tidak valid.');
+                            alert('Informasi trip tidak ditemukan untuk peserta ini.');
                           }
                         }}>
                         WA

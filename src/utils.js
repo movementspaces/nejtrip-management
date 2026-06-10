@@ -193,11 +193,11 @@ Terima kasih dan sampai jumpa di trip! 🚀
 export function isValidWhatsAppLink(url) {
   if (!url) return false;
   const str = String(url).trim();
-  // Valid formats: https://chat.whatsapp.com/*, https://wa.me/*, https://whatsapp.com/*
+  // Valid formats: https://chat.whatsapp.com/*, https://wa.me/*, https://whatsapp.com/*, http versions
   const patterns = [
-    /^https:\/\/chat\.whatsapp\.com\/[a-zA-Z0-9]+\/?$/,
-    /^https:\/\/wa\.me\/\d+(\?.*)?$/,
-    /^https:\/\/whatsapp\.com\/[a-zA-Z0-9]+\/?$/,
+    /^https?:\/\/chat\.whatsapp\.com\/[a-zA-Z0-9\-_]+\/?(\?.*)?$/,
+    /^https?:\/\/wa\.me\/[\d+]+(\?.*)?$/,
+    /^https?:\/\/whatsapp\.com\/[a-zA-Z0-9\-_]+\/?(\?.*)?$/,
   ];
   return patterns.some(p => p.test(str));
 }
@@ -213,27 +213,27 @@ export function openWhatsAppLink(url) {
 
 export function formatMessageNewParticipant(participant, trip) {
   const message = `
-🎉 *Selamat bergabung dengan Nejtrip!*
+*SELAMAT BERGABUNG DENGAN NEJTRIP!*
 
 Halo ${participant.full_name},
 
 Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi penting Anda:
 
-📋 *DATA PESERTA*
+*DATA PESERTA*
 • Nama: ${participant.full_name}
 • Trip: ${trip.trip_name}
 • Tanggal: ${new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} - ${new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
 • Meeting Point: ${participant.meeting_point}
 
-💰 *INFORMASI PEMBAYARAN*
+*INFORMASI PEMBAYARAN*
 • Harga Paket: Rp ${Number(participant.package_price || 0).toLocaleString('id-ID')}
 • Status: ${participant.participant_status}
 • Deadline Pembayaran: ${participant.payment_deadline ? new Date(participant.payment_deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Hubungi kami'}
 
-⚠️ *PENTING*
+*PENTING*
 Pastikan data Anda sudah benar. Jika ada perubahan, segera hubungi kami melalui chat ini.
 
-Terima kasih dan sampai jumpa di trip! 🚀
+Terima kasih dan sampai jumpa di trip!
 `.trim();
   
   return encodeURIComponent(message);
@@ -243,7 +243,7 @@ export function formatMessageItineraryUpdate(trip, itineraries) {
   const itineraryList = itineraries.map((it, idx) => `${idx + 1}. ${it.notes}`).join('\n');
   
   const message = `
-📅 *UPDATE ITINERARY - ${trip.trip_name}*
+*UPDATE ITINERARY - ${trip.trip_name}*
 
 Halo semua peserta Nejtrip ${trip.trip_name}!
 
@@ -251,15 +251,15 @@ Berikut adalah itinerary terbaru perjalanan kita:
 
 ${itineraryList}
 
-⏰ *JADWAL*
+*JADWAL*
 • Mulai: ${new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
 • Selesai: ${new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
 
-✅ Mohon konfirmasi bahwa Anda sudah menerima update ini.
+Mohon konfirmasi bahwa Anda sudah menerima update ini.
 
 Jika ada pertanyaan atau perubahan, segera hubungi kami!
 
-Sampai jumpa di lapangan! 🚀
+Sampai jumpa di lapangan!
 `.trim();
   
   return encodeURIComponent(message);
@@ -267,21 +267,21 @@ Sampai jumpa di lapangan! 🚀
 
 export function formatMessageGroupUpdate(trip) {
   const message = `
-🎯 *INFO PENTING - ${trip.trip_name}*
+*INFO PENTING - ${trip.trip_name}*
 
 Halo peserta ${trip.trip_name},
 
 Grup WhatsApp ini adalah tempat kami berbagi informasi penting, update, dan koordinasi untuk trip kita.
 
-📌 *ATURAN GRUP*
+*ATURAN GRUP*
 • Pastikan notifikasi aktif agar tidak ketinggalan info penting
 • Gunakan grup ini untuk koordinasi dan pertanyaan yang berhubungan dengan trip
 • Jangan spam atau share hal yang tidak relevan
 
-📞 *HUBUNGI KAMI*
+*HUBUNGI KAMI*
 Jika ada pertanyaan, silakan tanyakan di grup ini atau hubungi admin langsung.
 
-Terima kasih dan selamat bergabung! 🙏
+Terima kasih dan selamat bergabung!
 `.trim();
   
   return encodeURIComponent(message);
