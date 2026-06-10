@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Edit2 } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
 
@@ -85,6 +85,19 @@ const s = {
     alignItems: 'center',
     gap: 4,
   },
+  editBtn: {
+    background: '#e0f2fe',
+    border: 0,
+    borderRadius: 7,
+    color: BLUE,
+    cursor: 'pointer',
+    padding: '6px 10px',
+    fontSize: 12,
+    fontWeight: 600,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+  },
   notesSection: {
     marginTop: 12,
     paddingTop: 12,
@@ -113,7 +126,7 @@ const s = {
   },
 };
 
-export function EvaluationsPanel({ evaluations = [], trips = [], query, onQueryChange, onOpenCreateModal, onDelete }) {
+export function EvaluationsPanel({ evaluations = [], trips = [], query, onQueryChange, onOpenCreateModal, onDelete, onEdit }) {
   const tripMap = Object.fromEntries((trips || []).map(t => [t.id, t]));
 
   const filteredEvaluations = evaluations.filter(ev => {
@@ -185,6 +198,14 @@ export function EvaluationsPanel({ evaluations = [], trips = [], query, onQueryC
                     </p>
                   </div>
                   <div style={s.actions}>
+                    <button
+                      style={s.editBtn}
+                      onClick={() => onEdit(ev)}
+                      type="button"
+                      title="Edit evaluasi"
+                    >
+                      <Edit2 size={14} /> Edit
+                    </button>
                     <button
                       style={s.deleteBtn}
                       onClick={() => onDelete(ev)}
