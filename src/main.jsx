@@ -15,6 +15,7 @@ import {
 import { LoginPage }     from './components/LoginPage.jsx';
 import { Modal }         from './components/Modal.jsx';
 import { Toast }         from './components/Toast.jsx';
+import { ConfirmModal }  from './components/ConfirmModal.jsx';
 import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
@@ -75,6 +76,16 @@ function App() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [editingTrip, setEditingTrip] = useState(null); // For itinerary edit mode
+  
+  // Confirm modal state
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    type: 'delete', // 'delete' or 'logout'
+    title: '',
+    message: '',
+    itemLabel: '',
+    onConfirm: null,
+  });
   
   // Mobile responsive states
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -342,18 +353,29 @@ function App() {
 
   async function handleDelete(row) {
     if (!supabase || !session) return;
-    if (!window.confirm(`Hapus data ${formatRowLabel(active.key, row)}?`)) return;
-    setLoading(true); setMessage('');
-    try {
-      const { error } = await supabase.from(active.key).delete().eq('id', row.id);
-      if (error) throw error;
-      await loadAll();
-      showToast('success', 'Data Dihapus', 'Data berhasil dihapus.');
-    } catch (e) {
-      showToast('error', 'Gagal Menghapus', e.message);
-    } finally {
-      setLoading(false);
-    }
+    
+    // Show confirm modal
+    setConfirmModal({
+      isOpen: true,
+      type: 'delete',
+      title: 'Hapus Data?',
+      message: `Anda akan menghapus ${formatRowLabel(active.key, row)}. Tindakan ini tidak dapat dibatalkan.`,
+      itemLabel: formatRowLabel(active.key, row),
+      onConfirm: async () => {
+        setLoading(true);
+        try {
+          const { error } = await supabase.from(active.key).delete().eq('id', row.id);
+          if (error) throw error;
+          await loadAll();
+          showToast('success', 'Data Dihapus', 'Data berhasil dihapus.');
+        } catch (e) {
+          showToast('error', 'Gagal Menghapus', e.message);
+        } finally {
+          setLoading(false);
+          setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        }
+      },
+    });
   }
 
   function startEdit(row) {
@@ -583,7 +605,15 @@ function App() {
               hover:border-orange-400/60 hover:text-white 
               hover:shadow-xl hover:shadow-orange-500/30 
               active:scale-95"
-            onClick={() => supabase.auth.signOut()} 
+            onClick={() => {
+              setConfirmModal({
+                isOpen: true,
+                type: 'logout',
+                title: 'Logout?',
+                message: 'Anda akan keluar dari sistem. Pastikan semua data sudah tersimpan.',
+                onConfirm: () => supabase.auth.signOut(),
+              });
+            }}
             type="button"
           >
             <LogOut size={16} className="transition-transform duration-300 group-hover:-translate-x-0.5" />
@@ -1078,6 +1108,22 @@ function App() {
           </div>
         </div>
       )}
+
+      {/* Confirm Modal — Delete or Logout */}
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        type={confirmModal.type}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        itemLabel={confirmModal.itemLabel}
+        loading={loading}
+        onConfirm={() => {
+          if (confirmModal.onConfirm) {
+            confirmModal.onConfirm();
+          }
+        }}
+        onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+      />
 
       {/* Toast Notification */}
       {toast && <Toast {...toast} onClose={() => setToast(null)} />}
