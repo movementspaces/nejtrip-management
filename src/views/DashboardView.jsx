@@ -1,8 +1,71 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { money } from '../config.js';
 import { getUniqueExpenses } from '../utils.js';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+
+/* ── Real-time Clock for Jakarta & Banda Neira ─────────────────── */
+function RealtimeClock() {
+  const [time, setTime] = useState(new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const formatTime = (date, timeZone) => {
+    return new Intl.DateTimeFormat('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      timeZone,
+      hourCycle: 'h23',
+    }).format(date);
+  };
+
+  const formatDate = (date) => {
+    return new Intl.DateTimeFormat('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(date);
+  };
+
+  const jakartaTime = formatTime(time, 'Asia/Jakarta');
+  const bandaTime = formatTime(time, 'Asia/Jakarta'); // Banda Neira uses same timezone as Jakarta
+  const dateStr = formatDate(time);
+
+  return (
+    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
+      <div className="flex flex-col gap-4">
+        {/* Date */}
+        <div className="text-center mb-2">
+          <p className="text-gray-600 text-sm font-semibold">{dateStr}</p>
+        </div>
+
+        {/* Two-column time display */}
+        <div className="grid grid-cols-2 gap-6">
+          {/* Jakarta */}
+          <div className="flex flex-col items-center">
+            <div className="text-4xl font-bold text-blue-600 font-mono mb-2">
+              {jakartaTime}
+            </div>
+            <p className="text-gray-600 text-sm font-semibold">Jakarta</p>
+          </div>
+
+          {/* Banda Neira */}
+          <div className="flex flex-col items-center">
+            <div className="text-4xl font-bold text-orange-600 font-mono mb-2">
+              {bandaTime}
+            </div>
+            <p className="text-gray-600 text-sm font-semibold">Banda Neira</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* ── SVG Line Chart ─────────────────────────────────────────────── */
 function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600, formatValue, emptyMessage }) {
@@ -428,6 +491,9 @@ export function DashboardView({ records, stats }) {
       {/* Background decorative elements */}
       <div className="absolute top-10 right-10 w-96 h-96 bg-gradient-to-bl from-nejtrip-blue/5 to-transparent rounded-full blur-3xl -z-10"></div>
       <div className="absolute bottom-20 left-10 w-80 h-80 bg-gradient-to-tr from-nejtrip-orange/5 to-transparent rounded-full blur-3xl -z-10"></div>
+
+      {/* Real-time Clock - Jakarta & Banda Neira */}
+      <RealtimeClock />
 
       {/* Stat cards */}
       <div className={`
