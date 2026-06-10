@@ -9,13 +9,15 @@ import {
   defaultForm, normalizePayload, inputValue,
   usernameToEmail, emailToUsername,
   buildStats, formatRowLabel, displayValue,
-  generateTripCode, getUniqueExpenses, toWhatsAppUrl, isValidWhatsAppLink, openWhatsAppLink
+  generateTripCode, getUniqueExpenses, toWhatsAppUrl, isValidWhatsAppLink, openWhatsAppLink,
+  formatMessageNewParticipant, formatMessageItineraryUpdate, formatMessageGroupUpdate
 } from './utils.js';
 
 import { LoginPage }     from './components/LoginPage.jsx';
 import { Modal }         from './components/Modal.jsx';
 import { Toast }         from './components/Toast.jsx';
 import { ConfirmModal }  from './components/ConfirmModal.jsx';
+import { ChatPreviewModal } from './components/ChatPreviewModal.jsx';
 import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
@@ -85,6 +87,14 @@ function App() {
     message: '',
     itemLabel: '',
     onConfirm: null,
+  });
+
+  // Chat preview modal state
+  const [chatPreviewModal, setChatPreviewModal] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    whatsappLink: null,
   });
   
   // Mobile responsive states
@@ -881,9 +891,21 @@ function App() {
             onEdit={(trip) => setEditingTrip(trip)}
             onFollowUp={(trip) => {
               if (trip.wa_group_link) {
-                openWhatsAppLink(trip.wa_group_link);
+                // Get itineraries for this trip
+                const tripItineraries = (records.itineraries || []).filter(it => it.trip_id === trip.id);
+                
+                // Format the message
+                const message = formatMessageItineraryUpdate(trip, tripItineraries);
+                
+                // Show chat preview
+                setChatPreviewModal({
+                  isOpen: true,
+                  title: `Update Itinerary - ${trip.trip_name}`,
+                  message: message,
+                  whatsappLink: trip.wa_group_link,
+                });
               } else {
-                alert('Grup WA link belum diatur untuk trip ini. Silakan edit trip dan tambahkan link grup WA.');
+                alert('Link grup WA belum diatur untuk trip ini. Silakan edit trip dan tambahkan link grup WA.');
               }
             }}
           />
@@ -1164,6 +1186,21 @@ function App() {
           </div>
         </div>
       )}
+
+      {/* Chat Preview Modal */}
+      <ChatPreviewModal
+        isOpen={chatPreviewModal.isOpen}
+        title={chatPreviewModal.title}
+        message={chatPreviewModal.message}
+        whatsappLink={chatPreviewModal.whatsappLink}
+        onClose={() => setChatPreviewModal(prev => ({ ...prev, isOpen: false }))}
+        onSend={() => {
+          if (chatPreviewModal.whatsappLink) {
+            openWhatsAppLink(chatPreviewModal.whatsappLink);
+            setChatPreviewModal(prev => ({ ...prev, isOpen: false }));
+          }
+        }}
+      />
 
       {/* Confirm Modal — Delete or Logout */}
       <ConfirmModal
