@@ -27,21 +27,21 @@ export function RealtimeClock() {
   const bandaTime = formatTime(time, 'Asia/Makassar');  // WIT - UTC+8 (Banda Neira uses Eastern Indonesian Time)
 
   return (
-    <div className="flex items-center gap-8 justify-center">
+    <div className="flex items-center gap-6 justify-center">
       {/* Jakarta */}
       <div className="flex flex-col items-center">
-        <div className="text-2xl font-bold text-blue-600 font-mono">
+        <div className="text-lg font-bold text-blue-600 font-mono">
           {jakartaTime}
         </div>
-        <p className="text-gray-600 text-xs font-semibold mt-1">Jakarta</p>
+        <p className="text-gray-600 text-xs font-semibold mt-0.5">Jakarta</p>
       </div>
 
       {/* Divider */}
-      <div className="h-8 w-px bg-gray-300"></div>
+      <div className="h-6 w-px bg-gray-300"></div>
 
       {/* Banda Neira */}
       <div className="flex flex-col items-center">
-        <div className="text-2xl font-bold text-orange-600 font-mono">
+        <div className="text-lg font-bold text-orange-600 font-mono">
           {bandaTime}
         </div>
         <p className="text-gray-600 text-xs font-semibold mt-1">Banda Neira</p>
@@ -680,12 +680,12 @@ export function DashboardView({ records, stats }) {
                 </div>
                 <div className="space-y-1">
                   {breakdown.map((b, i) => (
-                    <div key={i} className="flex justify-between text-sm">
+                    <div key={i} className="flex justify-between text-base">
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 rounded-full" style={{ backgroundColor: b.color }} />
-                        <span className="text-gray-300 text-sm">{b.label}</span>
+                        <span className="text-gray-300 text-base font-medium">{b.label}</span>
                       </div>
-                      <span className="text-white font-semibold text-sm">{money.format(b.val)}</span>
+                      <span className="text-white font-semibold text-base">{money.format(b.val)}</span>
                     </div>
                   ))}
                 </div>
