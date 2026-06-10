@@ -320,6 +320,8 @@ function App() {
       const { data, error } = await req;
       if (error) throw error;
 
+      // Handle payment creation/update for participants
+      let paymentUpdated = false;
       if (active.key === 'participants') {
         const ps = String(form.participant_status || '').toLowerCase();
         if (['lunas', 'dp'].includes(ps)) {
@@ -331,11 +333,17 @@ function App() {
             const { data: existing } = await supabase.from('payments').select('*').eq('participant_id', data.id);
             if (editing && existing?.length > 0) {
               const { data: upd } = await supabase.from('payments').update({ amount, payment_type }).eq('id', existing[0].id).select().single();
-              if (upd) setRecords(p => ({ ...p, payments: (p.payments || []).map(r => r.id === upd.id ? upd : r) }));
+              if (upd) {
+                setRecords(p => ({ ...p, payments: (p.payments || []).map(r => r.id === upd.id ? upd : r) }));
+                paymentUpdated = true;
+              }
             } else {
               const pp = { participant_id: data.id, payment_type, amount, payment_method: null, payment_date: new Date().toISOString().split('T')[0], proof_url: null };
               const { data: pd } = await supabase.from('payments').insert(pp).select().single();
-              if (pd) setRecords(p => ({ ...p, payments: [pd, ...(p.payments || [])] }));
+              if (pd) {
+                setRecords(p => ({ ...p, payments: [pd, ...(p.payments || [])] }));
+                paymentUpdated = true;
+              }
             }
           }
         }
@@ -354,6 +362,14 @@ function App() {
           ...prev,
           [active.key]: [data, ...(prev[active.key] || [])]
         }));
+      }
+
+      // If payments were created/updated, reload all payments to ensure dashboard syncs
+      if (paymentUpdated && active.key === 'participants') {
+        const { data: allPayments, error: paymentsError } = await supabase.from('payments').select('*').order('created_at', { ascending: false });
+        if (!paymentsError) {
+          setRecords(prev => ({ ...prev, payments: allPayments || [] }));
+        }
       }
 
       closeModal();
