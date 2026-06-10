@@ -717,6 +717,15 @@ function App() {
               <div className="bg-gray-50 px-4 py-2 rounded-full border border-gray-200">
                 <RealtimeClock />
               </div>
+
+              {/* Change Password Button */}
+              <button
+                onClick={() => setShowPasswordModal(true)}
+                className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-full text-blue-700 text-sm font-medium hover:bg-blue-100 transition-colors"
+                type="button"
+              >
+                🔐 Ganti Password
+              </button>
               
               {/* Role */}
               {userRole && (
