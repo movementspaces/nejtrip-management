@@ -324,6 +324,7 @@ function App() {
       let shouldReloadPayments = false;
       if (active.key === 'participants') {
         const ps = String(form.participant_status || '').toLowerCase();
+        // Create/update payment if status is DP or Lunas (both on new entry and on edit)
         if (['lunas', 'dp'].includes(ps)) {
           const { data: tripData, error: tripErr } = await supabase.from('trips').select('package_price').eq('id', form.trip_id).single();
           if (!tripErr && tripData) {
@@ -335,11 +336,18 @@ function App() {
             const { data: existing } = await supabase.from('payments').select('*').eq('participant_id', data.id);
             
             if (existing?.length > 0) {
-              // Update existing payment
+              // Update existing payment (only on edit)
               await supabase.from('payments').update({ amount, payment_type }).eq('id', existing[0].id);
             } else {
-              // Create new payment
-              const pp = { participant_id: data.id, payment_type, amount, payment_method: null, payment_date: new Date().toISOString().split('T')[0], proof_url: null };
+              // Create new payment (on both new entry and edit when payment doesn't exist)
+              const pp = { 
+                participant_id: data.id, 
+                payment_type, 
+                amount, 
+                payment_method: null, 
+                payment_date: new Date().toISOString().split('T')[0], 
+                proof_url: null 
+              };
               await supabase.from('payments').insert(pp);
             }
             shouldReloadPayments = true;
@@ -356,7 +364,7 @@ function App() {
         if (participants) newRecords.participants = participants;
       }
       
-      // Reload payments if they were modified
+      // Reload payments if they were modified (always reload for participants to ensure income syncs)
       if (shouldReloadPayments || active.key === 'participants') {
         const { data: payments } = await supabase.from('payments').select('*').order('created_at', { ascending: false });
         if (payments) newRecords.payments = payments;
