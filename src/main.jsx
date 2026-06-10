@@ -322,12 +322,12 @@ function App() {
 
       if (active.key === 'participants') {
         const ps = String(form.participant_status || '').toLowerCase();
-        if (['lunas', 'dp 50%'].includes(ps)) {
+        if (['lunas', 'dp'].includes(ps)) {
           const { data: tripData, error: tripErr } = await supabase.from('trips').select('package_price').eq('id', form.trip_id).single();
           if (!tripErr && tripData) {
-            const isDeposit = ps === 'dp 50%';
+            const isDeposit = ps === 'dp';
             const amount = isDeposit ? Number(tripData.package_price || 0) / 2 : Number(tripData.package_price || 0);
-            const payment_type = isDeposit ? 'DP 50%' : 'Lunas';
+            const payment_type = isDeposit ? 'DP' : 'Lunas';
             const { data: existing } = await supabase.from('payments').select('*').eq('participant_id', data.id);
             if (editing && existing?.length > 0) {
               const { data: upd } = await supabase.from('payments').update({ amount, payment_type }).eq('id', existing[0].id).select().single();
@@ -341,23 +341,19 @@ function App() {
         }
       }
 
-      // Optimize: Only reload the affected table and related tables
-      const tablesToReload = [active.key];
-      if (active.key === 'participants') {
-        tablesToReload.push('payments'); // Also reload payments if participant changed
-      }
-      if (active.key === 'expenses' || active.key === 'payments') {
-        // Don't need to reload all, just the trips table for dashboard
-      }
-
-      // Load only the affected tables
-      for (const tableKey of tablesToReload) {
-        const table = tables.find(t => t.key === tableKey);
-        if (!table) continue;
-        const { data: tableData, error: tableError } = await supabase.from(tableKey).select('*').order('created_at', { ascending: false });
-        if (!tableError) {
-          setRecords(prev => ({ ...prev, [tableKey]: tableData || [] }));
-        }
+      // Update records state immediately with the new/updated data
+      if (editing) {
+        // Update existing record
+        setRecords(prev => ({
+          ...prev,
+          [active.key]: (prev[active.key] || []).map(r => r.id === data.id ? data : r)
+        }));
+      } else {
+        // Add new record to the top
+        setRecords(prev => ({
+          ...prev,
+          [active.key]: [data, ...(prev[active.key] || [])]
+        }));
       }
 
       closeModal();
@@ -385,11 +381,11 @@ function App() {
           const { error } = await supabase.from(active.key).delete().eq('id', row.id);
           if (error) throw error;
           
-          // Optimize: Only reload the affected table
-          const { data: tableData, error: tableError } = await supabase.from(active.key).select('*').order('created_at', { ascending: false });
-          if (!tableError) {
-            setRecords(prev => ({ ...prev, [active.key]: tableData || [] }));
-          }
+          // Update records state immediately - remove the deleted item
+          setRecords(prev => ({
+            ...prev,
+            [active.key]: (prev[active.key] || []).filter(r => r.id !== row.id)
+          }));
           
           showToast('success', 'Data Dihapus', 'Data berhasil dihapus.');
         } catch (e) {
