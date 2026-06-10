@@ -320,26 +320,38 @@ function App() {
       const { data, error } = await req;
       if (error) throw error;
 
+      console.log('Saved:', { activeKey: active.key, participantStatus: form.participant_status, packagePrice: form.package_price });
+
       // Handle payment creation/update for participants
-      let shouldReloadPayments = false;
       if (active.key === 'participants') {
-        const ps = String(form.participant_status || '').toLowerCase();
-        // Create/update payment if status is DP or Lunas (both on new entry and on edit)
-        if (['lunas', 'dp'].includes(ps)) {
-          const { data: tripData, error: tripErr } = await supabase.from('trips').select('package_price').eq('id', form.trip_id).single();
-          if (!tripErr && tripData) {
+        const ps = String(form.participant_status || '').toLowerCase().trim();
+        console.log('Participant status value:', ps);
+        
+        // Create/update payment if status is DP or Lunas
+        if (ps === 'lunas' || ps === 'dp') {
+          console.log('Creating payment for status:', ps);
+          
+          // Use package_price directly from participant form
+          const packagePrice = Number(form.package_price || 0);
+          console.log('Package price from form:', packagePrice);
+          
+          if (packagePrice > 0) {
             const isDeposit = ps === 'dp';
-            const amount = isDeposit ? Number(tripData.package_price || 0) / 2 : Number(tripData.package_price || 0);
+            const amount = isDeposit ? packagePrice / 2 : packagePrice;
             const payment_type = isDeposit ? 'DP' : 'Lunas';
+            
+            console.log('Payment calc:', { isDeposit, amount, payment_type });
             
             // Check if payment already exists
             const { data: existing } = await supabase.from('payments').select('*').eq('participant_id', data.id);
+            console.log('Existing payments:', existing?.length || 0);
             
             if (existing?.length > 0) {
-              // Update existing payment (only on edit)
+              // Update existing
               await supabase.from('payments').update({ amount, payment_type }).eq('id', existing[0].id);
+              console.log('Updated payment');
             } else {
-              // Create new payment (on both new entry and edit when payment doesn't exist)
+              // Create new
               const pp = { 
                 participant_id: data.id, 
                 payment_type, 
@@ -349,32 +361,33 @@ function App() {
                 proof_url: null 
               };
               await supabase.from('payments').insert(pp);
+              console.log('Created payment:', pp);
             }
-            shouldReloadPayments = true;
+          } else {
+            console.log('No package price, skipping payment creation');
           }
         }
       }
 
-      // Reload all data that might have changed
-      const newRecords = { ...records };
-      
-      // Reload participants
+      // Reload affected tables
       if (active.key === 'participants') {
-        const { data: participants } = await supabase.from('participants').select('*').order('created_at', { ascending: false });
-        if (participants) newRecords.participants = participants;
+        console.log('Reloading participants and payments...');
+        const { data: participants, error: pErr } = await supabase.from('participants').select('*').order('created_at', { ascending: false });
+        const { data: payments, error: payErr } = await supabase.from('payments').select('*').order('created_at', { ascending: false });
+        
+        console.log('Reloaded - participants:', participants?.length, 'payments:', payments?.length, 'payment values:', payments?.map(p => ({ id: p.id, amount: p.amount })));
+        
+        setRecords(prev => ({
+          ...prev,
+          participants: participants || [],
+          payments: payments || []
+        }));
       }
-      
-      // Reload payments if they were modified (always reload for participants to ensure income syncs)
-      if (shouldReloadPayments || active.key === 'participants') {
-        const { data: payments } = await supabase.from('payments').select('*').order('created_at', { ascending: false });
-        if (payments) newRecords.payments = payments;
-      }
-      
-      setRecords(newRecords);
 
       closeModal();
       showToast('success', editing ? 'Data Diperbarui' : 'Data Ditambahkan', editing ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
     } catch (e) {
+      console.error('Error:', e);
       showToast('error', 'Gagal Menyimpan', e.message);
     } finally {
       setLoading(false);
