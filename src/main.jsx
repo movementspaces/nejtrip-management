@@ -914,6 +914,7 @@ function App() {
             active={active} activeKey={activeKey}
             currentRows={currentRows} filteredRows={filteredRows}
             loading={loading} query={query} relationOptions={relationOptions}
+            records={records}
             onDelete={handleDelete} onEdit={startEdit}
             onOpenCreateModal={openCreateModal} onQueryChange={setQuery}
           />

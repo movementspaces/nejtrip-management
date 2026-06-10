@@ -138,7 +138,7 @@ const s = {
 
 export function TablePanel({
   active, activeKey, currentRows, filteredRows,
-  loading, query, relationOptions,
+  loading, query, relationOptions, records,
   onDelete, onEdit, onOpenCreateModal, onQueryChange,
 }) {
   return (
@@ -198,7 +198,13 @@ export function TablePanel({
                     {activeKey === 'participants' && row.phone && (
                       <button style={s.waBtn} type="button"
                         onClick={() => {
-                          const waLink = toWhatsAppUrl(row.phone, `Halo ${row.full_name}, ini pengingat pembayaran Anda.`);
+                          // Get trip info if this is participants table
+                          let trip = null;
+                          if (activeKey === 'participants' && row.trip_id && records) {
+                            trip = (records.trips || []).find(t => t.id === row.trip_id);
+                          }
+                          
+                          const waLink = toWhatsAppUrl(row.phone, null, row, trip);
                           if (waLink) {
                             window.open(waLink, '_blank');
                           } else {

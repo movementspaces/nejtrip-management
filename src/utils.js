@@ -136,7 +136,7 @@ export function generateTripCode(tripType, tripCategory, existingTrips = []) {
   return `${prefix}-${num}`;
 }
 
-export function toWhatsAppUrl(phone, message) {
+export function toWhatsAppUrl(phone, message, participant, trip) {
   if (!phone) return null;
   
   // Normalize: remove all non-digit characters except leading +
@@ -157,8 +157,37 @@ export function toWhatsAppUrl(phone, message) {
   // Remove leading + for wa.me URL
   const phoneNumber = normalized.replace(/^\+/, '');
   
-  const text = encodeURIComponent(message || 'Halo, ini pengingat pembayaran Anda.');
-  return `https://wa.me/${phoneNumber}?text=${text}`;
+  // If participant and trip are provided, use formatted message
+  let text = message || 'Halo, ada yang bisa saya bantu?';
+  
+  if (participant && trip) {
+    text = `
+🎉 *Selamat bergabung dengan Nejtrip!*
+
+Halo ${participant.full_name},
+
+Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi penting Anda:
+
+📋 *DATA PESERTA*
+• Nama: ${participant.full_name}
+• Trip: ${trip.trip_name}
+• Tanggal: ${new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} - ${new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+• Meeting Point: ${participant.meeting_point}
+
+💰 *INFORMASI PEMBAYARAN*
+• Harga Paket: Rp ${Number(participant.package_price || 0).toLocaleString('id-ID')}
+• Status: ${participant.participant_status}
+• Deadline Pembayaran: ${participant.payment_deadline ? new Date(participant.payment_deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Hubungi kami'}
+
+⚠️ *PENTING*
+Pastikan data Anda sudah benar. Jika ada perubahan, segera hubungi kami melalui chat ini.
+
+Terima kasih dan sampai jumpa di trip! 🚀
+`.trim();
+  }
+  
+  const encodedText = encodeURIComponent(text);
+  return `https://wa.me/${phoneNumber}?text=${encodedText}`;
 }
 
 export function isValidWhatsAppLink(url) {
