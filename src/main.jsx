@@ -705,7 +705,16 @@ function App() {
             </div>
             
             {/* Right side - Date, Clock & Role */}
-            <div className="flex flex-col md:items-end gap-4">
+            <div className="flex flex-col md:flex-row md:items-center gap-4">
+              {/* Change Password Button */}
+              <button
+                onClick={() => setShowPasswordModal(true)}
+                className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-full text-blue-700 text-sm font-medium hover:bg-blue-100 transition-colors whitespace-nowrap"
+                type="button"
+              >
+                🔐 Ganti Password
+              </button>
+
               {/* Date */}
               <div className="flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full border border-blue-200">
                 <span className="text-blue-700 text-sm font-medium">
@@ -717,15 +726,6 @@ function App() {
               <div className="bg-gray-50 px-4 py-2 rounded-full border border-gray-200">
                 <RealtimeClock />
               </div>
-
-              {/* Change Password Button */}
-              <button
-                onClick={() => setShowPasswordModal(true)}
-                className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-full text-blue-700 text-sm font-medium hover:bg-blue-100 transition-colors"
-                type="button"
-              >
-                🔐 Ganti Password
-              </button>
               
               {/* Role */}
               {userRole && (
