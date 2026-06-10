@@ -25,7 +25,7 @@ import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
 import { EvaluationForm } from './components/EvaluationForm.jsx';
 import { EvaluationsPanel } from './components/EvaluationsPanel.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
-import { DashboardView } from './views/DashboardView.jsx';
+import { DashboardView, RealtimeClock } from './views/DashboardView.jsx';
 
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -645,14 +645,21 @@ function App() {
               </p>
             </div>
             
-            {/* Right side - Date & Role */}
-            <div className="flex flex-col md:items-end gap-3">
+            {/* Right side - Date, Clock & Role */}
+            <div className="flex flex-col md:items-end gap-4">
+              {/* Date */}
               <div className="flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full border border-blue-200">
                 <span className="text-blue-700 text-sm font-medium">
                   {new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
                 </span>
               </div>
               
+              {/* Real-time Clock */}
+              <div className="bg-gray-50 px-4 py-2 rounded-full border border-gray-200">
+                <RealtimeClock />
+              </div>
+              
+              {/* Role */}
               {userRole && (
                 <div className="flex items-center gap-3 bg-orange-50 px-4 py-2 rounded-full border border-orange-200">
                   <span className="text-orange-700 text-sm font-semibold">
