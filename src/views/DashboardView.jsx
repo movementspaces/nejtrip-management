@@ -464,9 +464,9 @@ export function DashboardView({ records, stats }) {
   ];
 
   const payItems = [
-    { label: 'Lunas',           key: 'lunas',  note: 'Selesai',      color: '#1e9dbf' },
-    { label: 'DP 50%',          key: 'dp 50%', note: 'Dalam proses', color: '#f5921e' },
-    { label: 'Belum Bayar',     key: 'unpaid', note: 'Belum bayar',  color: '#ef4444' },
+    { label: 'Lunas',           key: 'lunas',  note: 'Pembayaran selesai',      color: '#1e9dbf' },
+    { label: 'DP',              key: 'dp 50%', note: 'Down payment', color: '#f5921e' },
+    { label: 'Isi formulir',    key: 'unpaid', note: 'Belum bayar',  color: '#ef4444' },
   ];
 
   return (
@@ -701,10 +701,10 @@ export function DashboardView({ records, stats }) {
           </h3>
           <div className="space-y-2">
             {payItems.map((item) => {
-              const count = (records.payments || []).filter(p => {
-                if (item.key === 'lunas') return p.payment_status === 'Lunas';
-                if (item.key === 'dp 50%') return p.payment_status === 'DP 50%';
-                if (item.key === 'unpaid') return !p.payment_status || p.payment_status === 'Belum Bayar';
+              const count = (records.participants || []).filter(p => {
+                if (item.key === 'lunas') return p.participant_status === 'Lunas';
+                if (item.key === 'dp 50%') return p.participant_status === 'DP';
+                if (item.key === 'unpaid') return !p.participant_status || p.participant_status === 'Isi formulir';
                 return false;
               }).length;
               return (

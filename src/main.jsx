@@ -321,7 +321,7 @@ function App() {
       if (error) throw error;
 
       if (active.key === 'participants') {
-        const ps = String(form.payment_status || '').toLowerCase();
+        const ps = String(form.participant_status || '').toLowerCase();
         if (['lunas', 'dp 50%'].includes(ps)) {
           const { data: tripData, error: tripErr } = await supabase.from('trips').select('package_price').eq('id', form.trip_id).single();
           if (!tripErr && tripData) {
@@ -341,7 +341,25 @@ function App() {
         }
       }
 
-      await loadAll();
+      // Optimize: Only reload the affected table and related tables
+      const tablesToReload = [active.key];
+      if (active.key === 'participants') {
+        tablesToReload.push('payments'); // Also reload payments if participant changed
+      }
+      if (active.key === 'expenses' || active.key === 'payments') {
+        // Don't need to reload all, just the trips table for dashboard
+      }
+
+      // Load only the affected tables
+      for (const tableKey of tablesToReload) {
+        const table = tables.find(t => t.key === tableKey);
+        if (!table) continue;
+        const { data: tableData, error: tableError } = await supabase.from(tableKey).select('*').order('created_at', { ascending: false });
+        if (!tableError) {
+          setRecords(prev => ({ ...prev, [tableKey]: tableData || [] }));
+        }
+      }
+
       closeModal();
       showToast('success', editing ? 'Data Diperbarui' : 'Data Ditambahkan', editing ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
     } catch (e) {
@@ -366,7 +384,13 @@ function App() {
         try {
           const { error } = await supabase.from(active.key).delete().eq('id', row.id);
           if (error) throw error;
-          await loadAll();
+          
+          // Optimize: Only reload the affected table
+          const { data: tableData, error: tableError } = await supabase.from(active.key).select('*').order('created_at', { ascending: false });
+          if (!tableError) {
+            setRecords(prev => ({ ...prev, [active.key]: tableData || [] }));
+          }
+          
           showToast('success', 'Data Dihapus', 'Data berhasil dihapus.');
         } catch (e) {
           showToast('error', 'Gagal Menghapus', e.message);
