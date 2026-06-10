@@ -212,6 +212,8 @@ export function openWhatsAppLink(url) {
 }
 
 export function formatMessageNewParticipant(participant, trip) {
+  const isLunas = String(participant.participant_status || '').toLowerCase() === 'lunas';
+  
   const message = `
 *SELAMAT BERGABUNG DENGAN NEJTRIP!*
 
@@ -227,8 +229,8 @@ Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi penting A
 
 *INFORMASI PEMBAYARAN*
 • Harga Paket: Rp ${Number(participant.package_price || 0).toLocaleString('id-ID')}
-• Status: ${participant.participant_status}
-• Deadline Pembayaran: ${participant.payment_deadline ? new Date(participant.payment_deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Hubungi kami'}
+• Status: ${participant.participant_status}${!isLunas ? `
+• Deadline Pembayaran: ${participant.payment_deadline ? new Date(participant.payment_deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Hubungi kami'}` : ''}
 
 *PENTING*
 Pastikan data Anda sudah benar. Jika ada perubahan, segera hubungi kami melalui chat ini.
