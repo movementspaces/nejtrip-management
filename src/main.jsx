@@ -14,6 +14,7 @@ import {
 
 import { LoginPage }     from './components/LoginPage.jsx';
 import { Modal }         from './components/Modal.jsx';
+import { Toast }         from './components/Toast.jsx';
 import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
@@ -216,6 +217,7 @@ function App() {
   const [records,     setRecords]     = useState({});
   const [loading,     setLoading]     = useState(false);
   const [message,     setMessage]     = useState('');
+  const [toast,       setToast]       = useState(null);
   const [session,     setSession]     = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [authMode,    setAuthMode]    = useState('sign-in');
@@ -451,9 +453,9 @@ function App() {
 
       await loadAll();
       closeModal();
-      setMessage(editing ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
+      showToast('success', editing ? 'Data Diperbarui' : 'Data Ditambahkan', editing ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
     } catch (e) {
-      setMessage(`Gagal menyimpan: ${e.message}`);
+      showToast('error', 'Gagal Menyimpan', e.message);
     } finally {
       setLoading(false);
     }
@@ -467,9 +469,9 @@ function App() {
       const { error } = await supabase.from(active.key).delete().eq('id', row.id);
       if (error) throw error;
       await loadAll();
-      setMessage('Data berhasil dihapus.');
+      showToast('success', 'Data Dihapus', 'Data berhasil dihapus.');
     } catch (e) {
-      setMessage(`Gagal menghapus: ${e.message}`);
+      showToast('error', 'Gagal Menghapus', e.message);
     } finally {
       setLoading(false);
     }
@@ -494,7 +496,7 @@ function App() {
       if (error) throw error;
       setMessage('Login berhasil.');
     } catch (e) {
-      setMessage(`Gagal: ${e.message}`);
+      showToast('error', 'Login Gagal', e.message);
     } finally {
       setLoading(false);
     }
@@ -520,6 +522,10 @@ function App() {
   }
 
   const username = emailToUsername(session.user.email);
+
+  const showToast = (type, title, message = '') => {
+    setToast({ type, title, message, duration: 3000, position: 'bottom-right' });
+  };
 
   /* ── Main shell ── */
   return (
@@ -1059,6 +1065,8 @@ function App() {
         </div>
       )}
 
+      {/* Toast Notification */}
+      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
     </main>
   );
 }
