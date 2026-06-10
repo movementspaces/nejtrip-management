@@ -174,7 +174,7 @@ export function ItinerariesPanel({
                 <div style={s.tripInfo} onClick={() => toggleTrip(trip.id)}>
                   <div style={s.tripTitle}>{trip.trip_code} - {trip.trip_name}</div>
                   <div style={s.tripMeta}>
-                    {Object.keys(groupedByDay).length} hari · {itinerariesForTrip.length} kegiatan
+                    {itinerariesForTrip.length > 0 ? `${trip.trip_type || 'Trip'} • ${itinerariesForTrip.length} itinerary` : 'Belum ada itinerary'}
                   </div>
                 </div>
                 <div style={s.tripActions}>
@@ -214,54 +214,39 @@ export function ItinerariesPanel({
 
               {isExpanded && (
                 <div style={s.daysContainer}>
-                  {Object.keys(groupedByDay)
-                    .sort((a, b) => Number(a) - Number(b))
-                    .map(dayNum => {
-                      const dayKey = `${trip.id}-day${dayNum}`;
-                      const dayExpanded = expandedDays[dayKey];
-                      const activitiesForDay = groupedByDay[dayNum];
+                  {itinerariesForTrip.map(item => (
+                    <div key={item.id} style={s.daySection}>
+                      <div
+                        style={s.dayHeader}
+                        onMouseEnter={e => e.currentTarget.style.background = '#d1d5db'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#e5e7eb'}
+                      >
+                        <span style={s.dayTitle}>{trip.trip_type || 'Trip'}</span>
+                      </div>
 
-                      return (
-                        <div key={dayKey} style={s.daySection}>
-                          <div
-                            style={s.dayHeader}
-                            onClick={() => toggleDay(dayKey)}
-                            onMouseEnter={e => e.currentTarget.style.background = '#d1d5db'}
-                            onMouseLeave={e => e.currentTarget.style.background = '#e5e7eb'}
-                          >
-                            <span style={s.dayTitle}>Hari {dayNum} · {activitiesForDay.length} kegiatan</span>
-                            {dayExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                          </div>
-
-                          {dayExpanded && (
-                            <div style={s.activitiesList}>
-                              {activitiesForDay.map(activity => (
-                                <div key={activity.id} style={s.activityItem}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                    <div style={{ flex: 1 }}>
-                                      {activity.activity_time && (
-                                        <div style={s.activityTime}>{activity.activity_time}</div>
-                                      )}
-                                      <div style={s.activityTitle}>{activity.activity_title}</div>
-                                    </div>
-                                    <div style={s.actions}>
-                                      <button
-                                        style={s.actionBtn(false)}
-                                        onClick={() => onDelete(activity)}
-                                        type="button"
-                                        title="Hapus"
-                                      >
-                                        <Trash2 size={14} style={{ marginRight: 3 }} />
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
+                      <div style={s.activitiesList}>
+                        <div style={s.activityItem}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <div style={{ flex: 1 }}>
+                              <div style={{ ...s.activityNotes, whiteSpace: 'pre-wrap' }}>
+                                {item.notes}
+                              </div>
                             </div>
-                          )}
+                            <div style={s.actions}>
+                              <button
+                                style={s.actionBtn(false)}
+                                onClick={() => onDelete(item)}
+                                type="button"
+                                title="Hapus"
+                              >
+                                <Trash2 size={14} style={{ marginRight: 3 }} />
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                      );
-                    })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

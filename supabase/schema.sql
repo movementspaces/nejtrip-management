@@ -9,9 +9,8 @@ create table if not exists public.trips (
   start_date date,
   end_date date,
   quota integer default 0 check (quota >= 0),
-  package_price numeric(14,2) default 0 check (package_price >= 0),
   transport_included boolean default false,
-  meeting_point text,
+  wa_group_link text,
   status text default 'Perencanaan',
   created_at timestamptz default now()
 );
@@ -25,10 +24,11 @@ create table if not exists public.participants (
   city text,
   emergency_contact text,
   departure_city text,
-  payment_status text default 'unpaid',
+  package_price numeric(14,2) default 0 check (package_price >= 0),
+  meeting_point text,
+  participant_status text default 'Isi formulir',
   payment_deadline date,
   wa_group_joined boolean default false,
-  trip_status text default 'registered',
   created_at timestamptz default now()
 );
 

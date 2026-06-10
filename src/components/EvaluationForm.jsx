@@ -33,13 +33,21 @@ const s = {
   }),
 };
 
-export function EvaluationForm({ trips = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
-  const [showTripModal, setShowTripModal] = useState(true);
-  const [tripSelected, setTripSelected] = useState(false);
-  const [tripId, setTripId] = useState('');
+export function EvaluationForm({ editing = null, trips = [], existingEvaluations = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
+  const [showTripModal, setShowTripModal] = useState(!editing); // Skip modal if editing
+  const [tripSelected, setTripSelected] = useState(!!editing); // Already selected if editing
+  const [tripId, setTripId] = useState(editing?.trip_id || '');
   const [batchName, setBatchName] = useState('');
-  const [kritik, setKritik] = useState('');
-  const [saran, setSaran] = useState('');
+  const [kritik, setKritik] = useState(() => {
+    if (!editing?.notes) return '';
+    const parts = editing.notes.split('\n\n');
+    return parts[0]?.replace('Kritik: ', '') || '';
+  });
+  const [saran, setSaran] = useState(() => {
+    if (!editing?.notes) return '';
+    const parts = editing.notes.split('\n\n');
+    return parts[1]?.replace('Saran: ', '') || '';
+  });
 
   const selectedTrip = trips.find(t => t.id === tripId);
 
@@ -83,13 +91,21 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
       notes: `Kritik: ${kritik}\n\nSaran: ${saran}`,
     };
 
-    setKritik('');
-    setSaran('');
-    setTripSelected(false);
-    setTripId('');
-    setBatchName('');
+    if (editing) {
+      // Update existing evaluation
+      payload.id = editing.id;
+    }
 
-    await onSave([payload]);
+    // Clear form after save (only if not editing)
+    if (!editing) {
+      setKritik('');
+      setSaran('');
+      setTripSelected(false);
+      setTripId('');
+      setBatchName('');
+    }
+
+    await onSave([payload], editing);
   };
 
   return (
@@ -98,6 +114,7 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
       <TripSelectionModal
         isOpen={showTripModal}
         trips={trips}
+        disabledTripIds={existingEvaluations.filter(e => !editing || e.id !== editing.id).map(e => e.trip_id)}
         onSelect={handleTripModalSelect}
         onClose={onCancel}
       />
@@ -147,7 +164,7 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
 
           {/* Evaluation Card */}
           <div style={s.card}>
-            <h3 style={s.sectionTitle}>Kritik & Saran</h3>
+            <h3 style={s.sectionTitle}>{editing ? 'Edit Evaluasi' : 'Kritik & Saran'}</h3>
 
             <div style={s.formGroup}>
               <label style={s.label}>Kritik</label>
@@ -186,7 +203,7 @@ export function EvaluationForm({ trips = [], loading = false, message = '', onSa
               disabled={loading}
               type="button"
             >
-              {loading ? 'Menyimpan...' : '✓ Simpan Evaluasi'}
+              {loading ? 'Menyimpan...' : editing ? '✓ Perbarui Evaluasi' : '✓ Simpan Evaluasi'}
             </button>
           </div>
         </>

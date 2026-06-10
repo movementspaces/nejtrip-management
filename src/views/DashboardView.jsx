@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { money } from '../config.js';
-import { Metric } from '../components/Metric.jsx';
 import { getUniqueExpenses } from '../utils.js';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
@@ -8,13 +7,18 @@ const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov
 /* ── SVG Line Chart ─────────────────────────────────────────────── */
 function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600, formatValue, emptyMessage }) {
   const [hover, setHover] = useState(null);
+  const isMobile = window.innerWidth < 768;
+  
+  // Responsive chart dimensions
+  const chartHeight = isMobile ? 160 : height;
+  const chartWidth = isMobile ? 400 : width;
 
   const isEmpty = data.every(v => v === 0);
   const fmt = formatValue || (v => String(v));
 
   const padL = 52, padR = 16, padT = 16, padB = 32;
-  const chartW = width - padL - padR;
-  const chartH = height - padT - padB;
+  const chartW = chartWidth - padL - padR;
+  const chartH = chartHeight - padT - padB;
 
   const maxVal = isEmpty ? 100 : Math.max(...data) * 1.15;
   const minVal = 0;
@@ -52,21 +56,21 @@ function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600,
   // Empty state overlay
   if (isEmpty) {
     return (
-      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: '100%', display: 'block' }}>
+      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} style={{ width: '100%', height: '100%', display: 'block' }}>
         {gridLines.map(({ y }, i) => (
           <line key={i} x1={padL} y1={y} x2={padL + chartW} y2={y} stroke="#f3f4f6" strokeWidth="1" />
         ))}
         <text x={padL + chartW / 2} y={padT + chartH / 2 - 8} textAnchor="middle"
-          style={{ fontSize: 13, fill: '#9ca3af', fontFamily: 'inherit' }}>
+          style={{ fontSize: isMobile ? 12 : 13, fill: '#9ca3af', fontFamily: 'inherit' }}>
           {emptyMessage || 'Belum ada data'}
         </text>
         <text x={padL + chartW / 2} y={padT + chartH / 2 + 12} textAnchor="middle"
-          style={{ fontSize: 11, fill: '#d1d5db', fontFamily: 'inherit' }}>
+          style={{ fontSize: isMobile ? 10 : 11, fill: '#d1d5db', fontFamily: 'inherit' }}>
           Data akan muncul setelah ada pembayaran
         </text>
         {labels.map((m, i) => (
           <text key={i} x={toX(i)} y={padT + chartH + 20} textAnchor="middle"
-            style={{ fontSize: 10, fill: '#d1d5db', fontFamily: 'inherit' }}>{m}</text>
+            style={{ fontSize: isMobile ? 9 : 10, fill: '#d1d5db', fontFamily: 'inherit' }}>{m}</text>
         ))}
       </svg>
     );
@@ -74,7 +78,7 @@ function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600,
 
   return (
     <svg
-      viewBox={`0 0 ${width} ${height}`}
+      viewBox={`0 0 ${chartWidth} ${chartHeight}`}
       style={{ width: '100%', height: '100%', display: 'block', overflow: 'visible' }}
       onMouseLeave={() => setHover(null)}
     >
@@ -173,166 +177,6 @@ function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600,
   );
 }
 
-const s = {
-  wrapper: { display: 'flex', flexDirection: 'column', gap: 20 },
-
-  /* Stat cards row */
-  statRow: { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(5,minmax(0,1fr))' },
-  statCard: {
-    background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
-    padding: '20px 22px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 10,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  statLabel: { color: '#6b7280', fontSize: 12, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', margin: 0 },
-  statValue: { fontSize: 26, fontWeight: 800, color: '#111827', margin: 0, lineHeight: 1 },
-  statNote: { color: '#9ca3af', fontSize: 12, margin: 0 },
-  statDot: {
-    position: 'absolute',
-    right: -20, top: -20,
-    width: 80, height: 80,
-    borderRadius: '50%',
-    opacity: .08,
-  },
-
-  /* Middle row */
-  midRow: { display: 'grid', gap: 16, gridTemplateColumns: '2fr 1fr' },
-
-  /* Chart card */
-  chartCard: {
-    background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
-    padding: '22px 24px',
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  chartHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
-  chartTitle: { fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 3px' },
-  chartSub: { color: '#9ca3af', fontSize: 12, margin: 0 },
-  chartTag: {
-    background: '#e8f7fb',
-    border: '1px solid #9ddaeb',
-    borderRadius: 999,
-    color: '#0f7a96',
-    fontSize: 11,
-    fontWeight: 700,
-    padding: '5px 12px',
-    flexShrink: 0,
-  },
-  chartWrap: {
-    flex: 1,
-    minHeight: 200,
-  },
-
-  /* Payment status card */
-  payCard: {
-    background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
-    padding: '22px 24px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 14,
-  },
-  payTitle: { fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 2px' },
-  payItem: {
-    alignItems: 'center',
-    background: '#f9fafb',
-    border: '1.5px solid #f3f4f6',
-    borderRadius: 12,
-    display: 'flex',
-    justifyContent: 'space-between',
-    padding: '12px 14px',
-  },
-  payItemLabel: { color: '#374151', fontSize: 13, fontWeight: 500 },
-  payItemVal: { fontSize: 18, fontWeight: 800, color: '#111827' },
-  payItemSub: { fontSize: 11, color: '#9ca3af', textAlign: 'right' },
-
-  /* Bottom row */
-  bottomRow: { display: 'grid', gap: 16, gridTemplateColumns: '1fr 1fr 1fr 1fr' },
-
-  /* Profit card */
-  profitCard: {
-    background: 'linear-gradient(135deg,#05202b,#0a3a4a)',
-    border: 0,
-    borderRadius: 16,
-    color: '#fff',
-    padding: '22px 24px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 14,
-  },
-  profitLabel: { color: '#a5b4fc', fontSize: 12, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', margin: 0 },
-  profitValue: { fontSize: 28, fontWeight: 800, color: '#fff', margin: 0 },
-  progressTrack: { background: 'rgba(255,255,255,.15)', borderRadius: 999, height: 8, overflow: 'hidden' },
-  progressFill: { background: 'linear-gradient(90deg,#1e9dbf,#f5921e)', borderRadius: 999, height: '100%', transition: 'width .6s ease' },
-  profitMeta: {
-    alignItems: 'center',
-    background: 'rgba(255,255,1,.08)',
-    borderRadius: 10,
-    display: 'flex',
-    justifyContent: 'space-between',
-    padding: '10px 14px',
-  },
-  profitMetaLabel: { color: '#c7d2fe', fontSize: 13 },
-  profitMetaVal: { color: '#fff', fontWeight: 800, fontSize: 16 },
-
-  /* Recent trips card */
-  tripsCard: {
-    background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
-    padding: '22px 24px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 12,
-  },
-
-  /* Recent participants card */
-  participantsCard: {
-    background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
-    padding: '22px 24px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 12,
-  },
-  tripsTitle: { fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 2px' },
-  tripRow: {
-    alignItems: 'center',
-    background: '#f9fafb',
-    border: '1.5px solid #f3f4f6',
-    borderRadius: 12,
-    display: 'grid',
-    gap: 10,
-    gridTemplateColumns: '1fr auto auto',
-    padding: '11px 14px',
-  },
-  participantRow: {
-    alignItems: 'center',
-    background: '#f9fafb',
-    border: '1.5px solid #f3f4f6',
-    borderRadius: 12,
-    display: 'grid',
-    gap: 10,
-    gridTemplateColumns: '1fr 1fr',
-    padding: '11px 14px',
-  },
-  participantName: { color: '#374151', fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  participantTrip: { color: '#6b7280', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' },
-  tripName: { color: '#374151', fontSize: 13, fontWeight: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  tripPrice: { color: '#6b7280', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' },
-  badge: { borderRadius: 999, fontSize: 11, fontWeight: 700, padding: '4px 10px', whiteSpace: 'nowrap' },
-  itemsWrapper: { display: 'flex', flexDirection: 'column', gap: 16, flex: 1, minHeight: 0, overflow: 'hidden' },
-};
-
 const STATUS_COLOR = {
   'Selesai':           { background: '#dcfce7', color: '#15803d' },
   'Dalam Perjalanan':  { background: '#dbeafe', color: '#1d4ed8' },
@@ -342,9 +186,8 @@ const STATUS_COLOR = {
 };
 
 export function DashboardView({ records, stats }) {
-  const margin = stats.income > 0
-    ? Math.round(((stats.income - stats.expense) / stats.income) * 100)
-    : 0;
+  const isMobile = window.innerWidth < 768;
+  const isSmallMobile = window.innerWidth < 480;
 
   // Hitung pendapatan bersih (income - expense) per bulan, 12 bulan terakhir
   const revenueByMonth = useMemo(() => {
@@ -385,6 +228,187 @@ export function DashboardView({ records, stats }) {
     });
   }, []);
 
+  // Define styles after variables are available
+  const s = {
+    wrapper: { display: 'flex', flexDirection: 'column', gap: 20, height: '100vh', overflowY: 'auto', padding: '20px' },
+
+    /* Stat cards row - responsive */
+    statRow: { 
+      display: 'grid', 
+      gap: 16, 
+      gridTemplateColumns: isSmallMobile 
+        ? '1fr'
+        : isMobile 
+          ? 'repeat(2, minmax(0,1fr))'
+          : 'repeat(5,minmax(0,1fr))' 
+    },
+    statCard: {
+      background: '#fff',
+      border: '1.5px solid #e5e7eb',
+      borderRadius: 16,
+      padding: '20px 22px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 10,
+      position: 'relative',
+      overflow: 'hidden',
+    },
+    statLabel: { color: '#6b7280', fontSize: 12, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', margin: 0 },
+    statValue: { fontSize: 26, fontWeight: 800, color: '#111827', margin: 0, lineHeight: 1 },
+    statNote: { color: '#9ca3af', fontSize: 12, margin: 0 },
+    statDot: {
+      position: 'absolute',
+      right: -20, top: -20,
+      width: 80, height: 80,
+      borderRadius: '50%',
+      opacity: .08,
+    },
+
+    /* Middle row - responsive */
+    midRow: { 
+      display: 'grid', 
+      gap: 16, 
+      gridTemplateColumns: isMobile ? '1fr' : '2fr 1fr'
+    },
+
+    /* Chart card */
+    chartCard: {
+      background: '#fff',
+      border: '1.5px solid #e5e7eb',
+      borderRadius: 16,
+      padding: isMobile ? '18px 20px' : '22px 24px',
+      display: 'flex',
+      flexDirection: 'column',
+    },
+    chartHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
+    chartTitle: { fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 3px' },
+    chartSub: { color: '#9ca3af', fontSize: 12, margin: 0 },
+    chartTag: {
+      background: '#e8f7fb',
+      border: '1px solid #9ddaeb',
+      borderRadius: 999,
+      color: '#0f7a96',
+      fontSize: 11,
+      fontWeight: 700,
+      padding: '5px 12px',
+      flexShrink: 0,
+    },
+    chartWrap: {
+      flex: 1,
+      minHeight: 200,
+    },
+
+    /* Status Pembayaran dan cards lainnya */
+    payCard: {
+      background: '#fff',
+      border: '1.5px solid #e5e7eb',
+      borderRadius: 16,
+      padding: isMobile ? '18px 20px' : '22px 24px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 14,
+    },
+    payTitle: { fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 2px' },
+    payItem: {
+      alignItems: 'center',
+      background: '#f9fafb',
+      border: '1.5px solid #f3f4f6',
+      borderRadius: 12,
+      display: 'flex',
+      justifyContent: 'space-between',
+      padding: '12px 14px',
+    },
+    payItemLabel: { color: '#374151', fontSize: 13, fontWeight: 500 },
+    payItemVal: { fontSize: 18, fontWeight: 800, color: '#111827' },
+    payItemSub: { fontSize: 11, color: '#9ca3af', textAlign: 'right' },
+
+    /* Bottom row - responsive */
+    bottomRow: { 
+      display: 'grid', 
+      gap: 16, 
+      gridTemplateColumns: isSmallMobile 
+        ? '1fr'
+        : isMobile 
+          ? 'repeat(2, minmax(0,1fr))'
+          : '1fr 1fr 1fr 1fr' 
+    },
+
+    /* Profit card */
+    profitCard: {
+      background: 'linear-gradient(135deg,#05202b,#0a3a4a)',
+      border: 0,
+      borderRadius: 16,
+      color: '#fff',
+      padding: isMobile ? '18px 20px' : '22px 24px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 14,
+    },
+    profitLabel: { color: '#a5b4fc', fontSize: 12, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', margin: 0 },
+    profitValue: { fontSize: 28, fontWeight: 800, color: '#fff', margin: 0 },
+    progressTrack: { background: 'rgba(255,255,255,.15)', borderRadius: 999, height: 8, overflow: 'hidden' },
+    progressFill: { background: 'linear-gradient(90deg,#1e9dbf,#f5921e)', borderRadius: 999, height: '100%', transition: 'width .6s ease' },
+    profitMeta: {
+      alignItems: 'center',
+      background: 'rgba(255,255,1,.08)',
+      borderRadius: 10,
+      display: 'flex',
+      justifyContent: 'space-between',
+      padding: '10px 14px',
+    },
+    profitMetaLabel: { color: '#c7d2fe', fontSize: 13 },
+    profitMetaVal: { color: '#fff', fontWeight: 800, fontSize: 16 },
+
+    /* Recent trips card */
+    tripsCard: {
+      background: '#fff',
+      border: '1.5px solid #e5e7eb',
+      borderRadius: 16,
+      padding: isMobile ? '18px 20px' : '22px 24px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 12,
+    },
+
+    /* Recent participants card */
+    participantsCard: {
+      background: '#fff',
+      border: '1.5px solid #e5e7eb',
+      borderRadius: 16,
+      padding: isMobile ? '18px 20px' : '22px 24px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 12,
+    },
+    tripsTitle: { fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 2px' },
+    tripRow: {
+      alignItems: 'center',
+      background: '#f9fafb',
+      border: '1.5px solid #f3f4f6',
+      borderRadius: 12,
+      display: 'grid',
+      gap: 10,
+      gridTemplateColumns: '1fr auto auto',
+      padding: '11px 14px',
+    },
+    participantRow: {
+      alignItems: 'center',
+      background: '#f9fafb',
+      border: '1.5px solid #f3f4f6',
+      borderRadius: 12,
+      display: 'grid',
+      gap: 10,
+      gridTemplateColumns: '1fr 1fr',
+      padding: '11px 14px',
+    },
+    participantName: { color: '#374151', fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+    participantTrip: { color: '#6b7280', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' },
+    tripName: { color: '#374151', fontSize: 13, fontWeight: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+    tripPrice: { color: '#6b7280', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' },
+    badge: { borderRadius: 999, fontSize: 11, fontWeight: 700, padding: '4px 10px', whiteSpace: 'nowrap' },
+    itemsWrapper: { display: 'flex', flexDirection: 'column', gap: 16, flex: 1, minHeight: 0, overflow: 'hidden' },
+  };
+
   const statCards = [
     { label: 'Trip Aktif',       value: stats.trips,        note: 'Total trip terdaftar',  color: '#1e9dbf' },
     { label: 'Total Peserta',    value: stats.participants, note: 'Peserta terdaftar',     color: '#f5921e' },
@@ -400,91 +424,190 @@ export function DashboardView({ records, stats }) {
   ];
 
   return (
-    <div style={s.wrapper}>
+    <div className="flex flex-col gap-8 relative">
+      {/* Background decorative elements */}
+      <div className="absolute top-10 right-10 w-96 h-96 bg-gradient-to-bl from-nejtrip-blue/5 to-transparent rounded-full blur-3xl -z-10"></div>
+      <div className="absolute bottom-20 left-10 w-80 h-80 bg-gradient-to-tr from-nejtrip-orange/5 to-transparent rounded-full blur-3xl -z-10"></div>
 
       {/* Stat cards */}
-      <div style={s.statRow}>
+      <div className={`
+        grid gap-4
+        ${isSmallMobile 
+          ? 'grid-cols-1' 
+          : isMobile 
+            ? 'grid-cols-2' 
+            : 'grid-cols-5'
+        }
+      `}>
         {statCards.map((c) => (
-          <div key={c.label} style={s.statCard}>
-            <div style={{ ...s.statDot, background: c.color }} />
-            <p style={s.statLabel}>{c.label}</p>
-            <p style={{ ...s.statValue, color: c.color }}>{c.value}</p>
-            <p style={s.statNote}>{c.note}</p>
+          <div key={c.label} className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
+            <div className="flex items-center gap-2 mb-3">
+              <div 
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: c.color }}
+              />
+              <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">
+                {c.label}
+              </p>
+            </div>
+            
+            <p 
+              className="text-3xl font-bold mb-2"
+              style={{ color: c.color }}
+            >
+              {c.value}
+            </p>
+            
+            <p className="text-gray-500 text-sm">{c.note}</p>
           </div>
         ))}
       </div>
 
-      {/* Chart + Payment */}
-      <div style={s.midRow}>
+      {/* Chart + Trip Hari Ini */}
+      <div className={`
+        grid gap-6
+        ${isMobile ? 'grid-cols-1' : 'grid-cols-[2fr_1fr]'}
+      `}>
 
         {/* Line chart + Arus Kas */}
-        <div style={s.chartCard}>
-          <div style={s.chartHeader}>
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-6 gap-3">
             <div>
-              <p style={s.chartTitle}>Tren Pendapatan & Arus Kas</p>
-              <p style={s.chartSub}>Ringkasan 12 bulan terakhir</p>
+              <h3 className="text-lg font-bold text-gray-900 mb-1">
+                Tren Pendapatan & Arus Kas
+              </h3>
+              <p className="text-gray-600 text-sm">
+                Ringkasan 12 bulan terakhir
+              </p>
             </div>
-            <span style={s.chartTag}>12 Bulan Terakhir</span>
+            <div className="bg-blue-500 text-white text-xs font-semibold px-4 py-2 rounded-full">
+              12 Bulan Terakhir
+            </div>
           </div>
-          <div style={s.chartWrap}>
+          
+          <div className="flex-1 min-h-[220px] mb-6 relative z-10">
             <LineChart
               data={revenueByMonth}
               labels={monthLabels}
               color="#1e9dbf"
-              height={200}
-              width={600}
+              height={isMobile ? 180 : 220}
+              width={isMobile ? 420 : 660}
               formatValue={v => v === 0 ? 'Rp 0' : money.format(v)}
               emptyMessage="Belum ada data pembayaran"
             />
           </div>
+          
           {/* Arus Kas summary */}
-          <div style={{ display: 'flex', gap: 16, marginTop: 14, padding: '14px 16px', background: '#f0fdf4', borderRadius: 12, border: '1.5px solid #bbf7d0', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: 120 }}>
-              <p style={{ color: '#15803d', fontSize: 10, fontWeight: 700, margin: '0 0 3px', textTransform: 'uppercase', letterSpacing: '.06em' }}>Pendapatan</p>
-              <p style={{ color: '#166534', fontSize: 18, fontWeight: 800, margin: 0 }}>{money.format(stats.income)}</p>
+          <div className={`
+            grid gap-4 p-5 bg-gray-50 rounded-xl mt-6
+            ${isSmallMobile ? 'grid-cols-1' : 'grid-cols-3'}
+          `}>
+            <div>
+              <p className="text-gray-600 text-xs font-semibold uppercase mb-2">
+                Pendapatan
+              </p>
+              <p className="text-2xl font-bold text-green-600">
+                {money.format(stats.income)}
+              </p>
             </div>
-            <div style={{ flex: 1, minWidth: 120 }}>
-              <p style={{ color: '#b91c1c', fontSize: 10, fontWeight: 700, margin: '0 0 3px', textTransform: 'uppercase', letterSpacing: '.06em' }}>Pengeluaran</p>
-              <p style={{ color: '#991b1b', fontSize: 18, fontWeight: 800, margin: 0 }}>{money.format(stats.expense)}</p>
+            
+            <div>
+              <p className="text-gray-600 text-xs font-semibold uppercase mb-2">
+                Pengeluaran
+              </p>
+              <p className="text-2xl font-bold text-red-600">
+                {money.format(stats.expense)}
+              </p>
             </div>
-            <div style={{ flex: 1, minWidth: 120 }}>
-              <p style={{ color: '#1e40af', fontSize: 10, fontWeight: 700, margin: '0 0 3px', textTransform: 'uppercase', letterSpacing: '.06em' }}>Selisih (Profit)</p>
-              <p style={{ color: stats.income - stats.expense >= 0 ? '#166534' : '#991b1b', fontSize: 18, fontWeight: 800, margin: 0 }}>{money.format(stats.income - stats.expense)}</p>
+            
+            <div>
+              <p className="text-gray-600 text-xs font-semibold uppercase mb-2">
+                Profit Bersih
+              </p>
+              <p className={`text-2xl font-bold ${
+                stats.income - stats.expense >= 0 ? 'text-blue-600' : 'text-red-600'
+              }`}>
+                {money.format(stats.income - stats.expense)}
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Payment status */}
-        <div style={s.payCard}>
-          <div>
-            <p style={s.payTitle}>Status Pembayaran</p>
-            <p style={{ color: '#9ca3af', fontSize: 12, margin: 0 }}>Ringkasan pembayaran peserta</p>
+        {/* Trip Hari Ini */}
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+          <div className="mb-4">
+            <h3 className="text-lg font-bold text-gray-900 mb-1">
+              🚀 Trip Hari Ini
+            </h3>
+            <p className="text-gray-600 text-xs">
+              {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
+            </p>
           </div>
-          {payItems.map(item => {
-            const count = (records.participants || []).filter(
-              p => String(p.payment_status || '').toLowerCase() === item.key
-            ).length;
-            return (
-              <div key={item.key} style={{ ...s.payItem, borderLeft: `3px solid ${item.color}` }}>
-                <div>
-                  <p style={s.payItemLabel}>{item.label}</p>
-                  <p style={s.payItemSub}>{item.note}</p>
+          
+          <div className="space-y-3">
+            {(() => {
+              const today = new Date().toISOString().split('T')[0];
+              const todayTrips = (records.trips || []).filter(t => t.start_date && t.end_date && today >= t.start_date && today <= t.end_date);
+              if (!todayTrips.length) return (
+                <div className="bg-gray-50 rounded-lg p-4 text-center">
+                  <p className="text-gray-500 text-sm">Tidak ada trip hari ini</p>
                 </div>
-                <strong style={{ ...s.payItemVal, color: item.color }}>{count}</strong>
-              </div>
-            );
-          })}
+              );
+              return todayTrips.map(trip => {
+                const start = new Date(trip.start_date).getTime();
+                const end = new Date(trip.end_date).getTime() + (24 * 60 * 60 * 1000);
+                const now = new Date().getTime();
+                let progress = 0;
+                if (end > start) {
+                  progress = ((now - start) / (end - start)) * 100;
+                } else {
+                  progress = now >= start ? 100 : 0;
+                }
+                progress = Math.max(0, Math.min(100, progress));
+                return (
+                  <div key={trip.id} className="bg-orange-50 rounded-lg p-4 border border-orange-200">
+                    <div className="flex justify-between items-center mb-3">
+                      <span className="text-gray-900 text-sm font-semibold">
+                        {trip.trip_name || 'Unnamed Trip'}
+                      </span>
+                      <span className="text-xs text-orange-600 font-bold bg-white px-2 py-1 rounded">
+                        {Math.round(progress)}%
+                      </span>
+                    </div>
+                    <div className="bg-orange-200 rounded-full h-2 overflow-hidden">
+                      <div 
+                        className="bg-orange-500 h-full rounded-full transition-all duration-500"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              });
+            })()}
+          </div>
         </div>
       </div>
 
-      {/* Bottom row: Profit + Trip Hari Ini + Recent trips + Recent participants */}
-      <div style={s.bottomRow}>
+      {/* Bottom row: Profit + Status Pembayaran + Recent trips + Recent participants */}
+      <div className={`
+        grid gap-4
+        ${isSmallMobile 
+          ? 'grid-cols-1' 
+          : isMobile 
+            ? 'grid-cols-2' 
+            : 'grid-cols-4'
+        }
+      `}>
 
         {/* Profit card */}
-        <div style={s.profitCard}>
+        <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl text-white p-5 flex flex-col gap-3">
           <div>
-            <p style={s.profitLabel}>Total Profit Bersih</p>
-            <p style={s.profitValue}>{money.format(Math.max(0, stats.income - stats.expense))}</p>
+            <p className="text-gray-300 text-xs font-semibold uppercase tracking-wide mb-1">
+              Total Profit Bersih
+            </p>
+            <p className="text-3xl font-bold">
+              {money.format(Math.max(0, stats.income - stats.expense))}
+            </p>
           </div>
           {(() => {
             const netProfit = Math.max(0, stats.income - stats.expense);
@@ -496,20 +619,27 @@ export function DashboardView({ records, stats }) {
               { label: 'Darurat (10%)', val: netProfit * 0.10, color: '#fbbf24' },
             ];
             return (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ display: 'flex', height: 6, borderRadius: 999, overflow: 'hidden' }}>
+              <div className="space-y-2">
+                <div className="flex h-2 rounded-full overflow-hidden bg-gray-700">
                   {breakdown.map((b, i) => (
-                    <div key={i} style={{ width: `${b.val ? (b.val/netProfit)*100 : (i===0?100:0)}%`, background: b.color, opacity: b.val ? 1 : 0.2 }} />
+                    <div 
+                      key={i} 
+                      style={{ 
+                        width: `${b.val ? (b.val/netProfit)*100 : (i===0?100:0)}%`, 
+                        backgroundColor: b.color,
+                        opacity: b.val ? 1 : 0.3 
+                      }} 
+                    />
                   ))}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
+                <div className="space-y-1">
                   {breakdown.map((b, i) => (
-                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <div style={{ width: 8, height: 8, borderRadius: '50%', background: b.color }} />
-                        <span style={{ fontSize: 11, color: '#c7d2fe' }}>{b.label}</span>
+                    <div key={i} className="flex justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: b.color }} />
+                        <span className="text-gray-300 text-sm">{b.label}</span>
                       </div>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: '#fff' }}>{money.format(b.val)}</span>
+                      <span className="text-white font-semibold text-sm">{money.format(b.val)}</span>
                     </div>
                   ))}
                 </div>
@@ -518,89 +648,94 @@ export function DashboardView({ records, stats }) {
           })()}
         </div>
 
-        {/* Trip Hari Ini */}
-        <div style={{ ...s.tripsCard, borderLeft: '3px solid #f5921e' }}>
-          <div>
-            <p style={s.tripsTitle}>🚀 Trip Hari Ini</p>
-            <p style={{ color: '#9ca3af', fontSize: 12, margin: 0 }}>{new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </div>
-          {(() => {
-            const today = new Date().toISOString().split('T')[0];
-            const todayTrips = (records.trips || []).filter(t => t.start_date && t.end_date && today >= t.start_date && today <= t.end_date);
-            if (!todayTrips.length) return (
-              <div style={{ ...s.tripRow, gridTemplateColumns: '1fr' }}>
-                <span style={{ color: '#9ca3af', fontSize: 13 }}>Tidak ada trip hari ini</span>
-              </div>
-            );
-            return todayTrips.map(trip => {
-              const start = new Date(trip.start_date).getTime();
-              const end = new Date(trip.end_date).getTime() + (24 * 60 * 60 * 1000);
-              const now = new Date().getTime();
-              let progress = 0;
-              if (end > start) {
-                progress = ((now - start) / (end - start)) * 100;
-              } else {
-                progress = now >= start ? 100 : 0;
-              }
-              progress = Math.max(0, Math.min(100, progress));
+        {/* Status Pembayaran */}
+        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <h3 className="text-base font-bold text-gray-900 mb-3">
+            💰 Status Pembayaran
+          </h3>
+          <div className="space-y-2">
+            {payItems.map((item) => {
+              const count = (records.payments || []).filter(p => {
+                if (item.key === 'lunas') return p.payment_status === 'Lunas';
+                if (item.key === 'dp 50%') return p.payment_status === 'DP 50%';
+                if (item.key === 'unpaid') return !p.payment_status || p.payment_status === 'Belum Bayar';
+                return false;
+              }).length;
               return (
-                <div key={trip.id} style={{ ...s.tripRow, gridTemplateColumns: '1fr', gap: 6, padding: '12px 14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={s.tripName}>{trip.trip_name || 'Unnamed Trip'}</span>
-                    <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>{Math.round(progress)}%</span>
+                <div key={item.key} className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+                    <span className="text-gray-700 text-sm font-medium">{item.label}</span>
                   </div>
-                  <div style={{ background: '#e5e7eb', borderRadius: 999, height: 6, overflow: 'hidden' }}>
-                    <div style={{ background: 'linear-gradient(90deg, #f5921e, #f97316)', height: '100%', width: `${progress}%`, transition: 'width 0.3s' }} />
+                  <div className="text-right">
+                    <div className="text-lg font-bold" style={{ color: item.color }}>
+                      {count}
+                    </div>
                   </div>
                 </div>
               );
-            });
-          })()}
+            })}
+          </div>
         </div>
 
         {/* Recent trips */}
-        <div style={s.tripsCard}>
-          <div>
-            <p style={s.tripsTitle}>Trip Terbaru</p>
-            <p style={{ color: '#9ca3af', fontSize: 12, margin: 0 }}>3 trip terbaru</p>
-          </div>
-          {(records.trips || []).slice(0, 3).map(trip => {
-            const statusStyle = STATUS_COLOR[trip.status] || { background: '#f3f4f6', color: '#6b7280' };
-            return (
-              <div key={trip.id} style={s.tripRow}>
-                <span style={s.tripName}>{trip.trip_name || 'Unnamed Trip'}</span>
-                <span style={s.tripPrice}>{money.format(trip.package_price || 0)}</span>
-                <span style={{ ...s.badge, ...statusStyle }}>{trip.status || 'Planning'}</span>
+        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <h3 className="text-base font-bold text-gray-900 mb-3">
+            📍 Trip Terbaru
+          </h3>
+          <div className="space-y-2">
+            {(records.trips || []).slice(0, 3).map(trip => {
+              const statusStyle = STATUS_COLOR[trip.status] || { background: '#f3f4f6', color: '#6b7280' };
+              return (
+                <div key={trip.id} className="bg-gray-50 rounded-lg p-3 grid grid-cols-[1fr_auto_auto] gap-3 items-center">
+                  <span className="text-gray-700 text-sm font-medium truncate">
+                    {trip.trip_name || 'Unnamed Trip'}
+                  </span>
+                  <span className="text-gray-500 text-xs font-semibold">
+                    {money.format(trip.package_price || 0)}
+                  </span>
+                  <span 
+                    className="rounded-full text-xs font-bold px-2 py-1"
+                    style={statusStyle}
+                  >
+                    {trip.status || 'Planning'}
+                  </span>
+                </div>
+              );
+            })}
+            {!(records.trips || []).length && (
+              <div className="bg-gray-50 rounded-lg p-3 text-center">
+                <span className="text-gray-400 text-sm">Belum ada trip</span>
               </div>
-            );
-          })}
-          {!(records.trips || []).length && (
-            <div style={{ ...s.tripRow, gridTemplateColumns: '1fr' }}>
-              <span style={{ color: '#9ca3af', fontSize: 13 }}>Belum ada trip</span>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Recent participants */}
-        <div style={s.participantsCard}>
-          <div>
-            <p style={s.tripsTitle}>Peserta Terbaru</p>
-            <p style={{ color: '#9ca3af', fontSize: 12, margin: 0 }}>5 peserta terbaru</p>
-          </div>
-          {(records.participants || []).slice(0, 5).map(p => {
-            const trip = (records.trips || []).find(t => t.id === p.trip_id);
-            return (
-              <div key={p.id} style={s.participantRow}>
-                <span style={s.participantName}>{p.full_name || 'Unnamed'}</span>
-                <span style={s.participantTrip}>{trip ? trip.trip_name : '—'}</span>
+        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <h3 className="text-base font-bold text-gray-900 mb-3">
+            👥 Peserta Terbaru
+          </h3>
+          <div className="space-y-2">
+            {(records.participants || []).slice(0, 5).map(p => {
+              const trip = (records.trips || []).find(t => t.id === p.trip_id);
+              return (
+                <div key={p.id} className="bg-gray-50 rounded-lg p-3 grid grid-cols-2 gap-3 items-center">
+                  <span className="text-gray-700 text-sm font-medium truncate">
+                    {p.full_name || 'Unnamed'}
+                  </span>
+                  <span className="text-gray-500 text-xs font-semibold truncate">
+                    {trip ? trip.trip_name : '—'}
+                  </span>
+                </div>
+              );
+            })}
+            {!(records.participants || []).length && (
+              <div className="bg-gray-50 rounded-lg p-3 text-center">
+                <span className="text-gray-400 text-sm">Belum ada peserta</span>
               </div>
-            );
-          })}
-          {!(records.participants || []).length && (
-            <div style={s.participantRow}>
-              <span style={{ color: '#9ca3af', fontSize: 13 }}>Belum ada peserta</span>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>

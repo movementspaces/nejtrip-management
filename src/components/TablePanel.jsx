@@ -197,7 +197,14 @@ export function TablePanel({
                     <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
                     {activeKey === 'participants' && row.phone && (
                       <button style={s.waBtn} type="button"
-                        onClick={() => window.open(toWhatsAppUrl(row.phone, `Halo ${row.full_name}, ini pengingat pembayaran Anda.`), '_blank')}>
+                        onClick={() => {
+                          const waLink = toWhatsAppUrl(row.phone, `Halo ${row.full_name}, ini pengingat pembayaran Anda.`);
+                          if (waLink) {
+                            window.open(waLink, '_blank');
+                          } else {
+                            alert('Nomor telepon peserta tidak valid.');
+                          }
+                        }}>
                         WA
                       </button>
                     )}

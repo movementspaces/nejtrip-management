@@ -1,6 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
 
-*, *::before, *::after { box-sizing: border-box; }
+/* Tailwind Theme Configuration for v4 */
+@theme {
+  /* Custom Colors */
+  --color-nejtrip-blue: #1e9dbf;
+  --color-nejtrip-orange: #f5921e;
+  --color-nejtrip-dark: #05202b;
+  --color-nejtrip-dark-light: #0a3a4a;
+  
+  /* Custom Breakpoints */
+  --breakpoint-xs: 480px;
+  
+  /* Custom Spacing */
+  --spacing-70: 280px;
+  --spacing-80: 320px;
+  
+  /* Custom Border Widths */
+  /* --border-width-1\.5: 1.5px; */
+}
+
+*, *::before, *::after { 
+  box-sizing: border-box; 
+}
 
 :root {
   font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -10,10 +32,24 @@
   text-rendering: optimizeLegibility;
 }
 
-body { margin: 0; }
+body { 
+  margin: 0; 
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
 
-button, input, select { font: inherit; }
-button { cursor: pointer; }
+main {
+  width: 100vw;
+  max-width: 100%;
+}
+
+button, input, select { 
+  font: inherit; 
+}
+
+button { 
+  cursor: pointer; 
+}
 
 input, select {
   background: #f9fafb;
@@ -26,7 +62,10 @@ input, select {
   outline: none;
   transition: border-color .15s;
 }
-input:focus, select:focus { border-color: #6366f1; }
+
+input:focus, select:focus { 
+  border-color: #6366f1; 
+}
 
 label {
   color: #374151;
@@ -37,16 +76,76 @@ label {
   letter-spacing: .02em;
 }
 
+/* Custom Utilities */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: rgba(156, 163, 175, 0.5);
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(156, 163, 175, 0.7);
+  }
+}
+
+@utility bg-sidebar-gradient {
+  background: linear-gradient(180deg, #05202b 0%, #0a3a4a 50%, #05202b 100%);
+}
+
+@utility bg-card-gradient {
+  background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(249,250,251,0.9) 100%);
+}
+
+@utility glass-effect {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+@utility shadow-sidebar {
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+}
+
+@utility shadow-card-hover {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+}
+
 
 /* ============================================================================
    RESPONSIVE MOBILE & TABLET
    ============================================================================ */
 
+/* Base responsive variables */
+:root {
+  --sidebar-width: 256px;
+  --mobile-header-height: 56px;
+  --content-padding: 24px;
+  --gap-default: 20px;
+}
+
 /* Tablets (768px and up) */
 @media (min-width: 768px) {
   :root {
-    --sidebar-width: 256px;
-    --header-padding: 16px 24px;
+    --content-padding: 24px;
     --gap-default: 20px;
   }
 }
@@ -54,20 +153,27 @@ label {
 /* Mobile (below 768px) */
 @media (max-width: 767px) {
   :root {
-    --header-padding: 12px 16px;
+    --content-padding: 16px 12px;
     --gap-default: 12px;
   }
 
   body, html {
     font-size: 13px;
+    overflow-x: hidden; /* Prevent horizontal scroll */
   }
 
+  /* Mobile body lock when sidebar open */
+  body.sidebar-open {
+    overflow: hidden;
+  }
+
+  /* Better touch targets */
   button, input, select, textarea {
     min-height: 44px;
     font-size: 16px; /* Prevent iOS zoom on input focus */
   }
 
-  /* Better touch targets */
+  /* Touch-friendly buttons */
   button {
     padding: 12px 16px !important;
   }
@@ -76,89 +182,95 @@ label {
     padding: 10px 12px !important;
   }
 
+  /* Mobile layout adjustments */
+  .shell {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Responsive dashboard grids */
+  [style*="repeat(5"] {
+    grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+  }
+
+  [style*="2fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  [style*="1fr 1fr 1fr 1fr"] {
+    grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+  }
+
   /* Responsive table */
   table {
     font-size: 12px;
+    overflow-x: auto;
+    display: block;
+    white-space: nowrap;
   }
 
   th, td {
     padding: 8px 12px !important;
+    white-space: nowrap;
   }
 
-  /* Responsive grids */
-  [style*="gridTemplateColumns"] {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Responsive flex */
-  [style*="gridTemplateColumns"] {
-    grid-auto-flow: row;
-  }
-
-  /* Sidebar full width on mobile */
-  aside {
-    width: 100% !important;
-    max-width: 100% !important;
-    position: fixed !important;
-    left: 0;
-    top: 0;
-    z-index: 1000;
-    height: auto !important;
-  }
-
-  /* Main content adjustment for mobile */
-  main {
-    width: 100%;
+  /* Better table scrolling */
+  .table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   /* Stack button groups vertically */
-  [class*="buttonGroup"] {
+  [style*="buttonGroup"] {
     flex-direction: column !important;
+    gap: 8px !important;
   }
 
-  [class*="buttonGroup"] button {
+  [style*="buttonGroup"] button {
     width: 100%;
   }
 
   /* Reduce padding on cards */
-  [class*="card"] {
+  [style*="padding: '20px"] {
     padding: 16px !important;
   }
 
-  /* Reduce modal padding */
-  [role="dialog"], [class*="modal"] {
+  [style*="padding: '22px"] {
+    padding: 18px !important;
+  }
+
+  /* Make modals more mobile-friendly */
+  [style*="maxWidth: 400"] {
     max-width: 95vw !important;
-    padding: 16px !important;
+    margin: 0 auto !important;
   }
 
-  /* Make modals fullscreen on small devices */
-  [class*="overlay"] {
-    padding: 8px !important;
+  /* Responsive topbar */
+  [style*="gridTemplateColumns: '1fr auto'"] {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
   }
 
-  /* Responsive form groups */
-  [class*="formGroup"] {
-    gap: 4px !important;
+  /* Stack topbar content vertically */
+  [style*="topbarRight"] {
+    align-items: flex-start !important;
+  }
+
+  /* Mobile form improvements */
+  form {
+    gap: 12px !important;
+  }
+
+  /* Mobile modal adjustments */
+  [role="dialog"] {
+    margin: 8px !important;
+    max-height: calc(100vh - 16px) !important;
+    overflow-y: auto !important;
   }
 
   /* Reduce font sizes */
-  h1 { font-size: 18px !important; }
-  h2 { font-size: 16px !important; }
-  h3 { font-size: 14px !important; }
-  
-  label {
-    font-size: 11px !important;
-  }
-
-  p {
-    font-size: 12px !important;
-  }
-
-  /* Better scrolling for tables */
-  table {
-    overflow-x: auto;
-    display: block;
-  }
+  h1 { font-size: clamp(16px, 4vw, 20px) !important; }
+  h2 { font-size: clamp(14px, 3.5vw, 16px) !important; }
+  h3 { font-size: clamp(12px, 3vw, 14px) !important; }
 }
 
 /* Small mobile (below 480px) */
@@ -168,21 +280,32 @@ label {
   }
 
   :root {
+    --content-padding: 12px 8px;
     --gap-default: 8px;
   }
 
+  /* Even smaller touch targets for tiny screens */
   button, input, select, textarea {
     min-height: 40px;
     font-size: 14px;
   }
 
-  /* Aggressive padding reduction */
-  button {
-    padding: 10px 12px !important;
+  /* Single column everything */
+  [style*="repeat(2"] {
+    grid-template-columns: 1fr !important;
   }
 
-  input, select, textarea {
-    padding: 8px 10px !important;
+  [style*="repeat(5"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Aggressive padding reduction */
+  [style*="padding: '16px"] {
+    padding: 12px !important;
+  }
+
+  [style*="padding: '18px"] {
+    padding: 14px !important;
   }
 
   /* Smaller fonts */
@@ -190,28 +313,51 @@ label {
   h2 { font-size: 14px !important; }
   h3 { font-size: 12px !important; }
   
-  label {
-    font-size: 10px !important;
-  }
-
-  p {
-    font-size: 11px !important;
-  }
-
-  /* Single column everything */
-  [style*="display: grid"],
-  [style*="display: flex"] {
-    flex-direction: column !important;
-  }
-
-  /* Full width buttons */
-  button {
-    width: 100% !important;
-  }
-
-  /* Reduce gap */
-  [class*="gap"] {
+  /* Reduce gaps */
+  [style*="gap: 16"] {
     gap: 8px !important;
+  }
+
+  [style*="gap: 20"] {
+    gap: 12px !important;
+  }
+
+  /* Mobile chart adjustments */
+  svg text {
+    font-size: 8px !important;
+  }
+}
+
+/* ============================================================================
+   MOBILE SIDEBAR ANIMATIONS & HAMBURGER
+   ============================================================================ */
+
+@media (max-width: 767px) {
+  /* Smooth sidebar transitions */
+  aside {
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+  }
+
+  /* Mobile header styles */
+  .mobile-header {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    backdrop-filter: blur(10px);
+  }
+
+  /* Hamburger animation */
+  .hamburger-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* Sidebar overlay */
+  .sidebar-overlay {
+    backdrop-filter: blur(2px);
+  }
+
+  /* Better sidebar positioning */
+  aside[style*="position: fixed"] {
+    box-shadow: 2px 0 10px rgba(0,0,0,0.15);
   }
 }
 
@@ -243,12 +389,6 @@ label {
    RETINA & HIGH DPI SCREENS
    ============================================================================ */
 
-@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
-  /* Sharper borders on high DPI */
-  * {
-    border-width: 0.5px;
-  }
-}
 
 /* ============================================================================
    TOUCH DEVICE OPTIMIZATIONS
@@ -313,4 +453,16 @@ label {
     padding-top: max(0px, env(safe-area-inset-top));
     padding-bottom: max(0px, env(safe-area-inset-bottom));
   }
+}
+
+
+/* Placeholder styling - fade gray */
+textarea::placeholder {
+  color: #bdbdbd;
+  opacity: 1;
+}
+
+input::placeholder {
+  color: #bdbdbd;
+  opacity: 1;
 }

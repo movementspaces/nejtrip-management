@@ -47,7 +47,7 @@ export const tables = [
     key: 'trips',
     label: 'Trip',
     title: 'Manajemen Trip',
-    description: 'Kelola paket perjalanan, kuota, harga, tanggal, dan ringkasan omset, biaya, serta profit per trip.',
+    description: 'Kelola paket perjalanan, kuota, tanggal, dan ringkasan omset, biaya, serta profit per trip.',
     columns: [
       field('trip_type', 'Jenis Trip', 'select', true, ['Open Trip', 'Via Pelni', 'Via Fastboat']),
       field('trip_category', 'Kategori Trip', 'select', true, ['Open Trip', 'Private Trip']),
@@ -56,9 +56,8 @@ export const tables = [
       field('start_date', 'Mulai', 'date'),
       field('end_date', 'Selesai', 'date'),
       field('quota', 'Kuota', 'number'),
-      field('package_price', 'Harga Paket', 'currency'),
       field('transport_included', 'Transport Termasuk', 'boolean'),
-      field('meeting_point', 'Meeting Point', 'select', false, ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda']),
+      field('wa_group_link', 'Link Grup WA', 'url'),
       field('status', 'Status', 'select', false, ['Perencanaan', 'Terkonfirmasi', 'Dalam Perjalanan', 'Selesai', 'Batal'])
     ]
   },
@@ -73,10 +72,11 @@ export const tables = [
       field('id_number', 'No. KTP', 'text'),
       field('phone', 'Telepon'),
       field('city', 'Kota'),
-      field('payment_status', 'Status Bayar', 'select', false, ['Unpaid', 'DP 50%', 'Lunas']),
+      field('package_price', 'Harga Paket', 'currency'),
+      field('meeting_point', 'Meeting Point', 'select', false, ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda']),
+      field('participant_status', 'Status Peserta', 'select', false, ['Isi formulir', 'DP', 'Lunas']),
       field('payment_deadline', 'Deadline Bayar', 'date'),
-      field('wa_group_joined', 'Masuk Grup WA', 'boolean'),
-      field('trip_status', 'Status Trip', 'select', false, ['Terdaftar', 'Berlangsung', 'Selesai'])
+      field('wa_group_joined', 'Masuk Grup WA', 'boolean')
     ]
   },
   {

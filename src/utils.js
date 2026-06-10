@@ -137,7 +137,47 @@ export function generateTripCode(tripType, tripCategory, existingTrips = []) {
 }
 
 export function toWhatsAppUrl(phone, message) {
-  const normalized = String(phone || '').replace(/[^0-9+]/g, '');
+  if (!phone) return null;
+  
+  // Normalize: remove all non-digit characters except leading +
+  let normalized = String(phone).trim();
+  
+  // If starts with 0, assume Indonesia, convert to +62
+  if (normalized.startsWith('0')) {
+    normalized = '+62' + normalized.substring(1);
+  }
+  
+  // If no country code, assume Indonesia
+  if (!normalized.startsWith('+')) {
+    normalized = '+62' + normalized.replace(/[^0-9]/g, '');
+  } else {
+    normalized = '+' + normalized.replace(/[^0-9]/g, '');
+  }
+  
+  // Remove leading + for wa.me URL
+  const phoneNumber = normalized.replace(/^\+/, '');
+  
   const text = encodeURIComponent(message || 'Halo, ini pengingat pembayaran Anda.');
-  return `https://wa.me/${normalized.replace(/^\+/, '')}?text=${text}`;
+  return `https://wa.me/${phoneNumber}?text=${text}`;
+}
+
+export function isValidWhatsAppLink(url) {
+  if (!url) return false;
+  const str = String(url).trim();
+  // Valid formats: https://chat.whatsapp.com/*, https://wa.me/*, https://whatsapp.com/*
+  const patterns = [
+    /^https:\/\/chat\.whatsapp\.com\/[a-zA-Z0-9]+\/?$/,
+    /^https:\/\/wa\.me\/\d+(\?.*)?$/,
+    /^https:\/\/whatsapp\.com\/[a-zA-Z0-9]+\/?$/,
+  ];
+  return patterns.some(p => p.test(str));
+}
+
+export function openWhatsAppLink(url) {
+  if (!isValidWhatsAppLink(url)) {
+    alert('Link WhatsApp tidak valid. Pastikan format: https://chat.whatsapp.com/... atau https://wa.me/...');
+    return false;
+  }
+  window.open(url, '_blank');
+  return true;
 }

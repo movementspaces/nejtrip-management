@@ -20,10 +20,11 @@ const s = {
     boxShadow: '0 24px 80px rgba(0,0,0,.18)',
     display: 'flex',
     flexDirection: 'column',
-    maxHeight: '90vh',
+    maxHeight: '95vh',
     maxWidth: 680,
     minWidth: 320,
     width: '100%',
+    overflow: 'visible',
   },
   header: {
     alignItems: 'center',
@@ -48,7 +49,8 @@ const s = {
     width: 32,
     transition: 'background .15s',
   },
-  body: { flex: 1, overflowY: 'auto', padding: '0 24px' },
+  body: { flex: 1, overflow: 'visible', padding: '0 24px', display: 'flex', flexDirection: 'column', minHeight: 0 },
+  bodyScroll: { overflowY: 'auto', overflowX: 'hidden', maxHeight: '60vh' },
   formGrid: {
     display: 'grid',
     gap: 12,
@@ -120,45 +122,47 @@ export function Modal({
         </div>
 
         {/* Body */}
-        <form style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }} onSubmit={onSubmit}>
+        <form style={{ display: 'flex', flexDirection: 'column' }} onSubmit={onSubmit}>
           <div style={s.body}>
-            <div style={s.formGrid}>
-              {active.columns.map(col => {
-                if (activeKey === 'participants' && col.name === 'payment_deadline' && form.payment_status === 'Lunas') return null;
+            <div style={s.bodyScroll}>
+              <div style={s.formGrid}>
+                {active.columns.map(col => {
+                  if (activeKey === 'participants' && col.name === 'payment_deadline' && form.participant_status === 'Lunas') return null;
 
-                const isCheckbox = col.type === 'boolean';
-                const isReadonly = (col.name === 'trip_code' && modalMode === 'add') || (activeKey === 'profit_distributions' && col.name !== 'trip_id');
-                const spanFull = ['notes', 'meeting_point', 'activity_title'].includes(col.name);
+                  const isCheckbox = col.type === 'boolean';
+                  const isReadonly = (col.name === 'trip_code' && modalMode === 'add') || (activeKey === 'profit_distributions' && col.name !== 'trip_id');
+                  const spanFull = ['notes', 'meeting_point', 'activity_title'].includes(col.name);
 
-                return (
-                  <label key={col.name} style={{
-                    ...(isCheckbox ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', display: 'flex' } : {}),
-                    ...(spanFull ? { gridColumn: 'span 2' } : {}),
-                    color: '#374151',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    gap: isCheckbox ? 0 : 5,
-                    letterSpacing: '.02em',
-                    opacity: isReadonly ? 0.65 : 1,
-                  }}>
-                    <span>{col.label}</span>
-                    {isReadonly ? (
-                      <input type="text" value={col.type === 'currency' && form[col.name] ? money.format(form[col.name]) : form[col.name] ?? ''} readOnly
-                        style={{ background: '#f3f4f6', borderRadius: 8, border: '1.5px solid #e5e7eb', color: '#9ca3af', cursor: 'not-allowed', height: 38, padding: '0 10px', width: '100%' }} />
-                    ) : (
-                      <Input
-                        column={col}
-                        value={form[col.name] ?? ''}
-                        options={relationOptions[col.target] || col.selectOptions || []}
-                        onChange={value => onFormChange(prev => ({ ...prev, [col.name]: value }))}
-                      />
-                    )}
-                  </label>
-                );
-              })}
+                  return (
+                    <label key={col.name} style={{
+                      ...(isCheckbox ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', display: 'flex' } : {}),
+                      ...(spanFull ? { gridColumn: 'span 2' } : {}),
+                      color: '#374151',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      gap: isCheckbox ? 0 : 5,
+                      letterSpacing: '.02em',
+                      opacity: isReadonly ? 0.65 : 1,
+                    }}>
+                      <span>{col.label}</span>
+                      {isReadonly ? (
+                        <input type="text" value={col.type === 'currency' && form[col.name] ? money.format(form[col.name]) : form[col.name] ?? ''} readOnly
+                          style={{ background: '#f3f4f6', borderRadius: 8, border: '1.5px solid #e5e7eb', color: '#9ca3af', cursor: 'not-allowed', height: 38, padding: '0 10px', width: '100%' }} />
+                      ) : (
+                        <Input
+                          column={col}
+                          value={form[col.name] ?? ''}
+                          options={relationOptions[col.target] || col.selectOptions || []}
+                          onChange={value => onFormChange(prev => ({ ...prev, [col.name]: value }))}
+                        />
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div style={{ height: 20 }} />
             </div>
-
-            <div style={{ height: 20 }} />
           </div>
 
           {/* Footer */}

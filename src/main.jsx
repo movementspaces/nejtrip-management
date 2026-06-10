@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
-import { LogOut } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import './styles.css';
 
 import { tables, navSections, navIconMap, money } from './config.js';
@@ -9,7 +9,7 @@ import {
   defaultForm, normalizePayload, inputValue,
   usernameToEmail, emailToUsername,
   buildStats, formatRowLabel, displayValue,
-  generateTripCode, getUniqueExpenses
+  generateTripCode, getUniqueExpenses, toWhatsAppUrl, isValidWhatsAppLink, openWhatsAppLink
 } from './utils.js';
 
 import { LoginPage }     from './components/LoginPage.jsx';
@@ -40,166 +40,6 @@ const isTablet = () => typeof window !== 'undefined' && window.innerWidth >= 768
 
 /* ── Inline style constants ────────────────────────────────────── */
 const S = {
-  shell: {
-    display: 'grid',
-    gridTemplateColumns: '256px minmax(0,1fr)',
-    height: '100vh',
-    overflow: 'hidden',
-  },
-
-  /* Sidebar */
-  sidebar: {
-    background: '#05202b',
-    color: '#cde8ef',
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'space-between',
-    padding: '0 14px 20px',
-    position: 'sticky',
-    top: 0,
-    height: '100vh',
-    overflowY: 'auto',
-    scrollbarWidth: 'none',
-  },
-  brand: {
-    alignItems: 'center',
-    borderBottom: '1px solid rgba(255,255,255,.07)',
-    display: 'flex',
-    marginBottom: 8,
-    padding: '12px 4px 12px',
-    justifyContent: 'center',
-  },
-  brandLogo: {
-    height: 54,
-    objectFit: 'contain',
-    display: 'block',
-  },
-  sidebarGroups: { flex: 1 },
-  groupTitle: {
-    color: ORANGE,
-    fontSize: 10,
-    fontWeight: 700,
-    letterSpacing: '.14em',
-    margin: '18px 0 6px 8px',
-    textTransform: 'uppercase',
-  },
-  navBtn: (isActive) => ({
-    alignItems: 'center',
-    background: isActive ? `rgba(30,157,191,.18)` : 'transparent',
-    border: 0,
-    borderLeft: isActive ? `3px solid ${BLUE}` : '3px solid transparent',
-    borderRadius: 10,
-    color: isActive ? '#fff' : '#8bbfcc',
-    display: 'flex',
-    fontSize: 13,
-    fontWeight: isActive ? 600 : 400,
-    justifyContent: 'space-between',
-    minHeight: 40,
-    padding: '8px 12px',
-    width: '100%',
-    transition: 'background .15s, color .15s',
-    cursor: 'pointer',
-  }),
-  navLabel: { alignItems: 'center', display: 'inline-flex', gap: 9 },
-  navCount: (isActive) => ({
-    background: isActive ? `rgba(30,157,191,.3)` : 'rgba(255,255,255,.08)',
-    borderRadius: 999,
-    color: isActive ? '#fff' : '#5a8fa0',
-    fontSize: 11,
-    padding: '2px 7px',
-  }),
-  sidebarFooter: {
-    borderTop: '1px solid rgba(255,255,255,.07)',
-    paddingTop: 14,
-  },
-  logoutBtn: {
-    alignItems: 'center',
-    background: 'rgba(245,146,30,.1)',
-    border: `1px solid rgba(245,146,30,.2)`,
-    borderRadius: 10,
-    color: '#f5b96e',
-    display: 'flex',
-    fontWeight: 600,
-    gap: 8,
-    justifyContent: 'center',
-    minHeight: 42,
-    padding: '0 16px',
-    width: '100%',
-    transition: 'background .15s',
-    cursor: 'pointer',
-  },
-
-  /* Content */
-  content: {
-    background: '#f0f4f6',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 20,
-    minWidth: 0,
-    padding: 24,
-    height: '100vh',
-    overflowY: 'auto',
-  },
-
-  /* Topbar */
-  topbar: {
-    alignItems: 'flex-start',
-    background: '#fff',
-    border: '1.5px solid #e2eaed',
-    borderRadius: 18,
-    boxShadow: '0 1px 4px rgba(0,0,0,.04)',
-    display: 'grid',
-    gap: 12,
-    gridTemplateColumns: '1fr auto',
-    padding: '20px 24px',
-  },
-  eyebrow: {
-    color: BLUE,
-    fontSize: 11,
-    fontWeight: 700,
-    letterSpacing: '.1em',
-    margin: '0 0 4px',
-    textTransform: 'uppercase',
-  },
-  topH1: { color: '#0f2d38', fontSize: 'clamp(18px,2vw,26px)', lineHeight: 1.1, margin: '0 0 5px' },
-  topSub: { color: '#6b7280', fontSize: 13, margin: 0 },
-  topbarRight: { alignItems: 'flex-end', display: 'flex', flexDirection: 'column', gap: 10 },
-  topbarRow: { alignItems: 'center', display: 'flex', gap: 10 },
-  dateTag: {
-    background: '#e8f7fb',
-    border: `1px solid #9ddaeb`,
-    borderRadius: 999,
-    color: '#0f7a96',
-    fontSize: 12,
-    fontWeight: 600,
-    padding: '6px 14px',
-    whiteSpace: 'nowrap',
-  },
-  exportBtn: {
-    background: `linear-gradient(135deg,${BLUE},#27b5d8)`,
-    border: 0,
-    borderRadius: 9,
-    boxShadow: `0 2px 8px rgba(30,157,191,.3)`,
-    color: '#fff',
-    fontWeight: 700,
-    minHeight: 38,
-    padding: '0 18px',
-    fontSize: 13,
-    cursor: 'pointer',
-  },
-  sessionBar: {
-    alignItems: 'center',
-    background: '#fff8f0',
-    border: `1px solid #fdd8a8`,
-    borderRadius: 9,
-    color: '#a85e00',
-    display: 'flex',
-    fontSize: 13,
-    fontWeight: 600,
-    gap: 8,
-    padding: '7px 14px',
-  },
-
   /* Loading splash */
   splash: {
     alignItems: 'center',
@@ -213,7 +53,10 @@ const S = {
 
 /* ── App ───────────────────────────────────────────────────────── */
 function App() {
-  const [activeKey,   setActiveKey]   = useState('dashboard');
+  // Load activeKey from localStorage, default to 'dashboard'
+  const [activeKey, setActiveKey] = useState(() => {
+    return localStorage.getItem('nejtrip_activeKey') || 'dashboard';
+  });
   const [records,     setRecords]     = useState({});
   const [loading,     setLoading]     = useState(false);
   const [message,     setMessage]     = useState('');
@@ -232,6 +75,36 @@ function App() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [editingTrip, setEditingTrip] = useState(null); // For itinerary edit mode
+  
+  // Mobile responsive states
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Handle window resize
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (!mobile) {
+        setSidebarOpen(false); // Close sidebar when switching to desktop
+        document.body.classList.remove('sidebar-open');
+      }
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Handle body class for sidebar
+  useEffect(() => {
+    if (isMobile && sidebarOpen) {
+      document.body.classList.add('sidebar-open');
+    } else {
+      document.body.classList.remove('sidebar-open');
+    }
+    
+    return () => document.body.classList.remove('sidebar-open');
+  }, [isMobile, sidebarOpen]);
 
   const active      = tables.find(t => t.key === activeKey) || tables[0];
   const currentRows = records[activeKey] || [];
@@ -263,6 +136,12 @@ function App() {
     setForm(defaultForm(active));
     setQuery('');
     setIsModalOpen(false); // Close modal when switching menu
+    setSidebarOpen(false); // Close mobile sidebar when switching menu
+  }, [activeKey]);
+
+  // Save activeKey to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('nejtrip_activeKey', activeKey);
   }, [activeKey]);
 
   useEffect(() => {
@@ -350,7 +229,7 @@ function App() {
       }
       setRecords(result);
     } catch (e) {
-      setMessage(`Gagal memuat data: ${e.message}`);
+      showToast('error', 'Gagal Memuat Data', e.message);
     } finally {
       setLoading(false);
     }
@@ -406,11 +285,11 @@ function App() {
 
       if (updateError) throw updateError;
 
-      setMessage('Password berhasil diubah.');
+      showToast('success', 'Password Berhasil Diubah', 'Password Anda telah berhasil diubah.');
       setShowPasswordModal(false);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (e) {
-      setMessage(`Gagal mengubah password: ${e.message}`);
+      showToast('error', 'Gagal Mengubah Password', e.message);
     } finally {
       setLoading(false);
     }
@@ -418,8 +297,8 @@ function App() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!supabase) { setMessage('Isi env Supabase di .env.local.'); return; }
-    if (!session)  { setMessage('Masuk terlebih dahulu.'); return; }
+    if (!supabase) { showToast('error', 'Konfigurasi Error', 'Isi env Supabase di .env.local.'); return; }
+    if (!session)  { showToast('error', 'Auth Error', 'Masuk terlebih dahulu.'); return; }
 
     const payload = normalizePayload(active, form);
     setLoading(true); setMessage('');
@@ -494,7 +373,7 @@ function App() {
         password: authForm.password,
       });
       if (error) throw error;
-      setMessage('Login berhasil.');
+      showToast('success', 'Login Berhasil', 'Selamat datang kembali!');
     } catch (e) {
       showToast('error', 'Login Gagal', e.message);
     } finally {
@@ -529,114 +408,237 @@ function App() {
 
   /* ── Main shell ── */
   return (
-    <main style={S.shell}>
+    <main className={`
+      grid h-screen overflow-hidden
+      ${isMobile ? 'grid-cols-1 grid-rows-[auto_1fr]' : 'grid-cols-[260px_minmax(0,1fr)]'}
+    `}>
 
-      {/* ── Sidebar ── */}
-      <aside style={S.sidebar}>
-        <div>
-          {/* Brand — logo */}
-          <div style={S.brand}>
+      {/* Mobile Header */}
+      {isMobile && (
+        <header className="flex items-center justify-between bg-gradient-to-r from-nejtrip-dark via-nejtrip-dark-light to-nejtrip-dark text-white h-16 px-4 relative z-[1001] shadow-xl">
+          <div className="flex items-center gap-3">
             <img
               src="/logo.png"
               alt="Nejtrip"
-              style={S.brandLogo}
+              className="h-10 w-auto max-w-[180px] object-contain drop-shadow-lg"
               onError={e => {
                 e.currentTarget.style.display = 'none';
-                e.currentTarget.nextSibling.style.display = 'block';
+                e.currentTarget.nextSibling.style.display = 'flex';
               }}
             />
-            {/* Fallback text jika logo belum diupload */}
-            <span style={{ display: 'none', color: '#fff', fontWeight: 800, fontSize: 18, letterSpacing: 1 }}>
-              <span style={{ color: ORANGE }}>NEJ</span>
-              <span style={{ color: BLUE }}>TRIP</span>
-            </span>
+            <div className="hidden items-center gap-1 text-white font-extrabold text-lg tracking-wide">
+              <span className="text-nejtrip-orange drop-shadow-md">NEJ</span>
+              <span className="text-nejtrip-blue drop-shadow-md">TRIP</span>
+            </div>
           </div>
+          <button
+            className="p-3 rounded-xl bg-white/10 hover:bg-white/20 transition-all duration-300 hover:scale-105 active:scale-95 shadow-lg"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            type="button"
+            aria-label="Toggle sidebar"
+          >
+            {sidebarOpen ? <X size={22} className="drop-shadow-md" /> : <Menu size={22} className="drop-shadow-md" />}
+          </button>
+        </header>
+      )}
 
-          {/* Nav */}
-          <div style={S.sidebarGroups}>
-            {navSections.map(section => (
-              <div key={section.title}>
-                <p style={S.groupTitle}>{section.title}</p>
+      {/* Sidebar Overlay for Mobile */}
+      {isMobile && sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[999] transition-opacity duration-300"
+          style={{ top: '64px' }}
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* ── Sidebar ── */}
+      <aside className={`
+        bg-sidebar-gradient
+        text-blue-50 flex flex-col justify-between 
+        px-4 pb-4 overflow-y-auto shadow-sidebar
+        transition-all duration-300 ease-in-out
+        scrollbar-none
+        ${isMobile 
+          ? `fixed top-16 w-64 h-[calc(100vh-64px)] z-[1000] transform ${
+              sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+            }`
+          : 'sticky top-0 h-screen'
+        }
+      `}>
+        {/* Desktop Logo */}
+        {!isMobile && (
+          <div className="flex items-center justify-center border-b border-white/10 mb-4 py-4 relative">
+            {/* Background glow effect */}
+            <div className="absolute inset-0 bg-gradient-to-r from-nejtrip-blue/10 to-nejtrip-orange/10 rounded-lg blur-xl"></div>
+            <div className="relative z-10">
+              <img
+                src="/logo.png"
+                alt="Nejtrip"
+                className="h-12 w-auto max-w-[220px] object-contain block drop-shadow-lg hover:scale-105 transition-transform duration-300"
+                onError={e => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.nextSibling.style.display = 'flex';
+                }}
+              />
+              {/* Fallback text jika logo belum diupload */}
+              <div className="hidden items-center justify-center gap-1 text-white font-extrabold text-xl tracking-wide">
+                <span className="text-nejtrip-orange drop-shadow-lg">NEJ</span>
+                <span className="text-nejtrip-blue drop-shadow-lg">TRIP</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Navigation */}
+        <div className="flex-1 space-y-4">
+          {navSections.map(section => (
+            <div key={section.title} className="space-y-1">
+              {/* Section Header */}
+              <div className="flex items-center gap-3 px-3 py-2 mb-1">
+                <p className="text-orange-400 text-xs font-bold tracking-widest uppercase opacity-60">
+                  {section.title}
+                </p>
+              </div>
+              
+              {/* Navigation Items */}
+              <div className="space-y-0.5">
                 {section.keys.map(key => {
                   const table = tables.find(t => t.key === key);
                   if (!table) return null;
                   // Hide "Kelola User" for non-owners
                   if (key === 'users' && userRole !== 'owner') return null;
-                  const Icon = navIconMap[key] || LineChart;
+                  const Icon = navIconMap[key] || PieChart;
                   const isActive = activeKey === key;
                   return (
                     <button
                       key={key}
-                      style={S.navBtn(isActive)}
-                      onClick={() => setActiveKey(key)}
+                      className={`
+                        group w-full flex items-center gap-3
+                        px-3 py-2.5 rounded-lg 
+                        text-sm font-medium transition-all duration-300
+                        border relative overflow-hidden
+                        ${isActive 
+                          ? 'bg-gradient-to-r from-blue-600/30 to-blue-500/20 text-white border-blue-400/50 shadow-lg shadow-blue-500/30' 
+                          : 'text-blue-200 border-transparent hover:bg-white/10 hover:text-white hover:border-white/20 hover:shadow-lg hover:shadow-white/5'
+                        }
+                      `}
+                      onClick={() => {
+                        setActiveKey(key);
+                        if (isMobile) setSidebarOpen(false);
+                      }}
                       type="button"
-                      onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = 'rgba(30,157,191,.1)'; }}
-                      onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
                     >
-                      <span style={S.navLabel}><Icon size={15} />{table.label}</span>
+                      {/* Background glow for active item */}
+                      {isActive && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-transparent rounded-lg animate-pulse"></div>
+                      )}
+                      
+                      {/* Left indicator bar */}
+                      <div className={`
+                        absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full transition-all duration-300
+                        ${isActive ? 'bg-orange-400 shadow-lg shadow-orange-400/50' : 'bg-transparent group-hover:bg-white/40'}
+                      `}></div>
+
+                      {/* Icon */}
+                      <div className={`
+                        flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-300 relative z-10
+                        ${isActive 
+                          ? 'bg-blue-500/40 text-blue-100 shadow-lg backdrop-blur-sm' 
+                          : 'text-blue-300 group-hover:bg-white/10 group-hover:text-white'
+                        }
+                      `}>
+                        <Icon size={16} />
+                      </div>
+                      
+                      {/* Label */}
+                      <span className="relative z-10 font-medium tracking-wide flex-1 text-left">
+                        {table.label}
+                      </span>
+
+                      {/* Active/Hover indicator dot */}
+                      <div className={`
+                        w-1.5 h-1.5 rounded-full transition-all duration-300 relative z-10
+                        ${isActive 
+                          ? 'bg-orange-400 shadow-lg shadow-orange-400/50 animate-pulse' 
+                          : 'bg-transparent group-hover:bg-white/50'
+                        }
+                      `}></div>
                     </button>
                   );
                 })}
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
 
         {/* Footer */}
-        <div style={S.sidebarFooter}>
-          <button style={S.logoutBtn} onClick={() => supabase.auth.signOut()} type="button"
-            onMouseEnter={e => e.currentTarget.style.background = 'rgba(245,146,30,.22)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'rgba(245,146,30,.1)'}>
-            <LogOut size={15} />
-            <span>Logout</span>
+        <div className="border-t border-white/10 pt-4 space-y-3 mt-4">
+          <button 
+            className="group w-full flex items-center justify-center gap-3 
+              bg-gradient-to-r from-orange-600/20 to-orange-500/10 
+              border border-orange-400/40 rounded-xl 
+              text-orange-200 font-semibold h-10 px-4 text-sm
+              transition-all duration-300 
+              hover:from-orange-600/30 hover:to-orange-500/20 
+              hover:border-orange-400/60 hover:text-white 
+              hover:shadow-xl hover:shadow-orange-500/30 
+              active:scale-95"
+            onClick={() => supabase.auth.signOut()} 
+            type="button"
+          >
+            <LogOut size={16} className="transition-transform duration-300 group-hover:-translate-x-0.5" />
+            <span className="tracking-wide">Logout</span>
           </button>
         </div>
       </aside>
 
       {/* ── Content ── */}
-      <section style={S.content}>
+      <section className={`
+        bg-gradient-to-br from-gray-50 to-gray-100 
+        flex flex-col gap-6 min-w-0 overflow-y-auto
+        ${isMobile ? 'px-4 py-6 h-[calc(100vh-64px)]' : 'p-8 h-screen'}
+      `}>
 
         {/* Topbar */}
-        <header style={S.topbar}>
-          <div>
-            <p style={S.eyebrow}>Welcome back</p>
-            <h1 style={S.topH1}>{username}</h1>
-            <p style={S.topSub}>Monitor trip, peserta, arus kas, dan pembayaran.</p>
-          </div>
-          <div style={S.topbarRight}>
-            <div style={S.topbarRow}>
-              <span style={S.dateTag}>
-                {new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
-              </span>
+        <header className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            {/* Left side - User info */}
+            <div>
+              <p className="text-blue-600 text-xs font-semibold uppercase tracking-wider mb-1">
+                Dashboard
+              </p>
+              <h1 className="text-gray-900 text-2xl font-bold mb-1">
+                {username}
+              </h1>
+              <p className="text-gray-600 text-sm">
+                Monitor trip, peserta, arus kas, dan pembayaran
+              </p>
             </div>
-            <div style={{ ...S.sessionBar, justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span>👤</span>
-                <span>{username}</span>
-                {userRole && (
-                  <span style={{ background: userRole === 'owner' ? '#fca5a5' : '#93c5fd', color: '#1f2937', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999 }}>
+            
+            {/* Right side - Date & Role */}
+            <div className="flex flex-col md:items-end gap-3">
+              <div className="flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full border border-blue-200">
+                <span className="text-blue-700 text-sm font-medium">
+                  {new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
+                </span>
+              </div>
+              
+              {userRole && (
+                <div className="flex items-center gap-3 bg-orange-50 px-4 py-2 rounded-full border border-orange-200">
+                  <span className="text-orange-700 text-sm font-semibold">
+                    {username}
+                  </span>
+                  <span className={`
+                    text-xs font-bold px-2 py-1 rounded-full
+                    ${userRole === 'owner' 
+                      ? 'bg-red-100 text-red-700' 
+                      : 'bg-blue-100 text-blue-700'
+                    }
+                  `}>
                     {userRole.toUpperCase()}
                   </span>
-                )}
-              </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  style={{ background: 'transparent', border: 'none', color: '#a85e00', cursor: 'pointer', fontSize: 12, fontWeight: 600, textDecoration: 'underline' }}
-                  onClick={() => setShowPasswordModal(true)}
-                  type="button"
-                >
-                  Ubah Password
-                </button>
-                {userRole === 'owner' && (
-                  <button
-                    style={{ background: 'transparent', border: 'none', color: '#a85e00', cursor: 'pointer', fontSize: 12, fontWeight: 600, textDecoration: 'underline' }}
-                    onClick={() => setShowRoleModal(true)}
-                    type="button"
-                  >
-                    Kelola Role
-                  </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -667,9 +669,9 @@ function App() {
                 }
                 await loadAll();
                 closeModal();
-                setMessage(`${items.length} pengeluaran berhasil disimpan.`);
+                showToast('success', 'Pengeluaran Disimpan', `${items.length} pengeluaran berhasil disimpan.`);
               } catch (e) {
-                setMessage(`Gagal: ${e.message}`);
+                showToast('error', 'Gagal Menyimpan', e.message);
               } finally {
                 setLoading(false);
               }
@@ -690,6 +692,7 @@ function App() {
         ) : activeKey === 'itineraries' && isModalOpen ? (
           <ItinerarySimpleForm
             trips={records.trips || []}
+            existingItineraries={records.itineraries || []}
             loading={loading}
             message={message}
             onSave={async (items) => {
@@ -702,9 +705,9 @@ function App() {
                 }
                 await loadAll();
                 closeModal();
-                setMessage('Itinerary berhasil disimpan.');
+                showToast('success', 'Itinerary Disimpan', 'Itinerary berhasil disimpan.');
               } catch (e) {
-                setMessage(`Gagal: ${e.message}`);
+                showToast('error', 'Gagal Menyimpan', e.message);
               } finally {
                 setLoading(false);
               }
@@ -713,22 +716,29 @@ function App() {
           />
         ) : activeKey === 'evaluations' && isModalOpen ? (
           <EvaluationForm
+            editing={editing}
             trips={records.trips || []}
+            existingEvaluations={records.evaluations || []}
             loading={loading}
             message={message}
-            onSave={async (items) => {
+            onSave={async (items, isEditing) => {
               if (!supabase || !session) return;
               setLoading(true); setMessage('');
               try {
                 for (const payload of items) {
-                  const { error } = await supabase.from('evaluations').insert(payload);
-                  if (error) throw error;
+                  if (isEditing) {
+                    const { error } = await supabase.from('evaluations').update(payload).eq('id', payload.id);
+                    if (error) throw error;
+                  } else {
+                    const { error } = await supabase.from('evaluations').insert(payload);
+                    if (error) throw error;
+                  }
                 }
                 await loadAll();
                 closeModal();
-                setMessage('Evaluasi berhasil disimpan.');
+                showToast('success', isEditing ? 'Evaluasi Diperbarui' : 'Evaluasi Disimpan', isEditing ? 'Evaluasi berhasil diperbarui.' : 'Evaluasi berhasil disimpan.');
               } catch (e) {
-                setMessage(`Gagal: ${e.message}`);
+                showToast('error', 'Gagal Menyimpan', e.message);
               } finally {
                 setLoading(false);
               }
@@ -743,6 +753,7 @@ function App() {
             onQueryChange={setQuery}
             onOpenCreateModal={openCreateModal}
             onDelete={handleDelete}
+            onEdit={startEdit}
           />
         ) : activeKey === 'itineraries' && editingTrip ? (
           <ItinerarySimpleEditForm
@@ -764,9 +775,9 @@ function App() {
                 }
                 await loadAll();
                 setEditingTrip(null);
-                setMessage(`Itinerary berhasil diperbarui. Send WA follow-up ke grup ${editingTrip.trip_name}`);
+                showToast('success', 'Itinerary Diperbarui', `Itinerary berhasil diperbarui. Send WA follow-up ke grup ${editingTrip.trip_name}`);
               } catch (e) {
-                setMessage(`Gagal: ${e.message}`);
+                showToast('error', 'Gagal Memperbarui', e.message);
               } finally {
                 setLoading(false);
               }
@@ -783,8 +794,11 @@ function App() {
             onDelete={handleDelete}
             onEdit={(trip) => setEditingTrip(trip)}
             onFollowUp={(trip) => {
-              const waLink = `https://wa.me/?text=Halo, ada update itinerary untuk trip ${trip.trip_name}. Silakan cek aplikasi untuk detail lengkapnya.`;
-              window.open(waLink, '_blank');
+              if (trip.wa_group_link) {
+                openWhatsAppLink(trip.wa_group_link);
+              } else {
+                alert('Grup WA link belum diatur untuk trip ini. Silakan edit trip dan tambahkan link grup WA.');
+              }
             }}
           />
         ) : (

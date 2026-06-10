@@ -41,7 +41,7 @@ const s = {
   },
 
   hint: {
-    color: '#9ca3af',
+    color: '#d1d5db',
     fontSize: 12,
     marginTop: 8,
     lineHeight: 1.5
@@ -114,7 +114,7 @@ const s = {
   }
 };
 
-export function ItinerarySimpleForm({ trips = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
+export function ItinerarySimpleForm({ trips = [], existingItineraries = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
   const [showTripModal, setShowTripModal] = useState(true);
   const [tripSelected, setTripSelected] = useState(false);
   const [tripId, setTripId] = useState('');
@@ -169,9 +169,7 @@ export function ItinerarySimpleForm({ trips = [], loading = false, message = '',
     // Save as single record with full description
     const payload = {
       trip_id: tripId,
-      day_number: 1,
-      activity_title: `Itinerary ${trips.find(t => t.id === tripId)?.trip_name || 'Trip'}`,
-      activity_time: null,
+      activity_title: 'Itinerary',
       notes: description.trim()
     };
 
@@ -184,6 +182,7 @@ export function ItinerarySimpleForm({ trips = [], loading = false, message = '',
       <TripSelectionModal
         isOpen={showTripModal}
         trips={trips}
+        disabledTripIds={existingItineraries.map(it => it.trip_id)}
         onSelect={handleTripModalSelect}
         onClose={onCancel}
       />
@@ -197,7 +196,7 @@ export function ItinerarySimpleForm({ trips = [], loading = false, message = '',
         </div>
       )}
 
-      {tripSelected && trip && (
+      {tripSelected && trip ? (
         <>
           {/* Trip Info */}
           <div style={s.tripInfo}>
@@ -227,7 +226,7 @@ export function ItinerarySimpleForm({ trips = [], loading = false, message = '',
             <textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder={`Masukkan semua kegiatan di sini. Contoh:\n\nHari 1:\n• 08:00 - Kumpul di meeting point\n• 10:00 - Berangkat ke destinasi\n• 12:00 - Makan siang\n• 14:00 - Snorkeling\n• 18:00 - Kembali ke penginapan\n\nHari 2:\n• 07:00 - Sarapan\n• 08:00 - Hiking ke bukit\n• 12:00 - Makan siang\n• 18:00 - Makan malam`}
+              placeholder={`Hari 1:\n• 08:00 - Kumpul di meeting point\n• 10:00 - Berangkat ke destinasi`}
               style={s.textarea}
               onFocus={e => e.target.style.borderColor = BLUE}
               onBlur={e => e.target.style.borderColor = '#e5e7eb'}
@@ -257,6 +256,8 @@ export function ItinerarySimpleForm({ trips = [], loading = false, message = '',
             </button>
           </div>
         </>
+      ) : (
+        !showTripModal && <div style={s.emptyState}>Pilih trip untuk memulai membuat itinerary</div>
       )}
     </div>
   );

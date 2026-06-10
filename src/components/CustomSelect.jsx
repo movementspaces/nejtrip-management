@@ -33,18 +33,15 @@ const s = {
     color: '#9ca3af',
   },
   dropdown: {
-    position: 'absolute',
-    top: '100%',
-    left: 0,
-    right: 0,
-    marginTop: 4,
+    position: 'fixed',
     background: '#fff',
     border: `1.5px solid ${BLUE}`,
     borderRadius: 8,
-    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-    zIndex: 1000,
+    boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+    zIndex: 9999,
     maxHeight: 240,
     overflowY: 'auto',
+    minWidth: 200,
   },
   option: {
     padding: '10px 12px',
@@ -73,6 +70,7 @@ const s = {
 export function CustomSelect({ column, value, options, onChange, required }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState(-1);
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 200 });
   const containerRef = useRef(null);
   const dropdownRef = useRef(null);
 
@@ -87,14 +85,20 @@ export function CustomSelect({ column, value, options, onChange, required }) {
 
   // Close dropdown when clicking outside
   useEffect(() => {
+    if (!isOpen) return;
+    
     function handleClickOutside(e) {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const isClickInContainer = containerRef.current && containerRef.current.contains(e.target);
+      const isClickInDropdown = dropdownRef.current && dropdownRef.current.contains(e.target);
+      
+      if (!isClickInContainer && !isClickInDropdown) {
         setIsOpen(false);
       }
     }
+    
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [isOpen]);
 
   // Scroll to hovered option
   useEffect(() => {
@@ -105,6 +109,41 @@ export function CustomSelect({ column, value, options, onChange, required }) {
       }
     }
   }, [hoveredIndex]);
+
+  // Calculate dropdown position
+  useEffect(() => {
+    if (containerRef.current && isOpen) {
+      const rect = containerRef.current.getBoundingClientRect();
+      setDropdownPos({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+      });
+    }
+  }, [isOpen]);
+
+  // Update position on scroll/resize
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const updatePos = () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        setDropdownPos({
+          top: rect.bottom + 4,
+          left: rect.left,
+          width: rect.width,
+        });
+      }
+    };
+
+    window.addEventListener('scroll', updatePos, true);
+    window.addEventListener('resize', updatePos);
+    return () => {
+      window.removeEventListener('scroll', updatePos, true);
+      window.removeEventListener('resize', updatePos);
+    };
+  }, [isOpen]);
 
   return (
     <div style={s.container} ref={containerRef}>
@@ -127,8 +166,8 @@ export function CustomSelect({ column, value, options, onChange, required }) {
         />
       </button>
 
-      {isOpen && (
-        <div style={s.dropdown} ref={dropdownRef}>
+      {isOpen && dropdownPos.top > 0 && (
+        <div style={{ ...s.dropdown, top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }} ref={dropdownRef}>
           {opts.map((opt, idx) => (
             <div
               key={opt.id}
@@ -139,7 +178,9 @@ export function CustomSelect({ column, value, options, onChange, required }) {
               }}
               onMouseEnter={() => setHoveredIndex(idx)}
               onMouseLeave={() => setHoveredIndex(-1)}
-              onClick={() => {
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
                 onChange(opt.id);
                 setIsOpen(false);
               }}
