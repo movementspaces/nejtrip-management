@@ -183,6 +183,7 @@ export function ExpenseModal({
   vendorOptions, vendorRecords, employeeOptions,
   loading, message, onClose, onSave,
 }) {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
   const today = new Date().toISOString().split('T')[0];
   const [selectedKey,  setSelectedKey]  = useState('');   // key dari buildDropdownOptions
   const [expenseDate,  setExpenseDate]  = useState(today);
@@ -310,7 +311,11 @@ export function ExpenseModal({
         <div style={s.body}>
 
           {/* Trip + Tanggal */}
-          <div style={s.topRow}>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+            gap: 12,
+          }}>
             <div>
               <span style={s.labelStyle}>Trip</span>
               <select style={s.select} value={selectedKey} onChange={e => setSelectedKey(e.target.value)}>
@@ -363,16 +368,61 @@ export function ExpenseModal({
               </button>
             </div>
 
-            <div style={{ ...s.colHeader, ...s.vendorGrid }}>
-              {['Vendor', 'Penyewa (Karyawan)', 'Harga', 'Keterangan', ''].map((h, i) => (
-                <span key={i} style={s.colLabel}>{h}</span>
-              ))}
+            <div style={{ ...s.colHeader, gridTemplateColumns: isMobile ? 'auto 1fr' : s.vendorGrid, ...s.vendorGrid }}>
+              {isMobile ? (
+                <>
+                  <span style={s.colLabel}>Item</span>
+                  <span style={s.colLabel}>Info</span>
+                </>
+              ) : (
+                ['Vendor', 'Penyewa (Karyawan)', 'Harga', 'Keterangan', ''].map((h, i) => (
+                  <span key={i} style={s.colLabel}>{h}</span>
+                ))
+              )}
             </div>
 
             {vendorRows.map(row => {
               const autoPrice = row.vendor_id ? getVendorPrice(row.vendor_id) : null;
-              return (
-                <div key={row.id} style={{ ...s.row, ...s.vendorGrid }}>
+              return isMobile ? (
+                <div key={row.id} style={{
+                  ...s.row,
+                  gridTemplateColumns: 'auto 1fr',
+                  gap: 12,
+                }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <select style={{ ...s.select, width: 'auto', minWidth: 120 }} value={row.vendor_id}
+                      onChange={e => updateVendor(row.id, 'vendor_id', e.target.value)}>
+                      <option value="">Vendor</option>
+                      {vendorOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <select style={s.select} value={row.employee_id}
+                      onChange={e => updateVendor(row.id, 'employee_id', e.target.value)}>
+                      <option value="">Karyawan</option>
+                      {employeeOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    </select>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <input
+                        style={{ ...s.input, flex: 1 }}
+                        type="text"
+                        placeholder="Harga"
+                        value={row.amount ? formatRupiah(row.amount) : ''}
+                        onChange={e => {
+                          updateVendor(row.id, 'amount', e.target.value.replace(/\D/g, ''));
+                          setVendorRows(rows => rows.map(r => r.id === row.id ? { ...r, _edited: true } : r));
+                        }}
+                      />
+                      <button style={{ ...s.deleteBtn, flexShrink: 0, opacity: vendorRows.length === 1 ? .4 : 1 }}
+                        type="button" onClick={() => setVendorRows(r => r.filter(x => x.id !== row.id))}
+                        disabled={vendorRows.length === 1}>×</button>
+                    </div>
+                    <input style={s.input} type="text" placeholder="Keterangan..."
+                      value={row.notes} onChange={e => updateVendor(row.id, 'notes', e.target.value)} />
+                  </div>
+                </div>
+              ) : (
+                <div key={row.id} style={{ ...s.row, gridTemplateColumns: s.vendorGrid.gridTemplateColumns }}>
                   <select style={s.select} value={row.vendor_id}
                     onChange={e => updateVendor(row.id, 'vendor_id', e.target.value)}>
                     <option value="">— Pilih Vendor —</option>
@@ -426,28 +476,63 @@ export function ExpenseModal({
               </button>
             </div>
 
-            <div style={{ ...s.colHeader, ...s.customGrid }}>
-              {['Kategori', 'Keterangan', 'Jumlah (Rp)', ''].map((h, i) => (
-                <span key={i} style={s.colLabel}>{h}</span>
-              ))}
+            <div style={{ ...s.colHeader, gridTemplateColumns: isMobile ? 'auto 1fr' : s.customGrid, ...s.customGrid }}>
+              {isMobile ? (
+                <>
+                  <span style={s.colLabel}>Item</span>
+                  <span style={s.colLabel}>Info</span>
+                </>
+              ) : (
+                ['Kategori', 'Keterangan', 'Jumlah (Rp)', ''].map((h, i) => (
+                  <span key={i} style={s.colLabel}>{h}</span>
+                ))
+              )}
             </div>
 
             {customRows.map(row => (
-              <div key={row.id} style={{ ...s.row, ...s.customGrid }}>
-                <select style={s.select} value={row.expense_category}
-                  onChange={e => updateCustom(row.id, 'expense_category', e.target.value)}>
-                  <option value="">— Kategori —</option>
-                  {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-                <input style={s.input} type="text" placeholder="Keterangan..."
-                  value={row.description} onChange={e => updateCustom(row.id, 'description', e.target.value)} />
-                <input style={s.input} type="text" placeholder="0"
-                  value={row.amount ? formatRupiah(row.amount) : ''}
-                  onChange={e => updateCustom(row.id, 'amount', e.target.value.replace(/\D/g, ''))} />
-                <button style={{ ...s.deleteBtn, opacity: customRows.length === 1 ? .4 : 1 }}
-                  type="button" onClick={() => setCustomRows(r => r.filter(x => x.id !== row.id))}
-                  disabled={customRows.length === 1}>×</button>
-              </div>
+              isMobile ? (
+                <div key={row.id} style={{
+                  ...s.row,
+                  gridTemplateColumns: 'auto 1fr',
+                  gap: 12,
+                }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <select style={{ ...s.select, width: 'auto', minWidth: 120 }} value={row.expense_category}
+                      onChange={e => updateCustom(row.id, 'expense_category', e.target.value)}>
+                      <option value="">Kategori</option>
+                      {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <input style={s.input} type="text" placeholder="Keterangan..."
+                      value={row.description} onChange={e => updateCustom(row.id, 'description', e.target.value)} />
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <input style={{ ...s.input, flex: 1 }} type="text" placeholder="Jumlah"
+                        value={row.amount ? formatRupiah(row.amount) : ''}
+                        onChange={e => updateCustom(row.id, 'amount', e.target.value.replace(/\D/g, ''))} />
+                      <button style={{ ...s.deleteBtn, flexShrink: 0, opacity: customRows.length === 1 ? .4 : 1 }}
+                        type="button" onClick={() => setCustomRows(r => r.filter(x => x.id !== row.id))}
+                        disabled={customRows.length === 1}>×</button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div key={row.id} style={{ ...s.row, gridTemplateColumns: s.customGrid.gridTemplateColumns }}>
+                  <select style={s.select} value={row.expense_category}
+                    onChange={e => updateCustom(row.id, 'expense_category', e.target.value)}>
+                    <option value="">— Kategori —</option>
+                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <input style={s.input} type="text" placeholder="Keterangan..."
+                    value={row.description} onChange={e => updateCustom(row.id, 'description', e.target.value)} />
+                  <input style={s.input} type="text" placeholder="0"
+                    value={row.amount ? formatRupiah(row.amount) : ''}
+                    onChange={e => updateCustom(row.id, 'amount', e.target.value.replace(/\D/g, ''))} />
+                  <button style={{ ...s.deleteBtn, opacity: customRows.length === 1 ? .4 : 1 }}
+                    type="button" onClick={() => setCustomRows(r => r.filter(x => x.id !== row.id))}
+                    disabled={customRows.length === 1}>×</button>
+                </div>
+              )
             ))}
           </div>
 
@@ -470,10 +555,14 @@ export function ExpenseModal({
         </div>
 
         {/* Footer */}
-        <div style={s.footer}>
-          {message && <p style={s.errMsg}>{message}</p>}
-          <button style={s.cancelBtn} onClick={onClose} type="button">Batal</button>
-          <button style={{ ...s.saveBtn, opacity: loading ? .6 : 1 }}
+        <div style={{
+          ...s.footer,
+          flexDirection: isMobile ? 'column-reverse' : 'row',
+          gap: isMobile ? 8 : 10,
+        }}>
+          {message && <p style={{ ...s.errMsg, width: isMobile ? '100%' : 'auto', marginRight: isMobile ? 0 : 'auto' }}>{message}</p>}
+          <button style={{ ...s.cancelBtn, width: isMobile ? '100%' : 'auto' }} onClick={onClose} type="button">Batal</button>
+          <button style={{ ...s.saveBtn, opacity: loading ? .6 : 1, width: isMobile ? '100%' : 'auto' }}
             disabled={loading} type="button" onClick={handleSave}>
             {loading ? 'Menyimpan…' : `Simpan ${totalRecords} Record`}
           </button>

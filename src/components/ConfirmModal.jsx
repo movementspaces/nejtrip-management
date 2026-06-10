@@ -13,6 +13,7 @@ export function ConfirmModal({
 }) {
   if (!isOpen) return null;
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
   const isDeleteType = type === 'delete';
   const isLogoutType = type === 'logout';
 
@@ -95,7 +96,7 @@ export function ConfirmModal({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
+            gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
             gap: 12,
           }}
         >

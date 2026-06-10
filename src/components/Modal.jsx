@@ -51,12 +51,6 @@ const s = {
   },
   body: { flex: 1, overflow: 'visible', padding: '0 24px', display: 'flex', flexDirection: 'column', minHeight: 0 },
   bodyScroll: { overflowY: 'auto', overflowX: 'hidden', maxHeight: '60vh' },
-  formGrid: {
-    display: 'grid',
-    gap: 12,
-    gridTemplateColumns: '1fr 1fr',
-    margin: '18px 0 0',
-  },
   tripSummary: null, // unused
   footer: {
     alignItems: 'center',
@@ -105,6 +99,8 @@ export function Modal({
 }) {
   if (!isModalOpen) return null;
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
+
   return (
     <div style={s.overlay} onClick={onClose}>
       <div style={s.modal} onClick={e => e.stopPropagation()}>
@@ -125,7 +121,12 @@ export function Modal({
         <form style={{ display: 'flex', flexDirection: 'column' }} onSubmit={onSubmit}>
           <div style={s.body}>
             <div style={s.bodyScroll}>
-              <div style={s.formGrid}>
+              <div style={{
+                display: 'grid',
+                gap: 12,
+                gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+                margin: '18px 0 0',
+              }}>
                 {active.columns.map(col => {
                   if (activeKey === 'participants' && col.name === 'payment_deadline' && form.participant_status === 'Lunas') return null;
 
@@ -136,7 +137,7 @@ export function Modal({
                   return (
                     <label key={col.name} style={{
                       ...(isCheckbox ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', display: 'flex' } : {}),
-                      ...(spanFull ? { gridColumn: 'span 2' } : {}),
+                      ...(spanFull || isMobile ? { gridColumn: 'span 1' } : {}),
                       color: '#374151',
                       fontSize: 12,
                       fontWeight: 600,
@@ -166,10 +167,14 @@ export function Modal({
           </div>
 
           {/* Footer */}
-          <div style={s.footer}>
-            {message && <p style={{ ...s.message, marginRight: 'auto' }}>{message}</p>}
-            <button style={s.cancelBtn} onClick={onClose} type="button">Batal</button>
-            <button style={{ ...s.submitBtn, opacity: loading ? 0.6 : 1 }} disabled={loading} type="submit">
+          <div style={{
+            ...s.footer,
+            flexDirection: isMobile ? 'column-reverse' : 'row',
+            gap: isMobile ? 8 : 10,
+          }}>
+            {message && <p style={{ ...s.message, marginRight: isMobile ? 0 : 'auto', width: isMobile ? '100%' : 'auto' }}>{message}</p>}
+            <button style={{ ...s.cancelBtn, width: isMobile ? '100%' : 'auto' }} onClick={onClose} type="button">Batal</button>
+            <button style={{ ...s.submitBtn, opacity: loading ? 0.6 : 1, width: isMobile ? '100%' : 'auto' }} disabled={loading} type="submit">
               {modalMode === 'edit' ? 'Simpan Perubahan' : 'Tambah Data'}
             </button>
           </div>
