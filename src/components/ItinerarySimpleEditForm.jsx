@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TripSelectionModal } from './TripSelectionModal.jsx';
 
 const BLUE = '#1e9dbf';
 
