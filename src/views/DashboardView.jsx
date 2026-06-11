@@ -695,11 +695,11 @@ export function DashboardView({ records, stats }) {
         </div>
 
         {/* Status Pembayaran */}
-        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-          <h3 className="text-base font-bold text-gray-900 mb-3">
+        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex flex-col gap-3">
+          <h3 className="text-base font-bold text-gray-900">
             💰 Status Pembayaran
           </h3>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2 flex-1">
             {payItems.map((item) => {
               const count = (records.participants || []).filter(p => {
                 if (item.key === 'lunas') return p.participant_status === 'Lunas';
@@ -708,13 +708,13 @@ export function DashboardView({ records, stats }) {
                 return false;
               }).length;
               return (
-                <div key={item.key} className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+                <div key={item.key} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 flex-1">
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
                     <span className="text-gray-700 text-sm font-medium">{item.label}</span>
                   </div>
                   <div className="text-right">
-                    <div className="text-lg font-bold" style={{ color: item.color }}>
+                    <div className="text-3xl font-bold" style={{ color: item.color }}>
                       {count}
                     </div>
                   </div>
