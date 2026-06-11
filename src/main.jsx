@@ -785,10 +785,10 @@ function App() {
             <div className="flex items-center gap-6">
               {/* Date */}
               <div className="flex flex-col items-end">
-                <span className="text-blue-700 text-lg font-bold">
+                <span className="text-gray-900 text-lg font-bold">
                   {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase()}
                 </span>
-                <span className="text-blue-600 text-xs font-medium mt-1">
+                <span className="text-gray-700 text-xs font-medium mt-1">
                   {new Date().toLocaleDateString('id-ID', { weekday: 'long' })}
                 </span>
               </div>
