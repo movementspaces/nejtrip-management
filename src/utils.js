@@ -128,11 +128,19 @@ export function generateTripCode(tripType, tripCategory, existingTrips = []) {
 
   const prefix = `${typePrefix}-${catSuffix}`;
 
-  const count = (existingTrips || []).filter(t =>
-    String(t.trip_code || '').startsWith(prefix + '-')
-  ).length;
+  // Filter existing trips with this prefix and extract their numbers
+  const existingNumbers = (existingTrips || [])
+    .filter(t => String(t.trip_code || '').startsWith(prefix + '-'))
+    .map(t => {
+      const parts = String(t.trip_code || '').split('-');
+      const num = parseInt(parts[parts.length - 1], 10);
+      return isNaN(num) ? 0 : num;
+    });
 
-  const num = String(count + 1).padStart(3, '0');
+  // Find the highest number and increment
+  const maxNum = existingNumbers.length > 0 ? Math.max(...existingNumbers) : 0;
+  const num = String(maxNum + 1).padStart(3, '0');
+  
   return `${prefix}-${num}`;
 }
 
