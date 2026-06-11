@@ -74,9 +74,12 @@ function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode,   setModalMode]   = useState('add');
   const [userRole,    setUserRole]    = useState(null);
+  const [userFullName, setUserFullName] = useState(null);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [profileForm, setProfileForm] = useState({ full_name: '', username: '', editMode: null });
   const [editingTrip, setEditingTrip] = useState(null); // For itinerary edit mode
   
   // Confirm modal state
@@ -183,6 +186,13 @@ function App() {
       } else {
         setRecords({});
         setUserRole(null);
+        setUserFullName(null);
+        // Reset modals when logged out
+        setConfirmModal({ isOpen: false, type: 'delete', title: '', message: '', itemLabel: '', onConfirm: null });
+        setShowProfileModal(false);
+        setShowPasswordModal(false);
+        setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        setProfileForm({ full_name: '', username: '', editMode: null });
       }
     });
     return () => listener.subscription.unsubscribe();
@@ -259,13 +269,16 @@ function App() {
   async function loadUserRole(activeSession = session) {
     if (!supabase || !activeSession) return;
     try {
-      const { data: rolesData } = await supabase.from('user_roles').select('role').eq('user_id', activeSession.user.id).single();
+      const { data: rolesData } = await supabase.from('user_roles').select('role, full_name').eq('user_id', activeSession.user.id).single();
       if (rolesData) {
         setUserRole(rolesData.role);
+        setUserFullName(rolesData.full_name || emailToUsername(activeSession.user.email));
+        setProfileForm({ full_name: rolesData.full_name || '', username: emailToUsername(activeSession.user.email), editMode: null });
       }
     } catch (e) {
       console.warn('User roles not found:', e.message);
       setUserRole(null);
+      setUserFullName(emailToUsername(activeSession.user.email));
     }
   }
 
@@ -449,14 +462,24 @@ function App() {
     if (!supabase) return;
     setLoading(true); setMessage('');
     try {
+      const email = usernameToEmail(authForm.username);
+      console.log('Attempting login with:', email);
+      
       const { error } = await supabase.auth.signInWithPassword({
-        email: usernameToEmail(authForm.username),
+        email: email,
         password: authForm.password,
       });
-      if (error) throw error;
+      
+      if (error) {
+        console.error('Login error:', error);
+        throw error;
+      }
+      
+      console.log('Login successful');
       showToast('success', 'Login Berhasil', 'Selamat datang kembali!');
     } catch (e) {
-      showToast('error', 'Login Gagal', e.message);
+      console.error('Auth error details:', e);
+      showToast('error', 'Login Gagal', e.message || 'Periksa username dan password Anda');
     } finally {
       setLoading(false);
     }
@@ -590,6 +613,8 @@ function App() {
                   if (key === 'users' && userRole !== 'owner') return null;
                   const Icon = navIconMap[key] || PieChart;
                   const isActive = activeKey === key;
+                  const isComingSoon = key === 'users';
+                  
                   return (
                     <button
                       key={key}
@@ -604,10 +629,14 @@ function App() {
                         }
                       `}
                       onClick={() => {
-                        setActiveKey(key);
-                        if (isMobile) setSidebarOpen(false);
+                        if (!isComingSoon) {
+                          setActiveKey(key);
+                          if (isMobile) setSidebarOpen(false);
+                        }
                       }}
                       type="button"
+                      disabled={isComingSoon}
+                      style={{ opacity: isComingSoon ? 0.6 : 1, cursor: isComingSoon ? 'not-allowed' : 'pointer' }}
                     >
                       {/* Background glow for active item */}
                       {isActive && (
@@ -636,6 +665,13 @@ function App() {
                         {table.label}
                       </span>
 
+                      {/* Coming Soon Badge */}
+                      {isComingSoon && (
+                        <span className="relative z-10 text-xs font-bold px-2 py-0.5 rounded-full bg-yellow-500/30 text-yellow-200 border border-yellow-400/40">
+                          Soon
+                        </span>
+                      )}
+
                       {/* Active/Hover indicator dot */}
                       <div className={`
                         w-1.5 h-1.5 rounded-full transition-all duration-300 relative z-10
@@ -647,6 +683,37 @@ function App() {
                     </button>
                   );
                 })}
+                
+                {/* Profil Button - Same styling as nav items, after last item */}
+                {section.title === 'Data Master' && (
+                  <button
+                    className={`
+                      group w-full flex items-center gap-3
+                      px-3 py-2.5 rounded-lg 
+                      text-sm font-medium transition-all duration-300
+                      border relative overflow-hidden
+                      text-blue-200 border-transparent hover:bg-white/10 hover:text-white hover:border-white/20 hover:shadow-lg hover:shadow-white/5
+                    `}
+                    onClick={() => setShowProfileModal(true)}
+                    type="button"
+                  >
+                    {/* Left indicator bar */}
+                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full transition-all duration-300 bg-transparent group-hover:bg-white/40"></div>
+
+                    {/* Icon */}
+                    <div className="flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-300 relative z-10 text-blue-300 group-hover:bg-white/10 group-hover:text-white">
+                      👤
+                    </div>
+                    
+                    {/* Label */}
+                    <span className="relative z-10 font-medium tracking-wide flex-1 text-left">
+                      Profil
+                    </span>
+
+                    {/* Hover indicator dot */}
+                    <div className="w-1.5 h-1.5 rounded-full transition-all duration-300 relative z-10 bg-transparent group-hover:bg-white/50"></div>
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -684,66 +751,52 @@ function App() {
       {/* ── Content ── */}
       <section className={`
         bg-gradient-to-br from-gray-50 to-gray-100 
-        flex flex-col gap-6 min-w-0 overflow-y-auto
-        ${isMobile ? 'px-4 py-6 h-[calc(100vh-64px)]' : 'p-8 h-screen'}
+        flex flex-col gap-3 min-w-0 overflow-y-auto
+        ${isMobile ? 'px-4 py-4 h-[calc(100vh-64px)]' : 'p-6 h-screen'}
       `}>
 
         {/* Topbar */}
-        <header className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            {/* Left side - User info */}
+        <header className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-3">
+          <div className="flex items-center justify-between gap-6">
+            {/* Left side - Welcome & User Info */}
             <div>
-              <p className="text-blue-600 text-xs font-semibold uppercase tracking-wider mb-1">
-                Dashboard
+              <p className="text-gray-500 text-sm font-normal mb-1">
+                Selamat datang kembali
               </p>
-              <h1 className="text-gray-900 text-2xl font-bold mb-1">
-                {username}
-              </h1>
-              <p className="text-gray-600 text-sm">
-                Monitor trip, peserta, arus kas, dan pembayaran
-              </p>
-            </div>
-            
-            {/* Right side - Date, Clock & Role */}
-            <div className="flex flex-col md:flex-row md:items-center gap-4">
-              {/* Change Password Button */}
-              <button
-                onClick={() => setShowPasswordModal(true)}
-                className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-full text-blue-700 text-sm font-medium hover:bg-blue-100 transition-colors whitespace-nowrap"
-                type="button"
-              >
-                🔐 Ganti Password
-              </button>
-
-              {/* Date */}
-              <div className="flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full border border-blue-200">
-                <span className="text-blue-700 text-sm font-medium">
-                  {new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
-                </span>
-              </div>
-              
-              {/* Real-time Clock */}
-              <div className="bg-gray-50 px-4 py-2 rounded-full border border-gray-200">
-                <RealtimeClock />
-              </div>
-              
-              {/* Role */}
-              {userRole && (
-                <div className="flex items-center gap-3 bg-orange-50 px-4 py-2 rounded-full border border-orange-200">
-                  <span className="text-orange-700 text-sm font-semibold">
-                    {username}
-                  </span>
+              <div className="flex items-center gap-3">
+                <h1 className="text-gray-900 text-2xl font-bold">
+                  {userFullName || username}
+                </h1>
+                {userRole && (
                   <span className={`
-                    text-xs font-bold px-2 py-1 rounded-full
+                    text-xs font-bold px-3 py-1 rounded-full
                     ${userRole === 'owner' 
-                      ? 'bg-red-100 text-red-700' 
+                      ? 'bg-orange-100 text-orange-700' 
                       : 'bg-blue-100 text-blue-700'
                     }
                   `}>
                     {userRole.toUpperCase()}
                   </span>
-                </div>
-              )}
+                )}
+              </div>
+            </div>
+            
+            {/* Right side - Date, Day & Clock in one row */}
+            <div className="flex items-center gap-6">
+              {/* Date */}
+              <div className="flex flex-col items-end">
+                <span className="text-blue-700 text-lg font-bold">
+                  {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase()}
+                </span>
+                <span className="text-blue-600 text-xs font-medium mt-1">
+                  {new Date().toLocaleDateString('id-ID', { weekday: 'long' })}
+                </span>
+              </div>
+              
+              {/* Clock */}
+              <div className="bg-gray-50 px-4 py-2 rounded-lg border border-gray-200">
+                <RealtimeClock />
+              </div>
             </div>
           </div>
         </header>
@@ -1219,6 +1272,255 @@ function App() {
           }
         }}
       />
+
+      {/* Profile Edit Modal */}
+      {showProfileModal && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,.3)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000
+        }} onClick={() => setShowProfileModal(false)}>
+          <div style={{
+            background: '#fff', borderRadius: 18, padding: 0,
+            maxWidth: 500, width: '90%', boxShadow: '0 4px 12px rgba(0,0,0,.15)',
+            display: 'flex', overflow: 'hidden'
+          }} onClick={e => e.stopPropagation()}>
+            {/* Left side - Actions */}
+            <div style={{
+              background: '#f3f4f6', padding: '24px 16px', display: 'flex',
+              flexDirection: 'column', gap: 12, minWidth: 120
+            }}>
+              <button
+                onClick={() => {
+                  setProfileForm(prev => ({ ...prev, editMode: 'name' }));
+                }}
+                style={{
+                  background: profileForm.editMode === 'name' ? BLUE : 'transparent',
+                  color: profileForm.editMode === 'name' ? '#fff' : '#374151',
+                  border: 'none', borderRadius: 9, padding: '10px 12px',
+                  fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  transition: 'all .15s'
+                }}
+              >
+                Edit Nama
+              </button>
+              <button
+                onClick={() => {
+                  setProfileForm(prev => ({ ...prev, editMode: 'password' }));
+                }}
+                style={{
+                  background: profileForm.editMode === 'password' ? BLUE : 'transparent',
+                  color: profileForm.editMode === 'password' ? '#fff' : '#374151',
+                  border: 'none', borderRadius: 9, padding: '10px 12px',
+                  fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  transition: 'all .15s'
+                }}
+              >
+                Ganti Password
+              </button>
+            </div>
+
+            {/* Right side - Content */}
+            <div style={{ flex: 1, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <h2 style={{ color: '#0f2d38', fontSize: 18, fontWeight: 700, margin: 0 }}>
+                Profil Saya
+              </h2>
+
+              {!profileForm.editMode && (
+                <>
+                  {/* View Mode */}
+                  <div>
+                    <label style={{ display: 'block', color: '#9ca3af', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                      USERNAME
+                    </label>
+                    <p style={{ color: '#374151', fontSize: 14, margin: 0, fontWeight: 500 }}>
+                      {profileForm.username}
+                    </p>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', color: '#9ca3af', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                      NAMA LENGKAP
+                    </label>
+                    <p style={{ color: '#374151', fontSize: 14, margin: 0, fontWeight: 500 }}>
+                      {profileForm.full_name || 'Belum diatur'}
+                    </p>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', color: '#9ca3af', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                      PASSWORD
+                    </label>
+                    <p style={{ color: '#374151', fontSize: 14, margin: 0, fontWeight: 500 }}>
+                      ••••••••
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {profileForm.editMode === 'name' && (
+                <form onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!supabase || !session) return;
+                  setLoading(true); setMessage('');
+                  try {
+                    const { error: updateError } = await supabase.from('user_roles').update({ full_name: profileForm.full_name }).eq('user_id', session.user.id);
+                    if (updateError) throw updateError;
+                    setUserFullName(profileForm.full_name);
+                    showToast('success', 'Nama Berhasil Diubah', 'Nama Anda telah berhasil diperbarui.');
+                    setProfileForm(prev => ({ ...prev, editMode: null }));
+                  } catch (e) {
+                    showToast('error', 'Gagal Mengubah Nama', e.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div>
+                    <label style={{ display: 'block', color: '#374151', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                      Nama Lengkap
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.full_name}
+                      onChange={e => setProfileForm(prev => ({ ...prev, full_name: e.target.value }))}
+                      placeholder="Masukkan nama lengkap"
+                      style={{
+                        width: '100%', padding: '10px 12px', border: '1px solid #d1d5db',
+                        borderRadius: 9, fontSize: 13, boxSizing: 'border-box',
+                        outline: 'none', transition: 'border-color .15s'
+                      }}
+                      onFocus={e => e.target.style.borderColor = BLUE}
+                      onBlur={e => e.target.style.borderColor = '#d1d5db'}
+                      autoFocus
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      onClick={() => setProfileForm(prev => ({ ...prev, editMode: null }))}
+                      style={{
+                        background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 9,
+                        color: '#374151', fontWeight: 600, padding: '10px 16px', cursor: 'pointer',
+                        fontSize: 13
+                      }}
+                      disabled={loading}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      style={{
+                        background: `linear-gradient(135deg,${BLUE},#27b5d8)`, border: 0,
+                        borderRadius: 9, color: '#fff', fontWeight: 700, padding: '10px 16px',
+                        cursor: 'pointer', fontSize: 13, opacity: loading ? 0.6 : 1
+                      }}
+                      disabled={loading}
+                    >
+                      {loading ? 'Menyimpan...' : 'Simpan'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {profileForm.editMode === 'password' && (
+                <form onSubmit={changePassword} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div>
+                    <label style={{ display: 'block', color: '#374151', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                      Password Lama
+                    </label>
+                    <input
+                      type="password"
+                      value={passwordForm.currentPassword}
+                      onChange={e => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
+                      placeholder="Masukkan password lama"
+                      required
+                      style={{
+                        width: '100%', padding: '10px 12px', border: '1px solid #d1d5db',
+                        borderRadius: 9, fontSize: 13, boxSizing: 'border-box',
+                        outline: 'none', transition: 'border-color .15s'
+                      }}
+                      onFocus={e => e.target.style.borderColor = BLUE}
+                      onBlur={e => e.target.style.borderColor = '#d1d5db'}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', color: '#374151', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                      Password Baru
+                    </label>
+                    <input
+                      type="password"
+                      value={passwordForm.newPassword}
+                      onChange={e => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
+                      placeholder="Minimal 6 karakter"
+                      required
+                      minLength={6}
+                      style={{
+                        width: '100%', padding: '10px 12px', border: '1px solid #d1d5db',
+                        borderRadius: 9, fontSize: 13, boxSizing: 'border-box',
+                        outline: 'none', transition: 'border-color .15s'
+                      }}
+                      onFocus={e => e.target.style.borderColor = BLUE}
+                      onBlur={e => e.target.style.borderColor = '#d1d5db'}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', color: '#374151', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                      Konfirmasi Password Baru
+                    </label>
+                    <input
+                      type="password"
+                      value={passwordForm.confirmPassword}
+                      onChange={e => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                      placeholder="Ulangi password baru"
+                      required
+                      minLength={6}
+                      style={{
+                        width: '100%', padding: '10px 12px', border: '1px solid #d1d5db',
+                        borderRadius: 9, fontSize: 13, boxSizing: 'border-box',
+                        outline: 'none', transition: 'border-color .15s'
+                      }}
+                      onFocus={e => e.target.style.borderColor = BLUE}
+                      onBlur={e => e.target.style.borderColor = '#d1d5db'}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      onClick={() => setProfileForm(prev => ({ ...prev, editMode: null }))}
+                      style={{
+                        background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 9,
+                        color: '#374151', fontWeight: 600, padding: '10px 16px', cursor: 'pointer',
+                        fontSize: 13
+                      }}
+                      disabled={loading}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      style={{
+                        background: `linear-gradient(135deg,${BLUE},#27b5d8)`, border: 0,
+                        borderRadius: 9, color: '#fff', fontWeight: 700, padding: '10px 16px',
+                        cursor: 'pointer', fontSize: 13, opacity: loading ? 0.6 : 1
+                      }}
+                      disabled={loading}
+                    >
+                      {loading ? 'Menyimpan...' : 'Simpan'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {message && (
+                <p style={{
+                  color: message.includes('berhasil') ? '#16a34a' : '#dc2626',
+                  fontSize: 12, margin: 0
+                }}>
+                  {message}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirm Modal — Delete or Logout */}
       <ConfirmModal
