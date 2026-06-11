@@ -350,9 +350,21 @@ function App() {
         const ps = String(form.participant_status || '').toLowerCase().trim();
         console.log('Participant status value:', ps);
         
+        // Get existing payments for this participant
+        const { data: existing } = await supabase.from('payments').select('*').eq('participant_id', data.id);
+        console.log('Existing payments:', existing?.length || 0);
+        
+        // If status is Isi formulir (unpaid), delete any existing payments
+        if (ps === 'isi formulir' || !ps || ps === '') {
+          if (existing?.length > 0) {
+            // Delete all payments for this participant
+            await supabase.from('payments').delete().eq('participant_id', data.id);
+            console.log('Deleted payments - participant changed to unpaid status');
+          }
+        }
         // Create/update payment if status is DP or Lunas
-        if (ps === 'lunas' || ps === 'dp') {
-          console.log('Creating payment for status:', ps);
+        else if (ps === 'lunas' || ps === 'dp') {
+          console.log('Creating/updating payment for status:', ps);
           
           // Use package_price directly from participant form
           const packagePrice = Number(form.package_price || 0);
@@ -364,10 +376,6 @@ function App() {
             const payment_type = isDeposit ? 'DP' : 'Lunas';
             
             console.log('Payment calc:', { isDeposit, amount, payment_type });
-            
-            // Check if payment already exists
-            const { data: existing } = await supabase.from('payments').select('*').eq('participant_id', data.id);
-            console.log('Existing payments:', existing?.length || 0);
             
             if (existing?.length > 0) {
               // Update existing
