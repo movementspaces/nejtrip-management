@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, X, User } from 'lucide-react';
 import './styles.css';
 
 import { tables, navSections, navIconMap, money } from './config.js';
@@ -702,7 +702,7 @@ function App() {
 
                     {/* Icon */}
                     <div className="flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-300 relative z-10 text-blue-300 group-hover:bg-white/10 group-hover:text-white">
-                      👤
+                      <User size={16} />
                     </div>
                     
                     {/* Label */}
