@@ -405,6 +405,15 @@ function App() {
           participants: participants || [],
           payments: payments || []
         }));
+      } else {
+        // For all other tables, reload the affected table
+        const { data: updatedTable, error: tableError } = await supabase.from(active.key).select('*').order('created_at', { ascending: false });
+        if (!tableError) {
+          setRecords(prev => ({
+            ...prev,
+            [active.key]: updatedTable || []
+          }));
+        }
       }
 
       closeModal();
