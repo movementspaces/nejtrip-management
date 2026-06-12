@@ -269,15 +269,29 @@ function App() {
   async function loadUserRole(activeSession = session) {
     if (!supabase || !activeSession) return;
     try {
-      const { data: rolesData } = await supabase.from('user_roles').select('role, full_name').eq('user_id', activeSession.user.id).single();
+      const { data: rolesData, error: roleError } = await supabase.from('user_roles').select('role, full_name').eq('user_id', activeSession.user.id).single();
+      
+      if (roleError) {
+        console.warn('Error loading user role:', roleError.message);
+        // Set default role if user_roles record doesn't exist
+        setUserRole('admin');
+        setUserFullName(emailToUsername(activeSession.user.email));
+        return;
+      }
+      
       if (rolesData) {
         setUserRole(rolesData.role);
         setUserFullName(rolesData.full_name || emailToUsername(activeSession.user.email));
         setProfileForm({ full_name: rolesData.full_name || '', username: emailToUsername(activeSession.user.email), editMode: null });
+      } else {
+        // No data returned, set default
+        setUserRole('admin');
+        setUserFullName(emailToUsername(activeSession.user.email));
       }
     } catch (e) {
-      console.warn('User roles not found:', e.message);
-      setUserRole(null);
+      console.warn('User roles error:', e.message);
+      // Set default role on error instead of null
+      setUserRole('admin');
       setUserFullName(emailToUsername(activeSession.user.email));
     }
   }
