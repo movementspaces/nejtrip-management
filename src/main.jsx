@@ -297,22 +297,23 @@ function App() {
     }
   }
 
-  async function changePassword() {
+  async function changePassword(event) {
+    if (event) event.preventDefault();
     if (!supabase || !session) return;
     const { currentPassword, newPassword, confirmPassword } = passwordForm;
     
     if (newPassword !== confirmPassword) {
-      setMessage('Password baru tidak sesuai.');
+      showToast('error', 'Password Tidak Sesuai', 'Password baru tidak cocok dengan konfirmasi.');
       return;
     }
-    if (newPassword.length < 6) {
-      setMessage('Password minimal 6 karakter.');
+    if (newPassword.length < 1) {
+      showToast('error', 'Password Kosong', 'Masukkan password baru.');
       return;
     }
 
-    setLoading(true); setMessage('');
+    setLoading(true);
     try {
-      // Update password
+      // Update password - Supabase allows updating password if user is authenticated
       const { error: updateError } = await supabase.auth.updateUser({
         password: newPassword,
       });
@@ -320,7 +321,7 @@ function App() {
       if (updateError) throw updateError;
 
       showToast('success', 'Password Berhasil Diubah', 'Password Anda telah berhasil diubah.');
-      setShowPasswordModal(false);
+      setShowProfileModal(false);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (e) {
       showToast('error', 'Gagal Mengubah Password', e.message);
@@ -1466,9 +1467,8 @@ function App() {
                       type="password"
                       value={passwordForm.newPassword}
                       onChange={e => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                      placeholder="Minimal 6 karakter"
+                      placeholder="Masukkan password baru"
                       required
-                      minLength={6}
                       style={{
                         width: '100%', padding: '10px 12px', border: '1px solid #d1d5db',
                         borderRadius: 9, fontSize: 13, boxSizing: 'border-box',
@@ -1488,7 +1488,6 @@ function App() {
                       onChange={e => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
                       placeholder="Ulangi password baru"
                       required
-                      minLength={6}
                       style={{
                         width: '100%', padding: '10px 12px', border: '1px solid #d1d5db',
                         borderRadius: 9, fontSize: 13, boxSizing: 'border-box',
