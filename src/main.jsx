@@ -489,6 +489,10 @@ function App() {
     setIsModalOpen(true);
   }
 
+  const showToast = (type, title, message = '') => {
+    setToast({ type, title, message, duration: 3000, position: 'bottom-right' });
+  };
+
   async function handleAuth(event) {
     event.preventDefault();
     if (!supabase) return;
@@ -537,10 +541,6 @@ function App() {
   }
 
   const username = emailToUsername(session.user.email);
-
-  const showToast = (type, title, message = '') => {
-    setToast({ type, title, message, duration: 3000, position: 'bottom-right' });
-  };
 
   /* ── Main shell ── */
   return (
