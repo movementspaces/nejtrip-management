@@ -176,7 +176,7 @@ export function LoginPage({ authForm, authMode, loading, message, onAuth, onAuth
                 onChange={e => onAuthFormChange(prev => ({ ...prev, username: e.target.value }))}
                 placeholder="admin"
                 required
-                pattern="[A-Za-z0-9._\\-]{3,32}"
+                pattern="[A-Za-z0-9._]{3,32}"
                 title="Gunakan 3-32 karakter: huruf, angka, titik, underscore, atau strip."
                 style={s.input}
               />
