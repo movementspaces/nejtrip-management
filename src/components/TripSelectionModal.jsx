@@ -52,35 +52,23 @@ export function TripSelectionModal({ isOpen, trips = [], disabledTripIds = [], o
   const [selectedTrip, setSelectedTrip] = useState('');
   const [selectedBatch, setSelectedBatch] = useState('');
 
-  // Group trips by trip_type
+  // Group trips by trip_type only (not by batch)
   const groupedByType = {};
   
   trips.forEach(trip => {
     const type = trip.trip_type || 'Lainnya';
     if (!groupedByType[type]) {
-      groupedByType[type] = { individual: [], batches: {} };
+      groupedByType[type] = [];
     }
-    
-    // For Via Pelni, group by batch
-    if (type === 'Via Pelni') {
-      const match = String(trip.trip_name || '').match(/\(?(batch\s*\d+)\)?/i);
-      const batch = match ? match[1].replace(/\s+/g, ' ').trim() : 'Tanpa Batch';
-      if (!groupedByType[type].batches[batch]) groupedByType[type].batches[batch] = [];
-      groupedByType[type].batches[batch].push(trip);
-    } else {
-      groupedByType[type].individual.push(trip);
-    }
+    groupedByType[type].push(trip);
   });
 
   const tripTypes = Object.keys(groupedByType).sort();
   const currentType = selectedType || tripTypes[0];
-  const currentData = groupedByType[currentType];
-  const isBatchMode = currentType === 'Via Pelni' && Object.keys(currentData.batches).length > 0;
+  const currentTrips = groupedByType[currentType] || [];
 
   const handleSelect = () => {
-    if (isBatchMode && selectedBatch) {
-      onSelect('batch', selectedBatch);
-    } else if (!isBatchMode && selectedTrip) {
+    if (selectedTrip) {
       onSelect('trip', selectedTrip);
     }
   };
@@ -118,67 +106,34 @@ export function TripSelectionModal({ isOpen, trips = [], disabledTripIds = [], o
 
         {/* Options List */}
         <div style={s.optionsList}>
-          {isBatchMode ? (
-            // Via Pelni: Show batches
-            Object.keys(currentData.batches).sort().map(batch => {
-              const batchTrips = currentData.batches[batch];
-              const isDisabled = batchTrips.some(t => disabledTripIds.includes(t.id));
-              return (
-                <div
-                  key={batch}
-                  style={{
-                    ...s.option,
-                    ...(selectedBatch === batch ? s.optionHover : {}),
-                    cursor: isDisabled ? 'not-allowed' : 'pointer',
-                    opacity: isDisabled ? 0.5 : 1,
-                  }}
-                  onClick={() => !isDisabled && setSelectedBatch(batch)}
-                  onMouseEnter={e => !isDisabled && Object.assign(e.currentTarget.style, s.optionHover)}
-                  onMouseLeave={e => {
-                    if (selectedBatch !== batch && !isDisabled) {
-                      Object.assign(e.currentTarget.style, { background: '#f9fafb', borderColor: '#e5e7eb' });
-                    }
-                  }}
-                >
-                  <div style={s.optionCode}>Via Pelni — {batch}{isDisabled ? ' (Sudah ada itinerary)' : ''}</div>
-                  <div style={s.optionName}>{batchTrips.length} trip</div>
-                  <div style={s.optionSub}>
-                    {batchTrips.map(t => `${t.trip_code}`).join(', ')}
-                  </div>
+          {currentTrips.map(trip => {
+            const isDisabled = disabledTripIds.includes(trip.id);
+            return (
+              <div
+                key={trip.id}
+                style={{
+                  ...s.option,
+                  ...(selectedTrip === trip.id ? s.optionHover : {}),
+                  cursor: isDisabled ? 'not-allowed' : 'pointer',
+                  opacity: isDisabled ? 0.5 : 1,
+                }}
+                onClick={() => !isDisabled && setSelectedTrip(trip.id)}
+                onMouseEnter={e => !isDisabled && Object.assign(e.currentTarget.style, s.optionHover)}
+                onMouseLeave={e => {
+                  if (selectedTrip !== trip.id && !isDisabled) {
+                    Object.assign(e.currentTarget.style, { background: '#f9fafb', borderColor: '#e5e7eb' });
+                  }
+                }}
+              >
+                <div style={s.optionCode}>{trip.trip_code}</div>
+                <div style={s.optionName}>{trip.trip_name}{isDisabled ? ' (Sudah ada itinerary)' : ''}</div>
+                <div style={s.optionSub}>
+                  {trip.trip_category && `${trip.trip_category} • `}
+                  {trip.start_date}
                 </div>
-              );
-            })
-          ) : (
-            // Other types: Show individual trips
-            currentData.individual.map(trip => {
-              const isDisabled = disabledTripIds.includes(trip.id);
-              return (
-                <div
-                  key={trip.id}
-                  style={{
-                    ...s.option,
-                    ...(selectedTrip === trip.id ? s.optionHover : {}),
-                    cursor: isDisabled ? 'not-allowed' : 'pointer',
-                    opacity: isDisabled ? 0.5 : 1,
-                  }}
-                  onClick={() => !isDisabled && setSelectedTrip(trip.id)}
-                  onMouseEnter={e => !isDisabled && Object.assign(e.currentTarget.style, s.optionHover)}
-                  onMouseLeave={e => {
-                    if (selectedTrip !== trip.id && !isDisabled) {
-                      Object.assign(e.currentTarget.style, { background: '#f9fafb', borderColor: '#e5e7eb' });
-                    }
-                  }}
-                >
-                  <div style={s.optionCode}>{trip.trip_code}</div>
-                  <div style={s.optionName}>{trip.trip_name}{isDisabled ? ' (Sudah ada itinerary)' : ''}</div>
-                  <div style={s.optionSub}>
-                    {trip.trip_category && `${trip.trip_category} • `}
-                    {trip.start_date}
-                  </div>
-                </div>
-              );
-            })
-          )}
+              </div>
+            );
+          })}
         </div>
 
         {/* Buttons */}
@@ -189,7 +144,7 @@ export function TripSelectionModal({ isOpen, trips = [], disabledTripIds = [], o
           <button
             style={s.btn('primary')}
             onClick={handleSelect}
-            disabled={isBatchMode ? !selectedBatch : !selectedTrip}
+            disabled={!selectedTrip}
             type="button"
           >
             Lanjutkan

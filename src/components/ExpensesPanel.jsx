@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { money } from '../config.js';
-import { extractBatch } from '../utils.js';
 
 const BLUE   = '#1e9dbf';
-const ORANGE = '#f5921e';
 
 const s = {
   panel: {
@@ -64,8 +62,23 @@ const s = {
   },
   chevron: { color: '#9ca3af', fontSize: 14, transition: 'transform .2s', userSelect: 'none' },
 
-  /* Rows inside trip */
-  table: { borderCollapse: 'collapse', width: '100%' },
+  /* Category section header */
+  categoryHeader: {
+    alignItems: 'center',
+    background: '#f0f9fc',
+    borderLeft: `3px solid ${BLUE}`,
+    cursor: 'pointer',
+    display: 'grid',
+    gridTemplateColumns: '1fr auto auto auto',
+    gap: 16,
+    padding: '10px 20px',
+    paddingLeft: '28px',
+    userSelect: 'none',
+  },
+  categoryName: { fontSize: 12, fontWeight: 700, color: '#374151' },
+
+  /* Rows inside category */
+  table: { borderCollapse: 'collapse', width: '100%', marginLeft: '28px' },
   th: {
     background: '#f9fafb', borderBottom: '1px solid #f3f4f6',
     color: '#9ca3af', fontSize: 10, fontWeight: 700,
@@ -124,43 +137,57 @@ function exportCSV(rows, tripLabel) {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Categorize rows by type:
+ * - Vendor: has vendor_id
+ * - Salary (Gaji): expense_category includes "Gaji" or employee approved_by exists
+ * - Custom: everything else
+ */
+function categorizeRows(rows) {
+  const vendor = [];
+  const salary = [];
+  const custom = [];
+
+  rows.forEach(r => {
+    if (r.vendor_id) {
+      vendor.push(r);
+    } else if (String(r.expense_category || '').toLowerCase().includes('gaji') || r.approved_by) {
+      salary.push(r);
+    } else {
+      custom.push(r);
+    }
+  });
+
+  return { vendor, salary, custom };
+}
+
 export function ExpensesPanel({
   expenses, trips, vendors, query,
   onQueryChange, onOpenCreateModal, onEdit, onDelete,
 }) {
-  const [openGroups, setOpenGroups] = useState({});
-  const [openSubGroups, setOpenSubGroups] = useState({});
-  const [allOpen, setAllOpen] = useState(false);
+  const [openTrips, setOpenTrips] = useState({});
+  const [openCategories, setOpenCategories] = useState({});
 
-  function toggleGroup(key) {
-    setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }));
+  function toggleTrip(key) {
+    setOpenTrips(prev => ({ ...prev, [key]: !prev[key] }));
   }
 
-  function toggleSubGroup(key, subKey) {
-    const fullKey = `${key}::${subKey}`;
-    setOpenSubGroups(prev => ({ ...prev, [fullKey]: !prev[fullKey] }));
+  function toggleCategory(tripKey, category) {
+    const fullKey = `${tripKey}::${category}`;
+    setOpenCategories(prev => ({ ...prev, [fullKey]: !prev[fullKey] }));
   }
 
   // Build lookup maps
   const tripMap  = Object.fromEntries((trips   || []).map(t => [t.id, t]));
   const vendorMap = Object.fromEntries((vendors || []).map(v => [v.id, v]));
 
-  // Filter and group by batch for Pelni, or individual trip
+  // Filter and group by trip only
   const groups = {};
-  const subGroups = {}; // For Pelni batch, track individual trips
-  const seenPelniKeys = new Set();
   const needle = query.trim().toLowerCase();
   
   (expenses || []).forEach(e => {
     const trip = tripMap[e.trip_id];
-    let key, subKey;
-    if (trip && trip.trip_type === 'Via Pelni') {
-      const batch = extractBatch(trip.trip_name) || 'Tanpa Batch';
-      key = `pelni::${batch}`;
-      subKey = trip.id; // Track individual trip for sub-grouping
-    } else {
-      key = e.trip_id ? `individual::${e.trip_id}` : '__none__';
-    }
+    const key = e.trip_id ? `trip::${e.trip_id}` : '__none__';
     
     // Check if the expense passes the search needle
     const vendor = vendorMap[e.vendor_id];
@@ -175,32 +202,14 @@ export function ExpensesPanel({
     if (!matchesNeedle) return;
 
     if (!groups[key]) groups[key] = [];
-    
-    if (trip && trip.trip_type === 'Via Pelni') {
-      const dupKey = `${key}::${e.expense_category}::${e.expense_date}::${e.vendor_id}::${e.amount}::${e.notes}`;
-      if (!seenPelniKeys.has(dupKey)) {
-        seenPelniKeys.add(dupKey);
-        groups[key].push(e);
-        // Track sub-group (individual trip within batch)
-        if (!subGroups[key]) subGroups[key] = {};
-        if (!subGroups[key][subKey]) subGroups[key][subKey] = [];
-        subGroups[key][subKey].push(e);
-      }
-    } else {
-      groups[key].push(e);
-    }
+    groups[key].push(e);
   });
 
   const groupKeys = Object.keys(groups).sort((a, b) => {
     if (a === '__none__') return 1;
     if (b === '__none__') return -1;
-    if (a.startsWith('pelni::') && b.startsWith('pelni::')) {
-      return a.localeCompare(b, undefined, { numeric: true });
-    }
-    if (a.startsWith('pelni::')) return -1;
-    if (b.startsWith('pelni::')) return 1;
-    const idA = a.replace('individual::', '');
-    const idB = b.replace('individual::', '');
+    const idA = a.replace('trip::', '');
+    const idB = b.replace('trip::', '');
     const ta = tripMap[idA], tb = tripMap[idB];
     return (ta?.trip_code || '').localeCompare(tb?.trip_code || '');
   });
@@ -211,20 +220,21 @@ export function ExpensesPanel({
   }, 0);
 
   function toggleAll() {
-    const next = !allOpen;
-    setAllOpen(next);
-    const state = {};
-    const subState = {};
+    const nextOpenTrips = {};
+    const nextOpenCategories = {};
+    const isAllOpen = Object.keys(openTrips).length === groupKeys.length;
+
     groupKeys.forEach(k => {
-      state[k] = next;
-      if (k.startsWith('pelni::') && subGroups[k]) {
-        Object.keys(subGroups[k]).forEach(subKey => {
-          subState[`${k}::${subKey}`] = next;
+      nextOpenTrips[k] = !isAllOpen;
+      if (!isAllOpen) {
+        ['vendor', 'salary', 'custom'].forEach(cat => {
+          nextOpenCategories[`${k}::${cat}`] = !isAllOpen;
         });
       }
     });
-    setOpenGroups(state);
-    setOpenSubGroups(subState);
+
+    setOpenTrips(nextOpenTrips);
+    setOpenCategories(nextOpenCategories);
   }
 
   return (
@@ -233,7 +243,7 @@ export function ExpensesPanel({
       <div style={s.toolbar}>
         <div>
           <h2 style={s.toolbarTitle}>Pengeluaran Trip</h2>
-          <p style={s.toolbarSub}>{Object.values(groups).flat().length} item · {groupKeys.length} grup</p>
+          <p style={s.toolbarSub}>{Object.values(groups).flat().length} item · {groupKeys.length} trip</p>
         </div>
         <div style={s.toolbarRight}>
           <button style={s.addBtn} onClick={onOpenCreateModal} type="button">+ Tambah</button>
@@ -248,7 +258,7 @@ export function ExpensesPanel({
           </button>
           <button style={{ ...s.exportBtn, background: '#f0fdf4', border: '1.5px solid #bbf7d0', color: '#15803d' }}
             type="button" onClick={toggleAll}>
-            {allOpen ? 'Tutup Semua' : 'Buka Semua'}
+            Buka/Tutup
           </button>
         </div>
       </div>
@@ -260,32 +270,28 @@ export function ExpensesPanel({
 
       {groupKeys.map(key => {
         const rows  = groups[key];
-        const isPelni = key.startsWith('pelni::');
-        const trip  = !isPelni && key !== '__none__' ? tripMap[key.replace('individual::', '')] : null;
-        
+        const trip  = key !== '__none__' ? tripMap[key.replace('trip::', '')] : null;
         const total = rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-        const isOpen = openGroups[key] ?? false;
+        const isOpen = openTrips[key] ?? false;
 
         let label;
         let subLabel = '';
-        if (isPelni) {
-          const batchName = key.replace('pelni::', '');
-          label = `Via Pelni — ${batchName}`;
-          const count = (trips || []).filter(t => t.trip_type === 'Via Pelni' && extractBatch(t.trip_name) === batchName).length;
-          subLabel = `Via Pelni · ${count} trip`;
-        } else if (trip) {
+        if (trip) {
           label = `${trip.trip_code ? trip.trip_code + ' — ' : ''}${trip.trip_name || 'Trip'}`;
           subLabel = `${[trip.trip_type, trip.trip_category].filter(Boolean).join(' · ')}${trip.start_date ? ` · ${trip.start_date}` : ''}`;
         } else {
           label = 'Tanpa Trip';
         }
 
+        // Categorize rows by type
+        const { vendor: vendorRows, salary: salaryRows, custom: customRows } = categorizeRows(rows);
+
         return (
           <div key={key} style={s.tripGroup}>
-            {/* Group header */}
+            {/* Trip header */}
             <div
               style={{ ...s.tripHeader, ...(key === '__none__' ? s.noTripHeader : {}) }}
-              onClick={() => toggleGroup(key)}
+              onClick={() => toggleTrip(key)}
             >
               <div>
                 <p style={s.tripName}>{label}</p>
@@ -300,111 +306,150 @@ export function ExpensesPanel({
               <span style={{ ...s.chevron, transform: isOpen ? 'rotate(90deg)' : 'none' }}>▶</span>
             </div>
 
-            {/* For Pelni batch: show sub-groups (individual trips) */}
-            {isPelni && isOpen && subGroups[key] && Object.keys(subGroups[key]).length > 0 && (
-              <div>
-                {Object.keys(subGroups[key]).map(subKey => {
-                  const subTrip = tripMap[subKey];
-                  const subRows = subGroups[key][subKey];
-                  const subTotal = subRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-                  const subIsOpen = openSubGroups[`${key}::${subKey}`] ?? false;
-
-                  return (
-                    <div key={`${key}::${subKey}`} style={{ borderLeft: `3px solid ${BLUE}` }}>
-                      {/* Sub-group header */}
-                      <div
-                        style={{
-                          ...s.tripHeader,
-                          background: '#f0f9fc',
-                          paddingLeft: '28px',
-                          cursor: 'pointer',
-                        }}
-                        onClick={() => toggleSubGroup(key, subKey)}
-                      >
-                        <div>
-                          <p style={{ ...s.tripName, fontSize: 12 }}>
-                            {subTrip?.trip_code ? subTrip.trip_code + ' — ' : ''}{subTrip?.trip_name || 'Trip'}
-                          </p>
-                          {subTrip?.start_date && (
-                            <p style={s.tripCode}>{subTrip.start_date}</p>
-                          )}
-                        </div>
-                        <span style={s.tripCount}>{subRows.length} item</span>
-                        <span style={s.tripTotal}>{money.format(subTotal)}</span>
-                        <span style={{ ...s.chevron, transform: subIsOpen ? 'rotate(90deg)' : 'none' }}>▶</span>
-                      </div>
-
-                      {/* Sub-group rows */}
-                      {subIsOpen && (
-                        <table style={s.table}>
-                          <thead>
-                            <tr>
-                              {['Kategori', 'Vendor', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
-                                <th key={h} style={{ ...s.th, paddingLeft: '28px' }}>{h}</th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {subRows.map(row => (
-                              <tr key={`${row.id}-${row.amount}`}
-                                onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
-                                onMouseLeave={e => e.currentTarget.style.background = ''}>
-                                <td style={{ ...s.td, paddingLeft: '28px' }}>{row.expense_category || '-'}</td>
-                                <td style={s.td}>{vendorMap[row.vendor_id]?.vendor_name || '-'}</td>
-                                <td style={s.td}>{row.notes || '-'}</td>
-                                <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
-                                <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
-                                  {money.format(Number(row.amount || 0))}
-                                </td>
-                                <td style={s.td}>
-                                  <div style={s.actionsCell}>
-                                    <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
-                                    <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      )}
+            {/* Trip content - separate sections for vendor, salary, custom */}
+            {isOpen && (
+              <>
+                {/* VENDOR SECTION */}
+                {vendorRows.length > 0 && (
+                  <div>
+                    <div
+                      style={s.categoryHeader}
+                      onClick={() => toggleCategory(key, 'vendor')}
+                    >
+                      <p style={s.categoryName}>Vendor</p>
+                      <span style={s.tripCount}>{vendorRows.length} item</span>
+                      <span style={s.tripTotal}>{money.format(vendorRows.reduce((s, r) => s + Number(r.amount || 0), 0))}</span>
+                      <span style={{ ...s.chevron, transform: openCategories[`${key}::vendor`] ? 'rotate(90deg)' : 'none' }}>▶</span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
 
-            {/* For non-Pelni trips: show rows directly */}
-            {!isPelni && isOpen && (
-              <table style={s.table}>
-                <thead>
-                  <tr>
-                    {['Kategori', 'Vendor', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
-                      <th key={h} style={s.th}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(row => (
-                    <tr key={`${row.id}-${row.amount}`}
-                      onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
-                      onMouseLeave={e => e.currentTarget.style.background = ''}>
-                      <td style={s.td}>{row.expense_category || '-'}</td>
-                      <td style={s.td}>{vendorMap[row.vendor_id]?.vendor_name || '-'}</td>
-                      <td style={s.td}>{row.notes || '-'}</td>
-                      <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
-                      <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
-                        {money.format(Number(row.amount || 0))}
-                      </td>
-                      <td style={s.td}>
-                        <div style={s.actionsCell}>
-                          <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
-                          <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                    {openCategories[`${key}::vendor`] && (
+                      <table style={s.table}>
+                        <thead>
+                          <tr>
+                            {['Vendor', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
+                              <th key={h} style={s.th}>{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {vendorRows.map(row => (
+                            <tr key={`${row.id}-${row.amount}`}
+                              onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
+                              onMouseLeave={e => e.currentTarget.style.background = ''}>
+                              <td style={s.td}>{vendorMap[row.vendor_id]?.vendor_name || '-'}</td>
+                              <td style={s.td}>{row.expense_category || '-'}</td>
+                              <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
+                              <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
+                                {money.format(Number(row.amount || 0))}
+                              </td>
+                              <td style={s.td}>
+                                <div style={s.actionsCell}>
+                                  <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
+                                  <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
+
+                {/* SALARY SECTION */}
+                {salaryRows.length > 0 && (
+                  <div>
+                    <div
+                      style={s.categoryHeader}
+                      onClick={() => toggleCategory(key, 'salary')}
+                    >
+                      <p style={s.categoryName}>Gaji</p>
+                      <span style={s.tripCount}>{salaryRows.length} item</span>
+                      <span style={s.tripTotal}>{money.format(salaryRows.reduce((s, r) => s + Number(r.amount || 0), 0))}</span>
+                      <span style={{ ...s.chevron, transform: openCategories[`${key}::salary`] ? 'rotate(90deg)' : 'none' }}>▶</span>
+                    </div>
+
+                    {openCategories[`${key}::salary`] && (
+                      <table style={s.table}>
+                        <thead>
+                          <tr>
+                            {['Kategori', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
+                              <th key={h} style={s.th}>{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {salaryRows.map(row => (
+                            <tr key={`${row.id}-${row.amount}`}
+                              onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
+                              onMouseLeave={e => e.currentTarget.style.background = ''}>
+                              <td style={s.td}>{row.expense_category || '-'}</td>
+                              <td style={s.td}>{row.notes || '-'}</td>
+                              <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
+                              <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
+                                {money.format(Number(row.amount || 0))}
+                              </td>
+                              <td style={s.td}>
+                                <div style={s.actionsCell}>
+                                  <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
+                                  <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
+
+                {/* CUSTOM SECTION */}
+                {customRows.length > 0 && (
+                  <div>
+                    <div
+                      style={s.categoryHeader}
+                      onClick={() => toggleCategory(key, 'custom')}
+                    >
+                      <p style={s.categoryName}>Custom</p>
+                      <span style={s.tripCount}>{customRows.length} item</span>
+                      <span style={s.tripTotal}>{money.format(customRows.reduce((s, r) => s + Number(r.amount || 0), 0))}</span>
+                      <span style={{ ...s.chevron, transform: openCategories[`${key}::custom`] ? 'rotate(90deg)' : 'none' }}>▶</span>
+                    </div>
+
+                    {openCategories[`${key}::custom`] && (
+                      <table style={s.table}>
+                        <thead>
+                          <tr>
+                            {['Kategori', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
+                              <th key={h} style={s.th}>{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {customRows.map(row => (
+                            <tr key={`${row.id}-${row.amount}`}
+                              onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
+                              onMouseLeave={e => e.currentTarget.style.background = ''}>
+                              <td style={s.td}>{row.expense_category || '-'}</td>
+                              <td style={s.td}>{row.notes || '-'}</td>
+                              <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
+                              <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
+                                {money.format(Number(row.amount || 0))}
+                              </td>
+                              <td style={s.td}>
+                                <div style={s.actionsCell}>
+                                  <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
+                                  <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         );

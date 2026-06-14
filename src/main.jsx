@@ -31,7 +31,46 @@ import { DashboardView, RealtimeClock } from './views/DashboardView.jsx';
 
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabase        = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+
+// Custom storage that prevents session persistence issues
+const customAuthStorage = {
+  getItem: (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Silently fail
+    }
+  },
+  removeItem: (key) => {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Silently fail
+    }
+  },
+};
+
+const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    // Completely disable automatic token management
+    autoRefreshToken: false,
+    persistSession: false, // Don't auto-persist to prevent refresh checks
+    detectSessionInUrl: false,
+    flowType: 'implicit',
+  },
+  global: {
+    headers: {
+      'X-Client-Info': 'nejtrip-app/1.0',
+    },
+  },
+}) : null;
 
 /* Brand colours extracted from Nejtrip logo */
 const BLUE   = '#1e9dbf';
@@ -170,32 +209,77 @@ function App() {
 
   useEffect(() => {
     if (!supabase) { setAuthChecked(true); return; }
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setAuthChecked(true);
-      if (data.session) {
-        loadUserRole(data.session);
-        loadAll(data.session);
+    
+    // Check localStorage for existing session first (we manage this manually)
+    const storedSessionStr = localStorage.getItem('nejtrip_session');
+    let hasStoredSession = false;
+    
+    if (storedSessionStr) {
+      try {
+        const storedSession = JSON.parse(storedSessionStr);
+        // Verify session hasn't expired
+        if (storedSession.expires_at && new Date(storedSession.expires_at) > new Date()) {
+          setSession(storedSession);
+          hasStoredSession = true;
+          loadUserRole(storedSession);
+          loadAll(storedSession);
+        } else {
+          localStorage.removeItem('nejtrip_session');
+        }
+      } catch (error) {
+        console.error('Failed to restore session:', error);
+        localStorage.removeItem('nejtrip_session');
       }
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      if (s) {
-        loadUserRole(s);
-        loadAll(s);
-      } else {
+    }
+    
+    setAuthChecked(true);
+    
+    // Listen for auth changes - but be very strict about when we logout
+    const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
+      console.log('Auth state change event:', event, 'has session:', !!s);
+      
+      // ONLY logout on explicit SIGNED_OUT event
+      // Ignore SIGNED_IN/INITIAL_SESSION/other events with null session (likely refresh failures)
+      if (event === 'SIGNED_OUT') {
+        console.log('Explicit logout - clearing session');
+        localStorage.removeItem('nejtrip_session');
         setRecords({});
         setUserRole(null);
         setUserFullName(null);
-        // Reset modals when logged out
         setConfirmModal({ isOpen: false, type: 'delete', title: '', message: '', itemLabel: '', onConfirm: null });
         setShowProfileModal(false);
         setShowPasswordModal(false);
         setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
         setProfileForm({ full_name: '', username: '', editMode: null });
+        setSession(null);
+      } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && s) {
+        console.log('Session established');
+        localStorage.setItem('nejtrip_session', JSON.stringify(s));
+        setSession(s);
+        loadUserRole(s);
+        loadAll(s);
       }
+      // Ignore all other state changes with null session - these are transient errors
     });
-    return () => listener.subscription.unsubscribe();
+    
+    // Only call getSession if we don't have a stored session (to avoid triggering refresh)
+    if (!hasStoredSession) {
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session) {
+          localStorage.setItem('nejtrip_session', JSON.stringify(data.session));
+          setSession(data.session);
+          loadUserRole(data.session);
+          loadAll(data.session);
+        }
+      }).catch((error) => {
+        console.error('Session retrieval error:', error);
+        // Don't logout on error - session might still be valid
+      });
+    }
+    
+    return () => {
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   function openCreateModal() {

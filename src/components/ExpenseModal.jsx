@@ -35,42 +35,28 @@ function extractBatch(tripName) {
 
 /**
  * Build dropdown options dari daftar trip:
- * - trip_type === 'Via Pelni'  → group by batch label
- * - trip_type === lainnya      → satu entry per trip (individual)
+ * Semua trip ditampilkan sebagai individual (satu trip per option)
  *
  * Return: Array of { key, label, tripIds, isGroup }
  * key unik untuk value di <select>
  */
 function buildDropdownOptions(trips) {
-  const pelniGroups = {}; // { "Batch 2": [id, id, ...] }
-  const individual  = []; // [{ key, label, tripIds }]
+  const options = [];
 
-  (trips || []).forEach(t => {
-    if (t.trip_type === 'Via Pelni') {
-      const batch = extractBatch(t.trip_name) || 'Tanpa Batch';
-      if (!pelniGroups[batch]) pelniGroups[batch] = [];
-      pelniGroups[batch].push(t.id);
-    } else {
-      individual.push({
-        key: `individual::${t.id}`,
-        label: [t.trip_code, t.trip_name].filter(Boolean).join(' — '),
-        tripIds: [t.id],
-        isGroup: false,
-      });
-    }
+  // Sort trips: Pelni first, then others
+  const pelniTrips = (trips || []).filter(t => t.trip_type === 'Via Pelni').sort((a, b) => (a.trip_code || '').localeCompare(b.trip_code || ''));
+  const otherTrips = (trips || []).filter(t => t.trip_type !== 'Via Pelni').sort((a, b) => (a.trip_code || '').localeCompare(b.trip_code || ''));
+
+  [...pelniTrips, ...otherTrips].forEach(t => {
+    options.push({
+      key: `trip::${t.id}`,
+      label: [t.trip_code, t.trip_name].filter(Boolean).join(' — '),
+      tripIds: [t.id],
+      isGroup: false,
+    });
   });
 
-  const pelniOptions = Object.entries(pelniGroups)
-    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-    .map(([batch, ids]) => ({
-      key: `pelni::${batch}`,
-      label: `Via Pelni — ${batch} (${ids.length} trip)`,
-      tripIds: ids,
-      isGroup: true,
-      batch,
-    }));
-
-  return [...pelniOptions, ...individual];
+  return options;
 }
 
 const s = {
@@ -286,9 +272,7 @@ export function ExpenseModal({
     onSave(items);
   }
 
-  // Pisahkan option di dropdown: Via Pelni batch vs individual
-  const pelniOpts      = dropdownOptions.filter(o => o.isGroup);
-  const individualOpts = dropdownOptions.filter(o => !o.isGroup);
+  // No need to separate into pelni/individual - all trips are individual now
 
   return (
     <div style={s.overlay} onClick={onClose}>
@@ -320,30 +304,13 @@ export function ExpenseModal({
               <span style={s.labelStyle}>Trip</span>
               <select style={s.select} value={selectedKey} onChange={e => setSelectedKey(e.target.value)}>
                 <option value="">— Pilih Trip —</option>
-                {pelniOpts.length > 0 && (
-                  <optgroup label="Via Pelni (per Batch)">
-                    {pelniOpts.map(o => (
-                      <option key={o.key} value={o.key}>{o.label}</option>
-                    ))}
-                  </optgroup>
-                )}
-                {individualOpts.length > 0 && (
-                  <optgroup label="Open Trip / Private Trip">
-                    {individualOpts.map(o => (
-                      <option key={o.key} value={o.key}>{o.label}</option>
-                    ))}
-                  </optgroup>
-                )}
+                {dropdownOptions.map(o => (
+                  <option key={o.key} value={o.key}>{o.label}</option>
+                ))}
               </select>
 
-              {/* Hint jumlah trip yang tercakup */}
-              {selectedOption && selectedOption.isGroup && (
-                <div style={s.tripHint}>
-                  <span style={s.tripHintBadge}>BATCH</span>
-                  Pengeluaran akan dicatat ke <strong>{selectedTripIds.length} trip</strong> sekaligus
-                </div>
-              )}
-              {selectedOption && !selectedOption.isGroup && (
+            {/* Hint jumlah trip yang tercakup */}
+              {selectedOption && (
                 <div style={s.tripHint}>
                   <span style={{ ...s.tripHintBadge, background: '#f0fdf4', color: '#15803d' }}>INDIVIDUAL</span>
                   1 trip dipilih
@@ -542,9 +509,6 @@ export function ExpenseModal({
               <span style={s.summaryLabel}>Total Pengeluaran</span>
               <p style={{ margin: '2px 0 0', fontSize: 11, color: '#9ca3af' }}>
                 {filledItems} item
-                {selectedOption?.isGroup && selectedTripIds.length > 1
-                  ? ` × ${selectedTripIds.length} trip = ${totalRecords} record`
-                  : ''}
               </p>
             </div>
             <span style={s.summaryValue}>
@@ -564,7 +528,7 @@ export function ExpenseModal({
           <button style={{ ...s.cancelBtn, width: isMobile ? '100%' : 'auto' }} onClick={onClose} type="button">Batal</button>
           <button style={{ ...s.saveBtn, opacity: loading ? .6 : 1, width: isMobile ? '100%' : 'auto' }}
             disabled={loading} type="button" onClick={handleSave}>
-            {loading ? 'Menyimpan…' : `Simpan ${totalRecords} Record`}
+            {loading ? 'Menyimpan…' : `Simpan ${filledItems} Record`}
           </button>
         </div>
 
