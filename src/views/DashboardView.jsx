@@ -24,7 +24,7 @@ export function RealtimeClock() {
   };
 
   const jakartaTime = formatTime(time, 'Asia/Jakarta'); // WIB - UTC+7
-  const bandaTime = formatTime(time, 'Asia/Makassar');  // WIT/WITA - UTC+8 (Banda Neira, Maluku)
+  const bandaTime = formatTime(time, 'Asia/Jayapura');  // WIT - UTC+9 (Banda Neira, Maluku)
 
   return (
     <div className="flex items-center gap-6 justify-center">
