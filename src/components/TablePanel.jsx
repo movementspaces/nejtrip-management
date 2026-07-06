@@ -118,7 +118,7 @@ const s = {
   },
   invoiceBtn: {
     background: '#fef3c7',
-    border: 0,
+    border: '1px solid #fcd34d',
     borderRadius: 7,
     color: '#92400e',
     fontSize: 14,
@@ -126,7 +126,6 @@ const s = {
     padding: '4px 8px',
     cursor: 'pointer',
     transition: 'background .15s',
-    border: '1px solid #fcd34d',
   },
   exportBtn: {
     background: '#fff8f0',

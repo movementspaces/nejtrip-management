@@ -133,6 +133,9 @@ export function Modal({
                   
                   // Show dp_amount only when status is DP
                   if (activeKey === 'participants' && col.name === 'dp_amount' && form.participant_status !== 'DP') return null;
+                  
+                  // Hide additional_charges field - will use custom UI instead
+                  if (activeKey === 'participants' && col.name === 'additional_charges') return null;
 
                   const isCheckbox = col.type === 'boolean';
                   const isReadonly = (col.name === 'trip_code' && modalMode === 'add') || (activeKey === 'profit_distributions' && col.name !== 'trip_id');
@@ -165,6 +168,148 @@ export function Modal({
                   );
                 })}
               </div>
+
+              {/* Additional Charges section for participants */}
+              {activeKey === 'participants' && (
+                <div style={{
+                  marginTop: 20,
+                  padding: 16,
+                  background: '#fffbeb',
+                  border: '1.5px solid #fdd8a8',
+                  borderRadius: 12,
+                }}>
+                  <div style={{ marginBottom: 12 }}>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#92400e' }}>
+                      Biaya Tambahan
+                    </h3>
+                    <p style={{ margin: '0', fontSize: 11, color: '#9ca3af' }}>
+                      Tambahkan biaya tambahan yang harus dibayar peserta
+                    </p>
+                  </div>
+
+                  {/* List of charges */}
+                  {form.additional_charges && form.additional_charges.length > 0 && (
+                    <div style={{ marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {form.additional_charges.map((charge, idx) => (
+                        <div key={idx} style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: 10,
+                          background: '#fff',
+                          border: '1px solid #fdd8a8',
+                          borderRadius: 8,
+                        }}>
+                          <div>
+                            <div style={{ fontSize: 12, fontWeight: 600, color: '#111827' }}>
+                              {charge.description}
+                            </div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: '#f5921e', marginTop: 4 }}>
+                              {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(charge.amount)}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = form.additional_charges.filter((_, i) => i !== idx);
+                              onFormChange(prev => ({ ...prev, additional_charges: updated }));
+                            }}
+                            style={{
+                              background: '#fef2f2',
+                              border: 0,
+                              borderRadius: 6,
+                              color: '#ef4444',
+                              cursor: 'pointer',
+                              padding: '4px 8px',
+                              fontSize: 12,
+                              fontWeight: 600,
+                            }}
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Add charge button */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
+                    <input
+                      id="charge-description-input"
+                      type="text"
+                      placeholder="Keterangan (mis: Kamar tambahan)"
+                      style={{
+                        background: '#fff',
+                        border: '1.5px solid #fdd8a8',
+                        borderRadius: 8,
+                        padding: '8px 10px',
+                        fontSize: 12,
+                        fontFamily: 'inherit',
+                        outline: 'none',
+                      }}
+                    />
+                    <input
+                      id="charge-amount-input"
+                      type="text"
+                      placeholder="0"
+                      style={{
+                        background: '#fff',
+                        border: '1.5px solid #fdd8a8',
+                        borderRadius: 8,
+                        padding: '8px 10px',
+                        fontSize: 12,
+                        fontFamily: 'inherit',
+                        outline: 'none',
+                        width: 120,
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const descInput = document.getElementById('charge-description-input');
+                        const amountInput = document.getElementById('charge-amount-input');
+                        
+                        if (!descInput.value.trim() || !amountInput.value.trim()) {
+                          alert('Silakan isi keterangan dan nominal');
+                          return;
+                        }
+
+                        const amount = Number(amountInput.value.replace(/\D/g, '')) || 0;
+                        if (amount <= 0) {
+                          alert('Nominal harus lebih dari 0');
+                          return;
+                        }
+
+                        const newCharge = {
+                          description: descInput.value.trim(),
+                          amount: amount,
+                        };
+
+                        onFormChange(prev => ({
+                          ...prev,
+                          additional_charges: [...(prev.additional_charges || []), newCharge],
+                        }));
+
+                        descInput.value = '';
+                        amountInput.value = '';
+                      }}
+                      style={{
+                        background: '#fbbf24',
+                        border: 0,
+                        borderRadius: 8,
+                        color: '#92400e',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                        fontSize: 12,
+                        padding: '8px 12px',
+                        gridColumn: 'span 2',
+                      }}
+                    >
+                      + Tambah Biaya
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div style={{ height: 20 }} />
             </div>

@@ -305,7 +305,15 @@ Terima kasih dan selamat bergabung!
 export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate) {
   const grandTotal = Number(participant.package_price || 0);
   const dpAmount = Number(participant.dp_amount || 0);
-  const remainingPayment = grandTotal - dpAmount;
+  
+  // Calculate total additional charges
+  const additionalChargesArray = participant.additional_charges || [];
+  const totalAdditionalCharges = Array.isArray(additionalChargesArray)
+    ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
+    : 0;
+  
+  // Remaining payment = grand total + additional charges - DP
+  const remainingPayment = grandTotal + totalAdditionalCharges - dpAmount;
   
   const tripDateStart = new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -319,6 +327,18 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
       maximumFractionDigits: 0,
     }).format(num);
   };
+
+  // Generate additional charges rows for table
+  const additionalChargesRows = Array.isArray(additionalChargesArray)
+    ? additionalChargesArray.map(charge => `
+                    <tr style="background: #fef9e7;">
+                        <td>${charge.description || 'Biaya Tambahan'}</td>
+                        <td>1</td>
+                        <td style="text-align: right;">${formatPrice(charge.amount)}</td>
+                        <td style="text-align: right;">${formatPrice(charge.amount)}</td>
+                    </tr>
+                `).join('')
+    : '';
 
   return `
 <!DOCTYPE html>
@@ -395,6 +415,7 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                         <td style="text-align: right;">${formatPrice(grandTotal)}</td>
                         <td style="text-align: right;">${formatPrice(grandTotal)}</td>
                     </tr>
+                    ${additionalChargesRows}
                 </tbody>
             </table>
 
@@ -407,8 +428,18 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             <!-- Totals -->
             <div class="total-section">
                 <div class="total-row">
-                    <span>GRAND TOTAL:</span>
+                    <span>PACKAGE PRICE:</span>
                     <span class="total-amount">${formatPrice(grandTotal)}</span>
+                </div>
+                ${totalAdditionalCharges > 0 ? `
+                <div class="total-row">
+                    <span>ADDITIONAL CHARGES:</span>
+                    <span class="total-amount">${formatPrice(totalAdditionalCharges)}</span>
+                </div>
+                ` : ''}
+                <div class="total-row" style="border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px; font-size: 16px;">
+                    <span style="font-weight: bold;">GRAND TOTAL:</span>
+                    <span class="total-amount">${formatPrice(grandTotal + totalAdditionalCharges)}</span>
                 </div>
                 ${dpAmount > 0 ? `
                 <div class="total-row">
@@ -417,9 +448,15 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                 </div>
                 ` : ''}
                 ${remainingPayment > 0 ? `
-                <div class="total-row">
-                    <span>REMAINING PAYMENT:</span>
+                <div class="total-row" style="border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px; color: #f5921e;">
+                    <span style="font-weight: bold;">REMAINING PAYMENT:</span>
                     <span class="total-amount">${formatPrice(remainingPayment)}</span>
+                </div>
+                ` : ''}
+                ${remainingPayment <= 0 ? `
+                <div class="total-row" style="border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px; color: #10b981;">
+                    <span style="font-weight: bold;">STATUS:</span>
+                    <span class="total-amount" style="color: #10b981;">LUNAS ✓</span>
                 </div>
                 ` : ''}
             </div>
@@ -498,6 +535,21 @@ export function formatInvoiceMessage(participant, trip, invoiceNumber, dpAmount,
   const tripDateStart = new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const grandTotal = Number(trip.package_price || participant.package_price || 0);
+  
+  // Calculate total additional charges
+  const additionalChargesArray = participant.additional_charges || [];
+  const totalAdditionalCharges = Array.isArray(additionalChargesArray)
+    ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
+    : 0;
+
+  // Build additional charges breakdown
+  let additionalChargesText = '';
+  if (totalAdditionalCharges > 0 && Array.isArray(additionalChargesArray)) {
+    additionalChargesText = '\n*Biaya Tambahan:*\n' + 
+      additionalChargesArray
+        .map(charge => `• ${charge.description}: ${formatPrice(charge.amount)}`)
+        .join('\n');
+  }
 
   const message = `
 Halo ${participant.full_name || 'Peserta'},
@@ -511,7 +563,9 @@ ${tripDateStart} - ${tripDateEnd}
 DETAIL PEMBAYARAN
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-*Harga Paket:* ${formatPrice(grandTotal)}
+*Harga Paket:* ${formatPrice(grandTotal)}${additionalChargesText}
+${totalAdditionalCharges > 0 ? `*Total Biaya Tambahan:* ${formatPrice(totalAdditionalCharges)}\n` : ''}
+${totalAdditionalCharges > 0 ? `*Total Pembayaran:* ${formatPrice(grandTotal + totalAdditionalCharges)}\n` : ''}
 ${dpAmount > 0 ? `*DP (Down Payment):* ${formatPrice(dpAmount)}` : ''}
 ${remainingPayment > 0 ? `*Sisa Pembayaran:* ${formatPrice(remainingPayment)}` : '*Status:* LUNAS ✓'}
 
