@@ -38,8 +38,34 @@ export function Input({ column, value, options, onChange }) {
     );
   }
 
-  const typeMap = { currency: 'number', rating: 'number', datetime: 'datetime-local', url: 'url' };
+  // Format currency for display (2000000 → 2.000.000)
+  const formatCurrency = (val) => {
+    const num = String(val || '').replace(/\D/g, '');
+    if (!num) return '';
+    return num.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  };
+
+  // Parse formatted currency back to number (2.000.000 → 2000000)
+  const parseCurrency = (val) => {
+    return String(val || '').replace(/\./g, '').replace(/\D/g, '');
+  };
+
+  const typeMap = { currency: 'text', rating: 'number', datetime: 'datetime-local', url: 'url' };
   const inputType = typeMap[column.type] || column.type;
+
+  // For currency input, format the display value and parse on change
+  if (column.type === 'currency') {
+    return (
+      <input
+        style={base}
+        type={inputType}
+        value={formatCurrency(value)}
+        onChange={e => onChange(parseCurrency(e.target.value))}
+        required={column.required}
+        placeholder="0"
+      />
+    );
+  }
 
   return (
     <input
