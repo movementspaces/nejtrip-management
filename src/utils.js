@@ -378,15 +378,14 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             width: 80px;
             height: 80px;
             margin: 0 auto 15px;
-            background: #f0f0f0;
-            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 40px;
-            font-weight: bold;
-            color: #FF9A56;
-            border: 2px solid #FF9A56;
+        }
+        
+        .logo img {
+            max-width: 100%;
+            max-height: 100%;
         }
         
         .trip-name {
@@ -580,8 +579,9 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         <div class="content">
             <!-- Logo & Trip Info -->
             <div class="logo-section">
-                <div class="logo">🌴</div>
-                <div style="font-size: 16px; font-weight: 800; color: #FF9A56;">NEJTRIP</div>
+                <div class="logo">
+                    <img src="/logo.png" alt="NEJTRIP" style="width: 100%; height: 100%; object-fit: contain;" />
+                </div>
             </div>
             
             <div class="trip-name">${trip.trip_name || 'Trip'}</div>
@@ -648,16 +648,19 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                     <div class="total-value" style="font-weight: 800; color: #8B6914;">${formatPrice(grandTotal + totalAdditionalCharges)}</div>
                 </div>
                 
-                ${totalAdditionalCharges > 0 ? `
-                <div class="total-row" style="font-size: 10px; color: #999; margin-bottom: 15px;">
-                    <div class="total-label">+ 1 KAMAR (2 MALAM) 22-24 JUNI:</div>
-                    <div class="total-value">${formatPrice(totalAdditionalCharges)}</div>
-                </div>
-                ` : ''}
+                ${totalAdditionalCharges > 0 ? Array.isArray(additionalChargesArray)
+                  ? additionalChargesArray.map(charge => `
+                    <div class="total-row" style="font-size: 10px; color: #999; margin-bottom: 15px;">
+                        <div class="total-label">+ ${charge.description.toUpperCase()}:</div>
+                        <div class="total-value">${formatPrice(charge.amount)}</div>
+                    </div>
+                  `).join('')
+                  : ''
+                : ''}
                 
                 ${dpAmount > 0 ? `
                 <div class="total-row" style="font-size: 10px; color: #999; margin-bottom: 15px;">
-                    <div class="total-label">+1 KAMAR SENDIRI (SAAT TRIP):</div>
+                    <div class="total-label">DP (DOWN PAYMENT):</div>
                     <div class="total-value">${formatPrice(dpAmount)}</div>
                 </div>
                 ` : ''}
@@ -741,6 +744,7 @@ export function formatInvoiceMessage(participant, trip, invoiceNumber, dpAmount,
 
   const tripDateStart = new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const invoiceDateStr = new Date(invoiceDate || new Date()).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const grandTotal = Number(trip.package_price || participant.package_price || 0);
   
   // Calculate total additional charges
@@ -752,37 +756,47 @@ export function formatInvoiceMessage(participant, trip, invoiceNumber, dpAmount,
   // Build additional charges breakdown
   let additionalChargesText = '';
   if (totalAdditionalCharges > 0 && Array.isArray(additionalChargesArray)) {
-    additionalChargesText = '\n*Biaya Tambahan:*\n' + 
-      additionalChargesArray
-        .map(charge => `• ${charge.description}: ${formatPrice(charge.amount)}`)
-        .join('\n');
+    additionalChargesText = additionalChargesArray
+      .map(charge => `+ ${charge.description.toUpperCase()}: ${formatPrice(charge.amount)}`)
+      .join('\n');
   }
 
   const message = `
+*INVOICE NEJTRIP*
+
 Halo ${participant.full_name || 'Peserta'},
 
-Berikut adalah *INVOICE* untuk perjalanan Anda:
+Berikut adalah invoice untuk perjalanan Anda:
 
 *${trip.trip_name}*
+${trip.trip_type} | ${trip.trip_category}
 ${tripDateStart} - ${tripDateEnd}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━
-DETAIL PEMBAYARAN
-━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━
+INVOICE TO: ${participant.full_name}
 
-*Harga Paket:* ${formatPrice(grandTotal)}${additionalChargesText}
-${totalAdditionalCharges > 0 ? `*Total Biaya Tambahan:* ${formatPrice(totalAdditionalCharges)}\n` : ''}
-${totalAdditionalCharges > 0 ? `*Total Pembayaran:* ${formatPrice(grandTotal + totalAdditionalCharges)}\n` : ''}
-${dpAmount > 0 ? `*DP (Down Payment):* ${formatPrice(dpAmount)}` : ''}
-${remainingPayment > 0 ? `*Sisa Pembayaran:* ${formatPrice(remainingPayment)}` : '*Status:* LUNAS ✓'}
+Number: ${invoiceNumber}
+Date: ${invoiceDateStr}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━
 
-Silakan cek invoice PDF yang terlampir untuk detail lengkap.
+GRAND TOTAL: ${formatPrice(grandTotal)}
+${additionalChargesText ? additionalChargesText + '\n' : ''}
+${dpAmount > 0 ? `DP (DOWN PAYMENT): ${formatPrice(dpAmount)}\n` : ''}
+${remainingPayment > 0 ? `REMAINING PAYMENT: ${formatPrice(remainingPayment)}` : `STATUS: LUNAS ✓`}
 
-Untuk pertanyaan, silakan hubungi kami.
+━━━━━━━━━━━━━━━━━━━━━━━
 
-Terima kasih!
+*BANK DETAILS*
+Fitra Baadilla
+BRI 4866 0102 3156 539
+
+━━━━━━━━━━━━━━━━━━━━━━━
+
+Invoice PDF telah dikirimkan. 
+Silakan hubungi kami jika ada pertanyaan.
+
+Terima kasih telah memilih Nejtrip!
   `.trim();
 
   return encodeURIComponent(message);
