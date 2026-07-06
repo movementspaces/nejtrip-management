@@ -374,20 +374,6 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             margin-bottom: 10px;
         }
         
-        .logo {
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .logo img {
-            max-width: 100%;
-            max-height: 100%;
-        }
-        
         .trip-name {
             font-size: 24px;
             font-weight: 800;
@@ -579,8 +565,9 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         <div class="content">
             <!-- Logo & Trip Info -->
             <div class="logo-section">
-                <div class="logo">
-                    <img src="/logo.png" alt="NEJTRIP" style="width: 100%; height: 100%; object-fit: contain;" />
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <div style="font-size: 40px; font-weight: bold; color: #FF9A56; letter-spacing: 2px;">NEJTRIP</div>
+                    <div style="font-size: 12px; color: #999; margin-top: 4px;">Travel Management</div>
                 </div>
             </div>
             
@@ -698,13 +685,34 @@ export async function generateInvoicePDF(participant, trip, invoiceNumber, invoi
   tempDiv.style.position = 'absolute';
   tempDiv.style.left = '-9999px';
   tempDiv.style.width = '210mm';
+  tempDiv.style.background = 'white';
   document.body.appendChild(tempDiv);
   
   try {
-    // Convert HTML to canvas
-    const canvas = await html2canvas(tempDiv.querySelector('.invoice'), {
+    // Wait for images to load
+    const images = tempDiv.querySelectorAll('img');
+    const imageLoadPromises = Array.from(images).map(img => {
+      return new Promise((resolve) => {
+        if (img.complete) {
+          resolve();
+        } else {
+          img.onload = resolve;
+          img.onerror = resolve; // Resolve even if image fails to load
+        }
+      });
+    });
+    await Promise.all(imageLoadPromises);
+    
+    // Convert HTML to canvas - use .page class
+    const pageElement = tempDiv.querySelector('.page');
+    if (!pageElement) {
+      throw new Error('Invoice page element not found');
+    }
+    
+    const canvas = await html2canvas(pageElement, {
       scale: 2,
       useCORS: true,
+      allowTaint: true,
       backgroundColor: '#ffffff',
     });
     
@@ -717,7 +725,6 @@ export async function generateInvoicePDF(participant, trip, invoiceNumber, invoi
     
     const imgData = canvas.toDataURL('image/png');
     const imgWidth = 210; // A4 width in mm
-    const pageHeight = 297; // A4 height in mm
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
     
     pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
