@@ -75,6 +75,7 @@ export const tables = [
       field('package_price', 'Harga Paket', 'currency'),
       field('meeting_point', 'Meeting Point', 'select', false, ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda']),
       field('participant_status', 'Status Peserta', 'select', false, ['Isi formulir', 'DP', 'Lunas']),
+      field('dp_amount', 'Nominal DP', 'currency'),
       field('payment_deadline', 'Deadline Bayar', 'date'),
       field('wa_group_joined', 'Masuk Grup WA', 'boolean')
     ]

@@ -296,3 +296,188 @@ Terima kasih dan selamat bergabung!
   
   return encodeURIComponent(message);
 }
+
+
+/**
+ * Generate invoice data for a participant
+ * Returns invoice HTML that can be converted to PDF
+ */
+export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate) {
+  const grandTotal = Number(participant.package_price || 0);
+  const dpAmount = Number(participant.dp_amount || 0);
+  const remainingPayment = grandTotal - dpAmount;
+  
+  const tripDateStart = new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const invoiceDateStr = new Date(invoiceDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  
+  const formatPrice = (price) => {
+    const num = Number(price || 0);
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      maximumFractionDigits: 0,
+    }).format(num);
+  };
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .invoice { background: white; padding: 40px; max-width: 800px; margin: 0 auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .header { text-align: center; border-bottom: 3px solid #f5921e; padding-bottom: 20px; margin-bottom: 30px; }
+        .invoice-title { color: #f5921e; font-size: 28px; font-weight: bold; margin: 10px 0; }
+        .logo { font-size: 24px; font-weight: bold; color: #f5921e; margin: 0 0 10px; }
+        .trip-name { font-size: 18px; font-weight: bold; color: #333; margin: 15px 0 5px; }
+        .trip-type { font-size: 12px; color: #666; }
+        .content { margin: 30px 0; }
+        .row { display: flex; justify-content: space-between; margin: 10px 0; }
+        .label { font-weight: bold; color: #333; }
+        .value { color: #666; }
+        .section-title { font-weight: bold; color: #333; margin-top: 20px; margin-bottom: 10px; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th { background: #f5921e; color: white; padding: 12px; text-align: left; font-size: 12px; font-weight: bold; }
+        td { padding: 12px; border-bottom: 1px solid #eee; }
+        .total-section { background: #f9f9f9; padding: 20px; margin: 20px 0; border-left: 4px solid #f5921e; }
+        .total-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; }
+        .total-amount { font-weight: bold; font-size: 16px; color: #f5921e; }
+        .facility-text { font-size: 12px; line-height: 1.6; color: #666; }
+        .footer { text-align: center; font-size: 11px; color: #999; margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+    <div class="invoice">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">🌴 NEJTRIP</div>
+            <div class="invoice-title">INVOICE</div>
+        </div>
+
+        <!-- Trip & Invoice Info -->
+        <div class="trip-name">${trip.trip_name || 'Trip'}</div>
+        <div class="trip-type">${trip.trip_type || ''} | ${trip.trip_category || ''}</div>
+
+        <div class="content">
+            <div class="row">
+                <div>
+                    <div class="section-title">INVOICE TO:</div>
+                    <div class="value">${participant.full_name || 'Peserta'}</div>
+                </div>
+                <div style="text-align: right;">
+                    <div class="row" style="justify-content: flex-end; margin-bottom: 5px;">
+                        <span class="label" style="margin-right: 40px;">Number:</span>
+                        <span class="value">${invoiceNumber}</span>
+                    </div>
+                    <div class="row" style="justify-content: flex-end;">
+                        <span class="label" style="margin-right: 40px;">Date:</span>
+                        <span class="value">${invoiceDateStr}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Items Table -->
+            <table>
+                <thead>
+                    <tr>
+                        <th>ITEM DESCRIPTION</th>
+                        <th style="width: 60px;">QTY</th>
+                        <th style="width: 120px; text-align: right;">PRICE</th>
+                        <th style="width: 120px; text-align: right;">TOTAL</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>${trip.trip_name || 'Trip'} (${tripDateStart} - ${tripDateEnd})</td>
+                        <td>1</td>
+                        <td style="text-align: right;">${formatPrice(grandTotal)}</td>
+                        <td style="text-align: right;">${formatPrice(grandTotal)}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Facility -->
+            ${trip.notes ? `
+            <div class="section-title">FACILITY</div>
+            <div class="facility-text">${trip.notes}</div>
+            ` : ''}
+
+            <!-- Totals -->
+            <div class="total-section">
+                <div class="total-row">
+                    <span>GRAND TOTAL:</span>
+                    <span class="total-amount">${formatPrice(grandTotal)}</span>
+                </div>
+                ${dpAmount > 0 ? `
+                <div class="total-row">
+                    <span>DP (DOWN PAYMENT):</span>
+                    <span class="total-amount">${formatPrice(dpAmount)}</span>
+                </div>
+                ` : ''}
+                ${remainingPayment > 0 ? `
+                <div class="total-row">
+                    <span>REMAINING PAYMENT:</span>
+                    <span class="total-amount">${formatPrice(remainingPayment)}</span>
+                </div>
+                ` : ''}
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Invoice ini berlaku sebagai bukti pembayaran. Untuk informasi lebih lanjut, hubungi Nejtrip.</p>
+            <p>Terima kasih telah memilih Nejtrip!</p>
+        </div>
+    </div>
+</body>
+</html>
+  `.trim();
+}
+
+/**
+ * Convert invoice HTML to PDF and download/send
+ */
+export async function generateInvoicePDF(participant, trip, invoiceNumber, invoiceDate) {
+  const { jsPDF } = await import('jspdf');
+  const html2canvas = (await import('html2canvas')).default;
+  
+  const invoiceHTML = generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate);
+  
+  // Create temporary div to render HTML
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = invoiceHTML;
+  tempDiv.style.position = 'absolute';
+  tempDiv.style.left = '-9999px';
+  tempDiv.style.width = '210mm';
+  document.body.appendChild(tempDiv);
+  
+  try {
+    // Convert HTML to canvas
+    const canvas = await html2canvas(tempDiv.querySelector('.invoice'), {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+    });
+    
+    // Create PDF from canvas
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+    
+    const imgData = canvas.toDataURL('image/png');
+    const imgWidth = 210; // A4 width in mm
+    const pageHeight = 297; // A4 height in mm
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    
+    pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+    
+    // Return PDF as blob
+    return pdf.output('blob');
+  } finally {
+    document.body.removeChild(tempDiv);
+  }
+}

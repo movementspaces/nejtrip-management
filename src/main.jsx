@@ -471,7 +471,19 @@ function App() {
           
           if (packagePrice > 0) {
             const isDeposit = ps === 'dp';
-            const amount = isDeposit ? packagePrice / 2 : packagePrice;
+            let amount;
+            
+            if (isDeposit && form.dp_amount) {
+              // Use manual DP amount if provided
+              amount = Number(form.dp_amount);
+            } else if (isDeposit) {
+              // Default to 50% if no manual amount (backward compatibility)
+              amount = packagePrice / 2;
+            } else {
+              // Lunas - full amount
+              amount = packagePrice;
+            }
+            
             const payment_type = isDeposit ? 'DP' : 'Lunas';
             
             console.log('Payment calc:', { isDeposit, amount, payment_type });
