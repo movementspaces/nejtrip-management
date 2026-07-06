@@ -128,7 +128,11 @@ export function Modal({
                 margin: '18px 0 0',
               }}>
                 {active.columns.map(col => {
+                  // Hide payment_deadline when status is Lunas
                   if (activeKey === 'participants' && col.name === 'payment_deadline' && form.participant_status === 'Lunas') return null;
+                  
+                  // Show dp_amount only when status is DP
+                  if (activeKey === 'participants' && col.name === 'dp_amount' && form.participant_status !== 'DP') return null;
 
                   const isCheckbox = col.type === 'boolean';
                   const isReadonly = (col.name === 'trip_code' && modalMode === 'add') || (activeKey === 'profit_distributions' && col.name !== 'trip_id');
