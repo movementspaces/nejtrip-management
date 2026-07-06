@@ -346,122 +346,329 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
 <head>
     <meta charset="UTF-8">
     <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
-        .invoice { background: white; padding: 40px; max-width: 800px; margin: 0 auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-        .header { text-align: center; border-bottom: 3px solid #f5921e; padding-bottom: 20px; margin-bottom: 30px; }
-        .invoice-title { color: #f5921e; font-size: 28px; font-weight: bold; margin: 10px 0; }
-        .logo { font-size: 24px; font-weight: bold; color: #f5921e; margin: 0 0 10px; }
-        .trip-name { font-size: 18px; font-weight: bold; color: #333; margin: 15px 0 5px; }
-        .trip-type { font-size: 12px; color: #666; }
-        .content { margin: 30px 0; }
-        .row { display: flex; justify-content: space-between; margin: 10px 0; }
-        .label { font-weight: bold; color: #333; }
-        .value { color: #666; }
-        .section-title { font-weight: bold; color: #333; margin-top: 20px; margin-bottom: 10px; font-size: 14px; }
-        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-        th { background: #f5921e; color: white; padding: 12px; text-align: left; font-size: 12px; font-weight: bold; }
-        td { padding: 12px; border-bottom: 1px solid #eee; }
-        .total-section { background: #f9f9f9; padding: 20px; margin: 20px 0; border-left: 4px solid #f5921e; }
-        .total-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; }
-        .total-amount { font-weight: bold; font-size: 16px; color: #f5921e; }
-        .facility-text { font-size: 12px; line-height: 1.6; color: #666; }
-        .footer { text-align: center; font-size: 11px; color: #999; margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; }
+        .page { background: white; width: 21cm; height: 29.7cm; margin: 0 auto; padding: 0; }
+        
+        .header-banner {
+            background: linear-gradient(135deg, #FF9A56 0%, #8B6914 50%, #A67C52 100%);
+            height: 60px;
+            position: relative;
+            clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%);
+        }
+        
+        .invoice-title-top {
+            position: absolute;
+            right: 40px;
+            top: 15px;
+            font-size: 32px;
+            font-weight: 900;
+            color: #FF9A56;
+            letter-spacing: 2px;
+        }
+        
+        .content { padding: 40px 50px; }
+        
+        .logo-section {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: bold;
+            color: #FF9A56;
+            border: 2px solid #FF9A56;
+        }
+        
+        .trip-name {
+            font-size: 24px;
+            font-weight: 800;
+            color: #1a1a1a;
+            text-align: center;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+        
+        .trip-type {
+            font-size: 11px;
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            letter-spacing: 0.5px;
+        }
+        
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 20px;
+        }
+        
+        .invoice-to {
+            flex: 1;
+        }
+        
+        .invoice-to-label {
+            font-size: 10px;
+            font-weight: 800;
+            color: #8B6914;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+        .invoice-to-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+        
+        .bank-details {
+            flex: 1;
+            font-size: 11px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .bank-details-label {
+            font-size: 10px;
+            font-weight: 800;
+            color: #8B6914;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+        .invoice-details {
+            text-align: right;
+            font-size: 11px;
+        }
+        
+        .invoice-detail-row {
+            margin-bottom: 6px;
+        }
+        
+        .detail-label {
+            font-weight: 700;
+            color: #1a1a1a;
+            display: inline-block;
+            width: 80px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+        }
+        
+        thead tr {
+            background: linear-gradient(90deg, #8B6914 0%, #A67C52 100%);
+        }
+        
+        th {
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        
+        th:last-child {
+            text-align: right;
+        }
+        
+        tbody tr {
+            border-bottom: 1px solid #eee;
+        }
+        
+        td {
+            padding: 15px 12px;
+            font-size: 11px;
+            color: #333;
+        }
+        
+        td:last-child {
+            text-align: right;
+        }
+        
+        .facility-section {
+            margin: 30px 0;
+        }
+        
+        .section-label {
+            font-size: 10px;
+            font-weight: 800;
+            color: #8B6914;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        
+        .facility-text {
+            font-size: 11px;
+            color: #666;
+            line-height: 1.8;
+        }
+        
+        .totals-section {
+            margin: 30px 0;
+            text-align: right;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 40px;
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+        
+        .total-label {
+            min-width: 180px;
+            text-align: right;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .total-value {
+            min-width: 150px;
+            text-align: right;
+        }
+        
+        .grand-total {
+            border-top: 2px solid #8B6914;
+            border-bottom: 2px solid #8B6914;
+            padding: 12px 0;
+            margin: 15px 0;
+            font-size: 12px;
+            font-weight: 800;
+            color: #8B6914;
+        }
+        
+        .remaining {
+            font-size: 12px;
+            font-weight: 800;
+            color: #FF9A56;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            text-align: center;
+            font-size: 10px;
+            color: #999;
+        }
     </style>
 </head>
 <body>
-    <div class="invoice">
-        <!-- Header -->
-        <div class="header">
-            <div class="logo">🌴 NEJTRIP</div>
-            <div class="invoice-title">INVOICE</div>
+    <div class="page">
+        <!-- Header Banner -->
+        <div class="header-banner">
+            <div class="invoice-title-top">INVOICE</div>
         </div>
-
-        <!-- Trip & Invoice Info -->
-        <div class="trip-name">${trip.trip_name || 'Trip'}</div>
-        <div class="trip-type">${trip.trip_type || ''} | ${trip.trip_category || ''}</div>
-
+        
+        <!-- Content -->
         <div class="content">
-            <div class="row">
-                <div>
-                    <div class="section-title">INVOICE TO:</div>
-                    <div class="value">${participant.full_name || 'Peserta'}</div>
+            <!-- Logo & Trip Info -->
+            <div class="logo-section">
+                <div class="logo">🌴</div>
+                <div style="font-size: 16px; font-weight: 800; color: #FF9A56;">NEJTRIP</div>
+            </div>
+            
+            <div class="trip-name">${trip.trip_name || 'Trip'}</div>
+            <div class="trip-type">${trip.trip_type || ''} | ${trip.trip_category || ''}</div>
+            
+            <!-- Invoice Header Info -->
+            <div class="invoice-header">
+                <div class="invoice-to">
+                    <div class="invoice-to-label">INVOICE TO:</div>
+                    <div class="invoice-to-name">${participant.full_name || 'Peserta'}</div>
                 </div>
-                <div style="text-align: right;">
-                    <div class="row" style="justify-content: flex-end; margin-bottom: 5px;">
-                        <span class="label" style="margin-right: 40px;">Number:</span>
-                        <span class="value">${invoiceNumber}</span>
+                
+                <div class="bank-details">
+                    <div class="bank-details-label">BANK DETAILS</div>
+                    <div>Fitra Baadilla</div>
+                    <div>BRI 4866 0102 3156 539</div>
+                </div>
+                
+                <div class="invoice-details">
+                    <div class="invoice-detail-row">
+                        <span class="detail-label">Number:</span>
+                        <span>${invoiceNumber}</span>
                     </div>
-                    <div class="row" style="justify-content: flex-end;">
-                        <span class="label" style="margin-right: 40px;">Date:</span>
-                        <span class="value">${invoiceDateStr}</span>
+                    <div class="invoice-detail-row">
+                        <span class="detail-label">Date:</span>
+                        <span>${invoiceDateStr}</span>
                     </div>
                 </div>
             </div>
-
+            
             <!-- Items Table -->
             <table>
                 <thead>
                     <tr>
                         <th>ITEM DESCRIPTION</th>
                         <th style="width: 60px;">QTY</th>
-                        <th style="width: 120px; text-align: right;">PRICE</th>
-                        <th style="width: 120px; text-align: right;">TOTAL</th>
+                        <th style="width: 100px;">PRICE</th>
+                        <th style="width: 100px;">TOTAL</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
                         <td>${trip.trip_name || 'Trip'} (${tripDateStart} - ${tripDateEnd})</td>
-                        <td>1</td>
-                        <td style="text-align: right;">${formatPrice(grandTotal)}</td>
-                        <td style="text-align: right;">${formatPrice(grandTotal)}</td>
+                        <td style="text-align: center;">1</td>
+                        <td>${formatPrice(grandTotal)}</td>
+                        <td>${formatPrice(grandTotal)}</td>
                     </tr>
                     ${additionalChargesRows}
                 </tbody>
             </table>
-
+            
             <!-- Facility -->
             ${trip.notes ? `
-            <div class="section-title">FACILITY</div>
-            <div class="facility-text">${trip.notes}</div>
+            <div class="facility-section">
+                <div class="section-label">FACILITY</div>
+                <div class="facility-text">${trip.notes}</div>
+            </div>
             ` : ''}
-
+            
             <!-- Totals -->
-            <div class="total-section">
+            <div class="totals-section">
                 <div class="total-row">
-                    <span>PACKAGE PRICE:</span>
-                    <span class="total-amount">${formatPrice(grandTotal)}</span>
+                    <div class="total-label">GRAND TOTAL:</div>
+                    <div class="total-value" style="font-weight: 800; color: #8B6914;">${formatPrice(grandTotal + totalAdditionalCharges)}</div>
                 </div>
+                
                 ${totalAdditionalCharges > 0 ? `
-                <div class="total-row">
-                    <span>ADDITIONAL CHARGES:</span>
-                    <span class="total-amount">${formatPrice(totalAdditionalCharges)}</span>
+                <div class="total-row" style="font-size: 10px; color: #999; margin-bottom: 15px;">
+                    <div class="total-label">+ 1 KAMAR (2 MALAM) 22-24 JUNI:</div>
+                    <div class="total-value">${formatPrice(totalAdditionalCharges)}</div>
                 </div>
                 ` : ''}
-                <div class="total-row" style="border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px; font-size: 16px;">
-                    <span style="font-weight: bold;">GRAND TOTAL:</span>
-                    <span class="total-amount">${formatPrice(grandTotal + totalAdditionalCharges)}</span>
-                </div>
+                
                 ${dpAmount > 0 ? `
-                <div class="total-row">
-                    <span>DP (DOWN PAYMENT):</span>
-                    <span class="total-amount">${formatPrice(dpAmount)}</span>
+                <div class="total-row" style="font-size: 10px; color: #999; margin-bottom: 15px;">
+                    <div class="total-label">+1 KAMAR SENDIRI (SAAT TRIP):</div>
+                    <div class="total-value">${formatPrice(dpAmount)}</div>
                 </div>
                 ` : ''}
-                ${remainingPayment > 0 ? `
-                <div class="total-row" style="border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px; color: #f5921e;">
-                    <span style="font-weight: bold;">REMAINING PAYMENT:</span>
-                    <span class="total-amount">${formatPrice(remainingPayment)}</span>
+                
+                <div class="total-row remaining">
+                    <div class="total-label">REMAINING PAYMENT:</div>
+                    <div class="total-value">${remainingPayment > 0 ? formatPrice(remainingPayment) : 'LUNAS ✓'}</div>
                 </div>
-                ` : ''}
-                ${remainingPayment <= 0 ? `
-                <div class="total-row" style="border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px; color: #10b981;">
-                    <span style="font-weight: bold;">STATUS:</span>
-                    <span class="total-amount" style="color: #10b981;">LUNAS ✓</span>
-                </div>
-                ` : ''}
             </div>
         </div>
-
+        
         <!-- Footer -->
         <div class="footer">
             <p>Invoice ini berlaku sebagai bukti pembayaran. Untuk informasi lebih lanjut, hubungi Nejtrip.</p>

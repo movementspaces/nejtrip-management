@@ -262,6 +262,13 @@ export function Modal({
                         outline: 'none',
                         width: 120,
                       }}
+                      onInput={(e) => {
+                        // Auto-format to thousands separator
+                        const value = e.target.value.replace(/\D/g, '');
+                        if (value) {
+                          e.target.value = new Intl.NumberFormat('id-ID').format(value);
+                        }
+                      }}
                     />
                     <button
                       type="button"
