@@ -116,6 +116,18 @@ const s = {
     fontWeight: 600,
     padding: '5px 10px',
   },
+  invoiceBtn: {
+    background: '#fef3c7',
+    border: 0,
+    borderRadius: 7,
+    color: '#92400e',
+    fontSize: 14,
+    fontWeight: 600,
+    padding: '4px 8px',
+    cursor: 'pointer',
+    transition: 'background .15s',
+    border: '1px solid #fcd34d',
+  },
   exportBtn: {
     background: '#fff8f0',
     border: '1.5px solid #fdd8a8',
@@ -140,7 +152,7 @@ export function TablePanel({
   active, activeKey, currentRows, filteredRows,
   loading, query, relationOptions, records,
   onDelete, onEdit, onOpenCreateModal, onQueryChange,
-  onShowChatPreview,
+  onShowChatPreview, onSendInvoice,
 }) {
   return (
     <section style={s.panel}>
@@ -236,6 +248,16 @@ export function TablePanel({
                           }
                         }}>
                         WA
+                      </button>
+                    )}
+                    {activeKey === 'participants' && row.phone && row.participant_status && (row.participant_status === 'DP' || row.participant_status === 'Lunas') && (
+                      <button style={s.invoiceBtn} type="button" title="Kirim Invoice"
+                        onClick={() => {
+                          if (onSendInvoice) {
+                            onSendInvoice(row);
+                          }
+                        }}>
+                        📄
                       </button>
                     )}
                   </div>

@@ -1115,6 +1115,44 @@ function App() {
                 whatsappLink: chatData.whatsappLink,
               });
             }}
+            onSendInvoice={async (participant) => {
+              try {
+                const trip = (records.trips || []).find(t => t.id === participant.trip_id);
+                if (!trip) {
+                  showToast('error', 'Error', 'Informasi trip tidak ditemukan');
+                  return;
+                }
+
+                // Import invoice functions
+                const { generateInvoiceHTML, generateInvoicePDF, sendInvoiceViaWhatsApp } = await import('./utils.js');
+                
+                // Generate invoice number from date
+                const today = new Date();
+                const invoiceNumber = `${String(today.getDate()).padStart(2, '0')}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getFullYear()).slice(-2)}`;
+                
+                // Generate PDF
+                showToast('info', 'Proses', 'Membuat invoice PDF...');
+                const pdfBlob = await generateInvoicePDF(participant, trip, invoiceNumber, today);
+                
+                // Download PDF first for user reference
+                const url = URL.createObjectURL(pdfBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Invoice_${invoiceNumber}_${participant.full_name}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                // Open WhatsApp with invoice message
+                await sendInvoiceViaWhatsApp(participant, trip, invoiceNumber);
+                
+                showToast('success', 'Invoice Siap', 'Jendela WhatsApp sudah dibuka. Silakan attach PDF dan kirim pesan.');
+              } catch (error) {
+                console.error('Invoice error:', error);
+                showToast('error', 'Error', error.message || 'Gagal membuat invoice');
+              }
+            }}
           />
         )}
 

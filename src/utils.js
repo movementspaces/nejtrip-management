@@ -481,3 +481,85 @@ export async function generateInvoicePDF(participant, trip, invoiceNumber, invoi
     document.body.removeChild(tempDiv);
   }
 }
+
+
+/**
+ * Format WhatsApp message with invoice details
+ */
+export function formatInvoiceMessage(participant, trip, invoiceNumber, dpAmount, remainingPayment) {
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      maximumFractionDigits: 0,
+    }).format(Number(price || 0));
+  };
+
+  const tripDateStart = new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const grandTotal = Number(trip.package_price || participant.package_price || 0);
+
+  const message = `
+Halo ${participant.full_name || 'Peserta'},
+
+Berikut adalah *INVOICE* untuk perjalanan Anda:
+
+*${trip.trip_name}*
+${tripDateStart} - ${tripDateEnd}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DETAIL PEMBAYARAN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+*Harga Paket:* ${formatPrice(grandTotal)}
+${dpAmount > 0 ? `*DP (Down Payment):* ${formatPrice(dpAmount)}` : ''}
+${remainingPayment > 0 ? `*Sisa Pembayaran:* ${formatPrice(remainingPayment)}` : '*Status:* LUNAS ✓'}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Silakan cek invoice PDF yang terlampir untuk detail lengkap.
+
+Untuk pertanyaan, silakan hubungi kami.
+
+Terima kasih!
+  `.trim();
+
+  return encodeURIComponent(message);
+}
+
+/**
+ * Open WhatsApp with invoice message
+ * Note: PDF attachment requires WhatsApp Web or Mobile, not available via link
+ */
+export async function sendInvoiceViaWhatsApp(participant, trip, invoiceNumber) {
+  if (!participant.phone) {
+    throw new Error('Nomor telepon peserta tidak tersedia');
+  }
+
+  const dpAmount = Number(participant.dp_amount || 0);
+  const grandTotal = Number(trip.package_price || participant.package_price || 0);
+  const remainingPayment = grandTotal - dpAmount;
+
+  const message = formatInvoiceMessage(participant, trip, invoiceNumber, dpAmount, remainingPayment);
+  const phone = toWhatsAppUrl(participant.phone);
+
+  if (!phone) {
+    throw new Error('Nomor telepon tidak valid');
+  }
+
+  // Open WhatsApp with pre-formatted message
+  // User will need to manually attach PDF from their device
+  const whatsappUrl = `https://wa.me/${phone}?text=${message}`;
+  window.open(whatsappUrl, '_blank');
+
+  // Return instruction text
+  return `
+Jendela WhatsApp telah dibuka.
+
+Silakan:
+1. Paste atau attach invoice PDF ke chat
+2. Kirim pesan ke ${participant.full_name}
+
+Catatan: PDF perlu diattach manual karena WhatsApp Web/Link tidak bisa attach file otomatis.
+  `.trim();
+}
