@@ -32,37 +32,12 @@ import { DashboardView, RealtimeClock } from './views/DashboardView.jsx';
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-// Custom storage that prevents session persistence issues
-const customAuthStorage = {
-  getItem: (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  setItem: (key, value) => {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      // Silently fail
-    }
-  },
-  removeItem: (key) => {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // Silently fail
-    }
-  },
-};
-
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
-    persistSession: false, // We manage session manually to avoid conflicts
+    persistSession: true,
     detectSessionInUrl: false,
-    flowType: 'implicit',
+    storageKey: 'nejtrip_session',
   },
   global: {
     headers: {
@@ -208,61 +183,12 @@ function App() {
 
   useEffect(() => {
     if (!supabase) { setAuthChecked(true); return; }
-    
-    // Check localStorage for existing session first (we manage this manually)
-    const storedSessionStr = localStorage.getItem('nejtrip_session');
-    
-    if (storedSessionStr) {
-      try {
-        const storedSession = JSON.parse(storedSessionStr);
-        // Verify session hasn't expired
-        const expiresAt = storedSession.expires_at;
-        const expiresDate = typeof expiresAt === 'number' ? new Date(expiresAt * 1000) : new Date(expiresAt);
-        if (expiresAt && expiresDate > new Date()) {
-          console.log('Restoring session from localStorage');
-          setSession(storedSession);
-          loadUserRole(storedSession);
-          loadAll(storedSession);
-          // Set authChecked AFTER session is restored
-          setAuthChecked(true);
-          return;
-        } else {
-          console.log('Stored session expired');
-          localStorage.removeItem('nejtrip_session');
-        }
-      } catch (error) {
-        console.error('Failed to restore session:', error);
-        localStorage.removeItem('nejtrip_session');
-      }
-    }
-    
-    // No stored session - try to get from Supabase
-    console.log('No stored session - checking Supabase');
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) {
-        console.log('Session found in Supabase');
-        localStorage.setItem('nejtrip_session', JSON.stringify(data.session));
-        setSession(data.session);
-        loadUserRole(data.session);
-        loadAll(data.session);
-      } else {
-        console.log('No session - user is not logged in');
-      }
-      // Always set authChecked after attempting to restore
-      setAuthChecked(true);
-    }).catch((error) => {
-      console.error('Session retrieval error:', error);
-      setAuthChecked(true);
-    });
-    
-    // Listen for auth changes - but be very strict about when we logout
+
+    // Listen for auth state changes (handles restore on refresh automatically)
     const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
       console.log('Auth state change event:', event, 'has session:', !!s);
-      
+
       if (event === 'SIGNED_OUT') {
-        // Only logout on explicit SIGNED_OUT
-        console.log('Explicit logout - clearing session');
-        localStorage.removeItem('nejtrip_session');
         setRecords({});
         setUserRole(null);
         setUserFullName(null);
@@ -272,17 +198,18 @@ function App() {
         setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
         setProfileForm({ full_name: '', username: '', editMode: null });
         setSession(null);
-      } else if (event === 'SIGNED_IN' && s) {
-        // Only update on explicit SIGNED_IN with valid session
-        console.log('Session signed in');
-        localStorage.setItem('nejtrip_session', JSON.stringify(s));
+        setAuthChecked(true);
+      } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') && s) {
         setSession(s);
         loadUserRole(s);
         loadAll(s);
+        setAuthChecked(true);
+      } else if (event === 'INITIAL_SESSION' && !s) {
+        // No session on initial load
+        setAuthChecked(true);
       }
-      // IGNORE INITIAL_SESSION and all other events
     });
-    
+
     return () => {
       listener.subscription.unsubscribe();
     };
