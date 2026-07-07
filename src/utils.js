@@ -302,7 +302,7 @@ Terima kasih dan selamat bergabung!
  * Generate invoice data for a participant
  * Returns invoice HTML that can be converted to PDF
  */
-export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate) {
+export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate, logoDataUrl) {
   const grandTotal = Number(participant.package_price || 0);
   const dpAmount = Number(participant.dp_amount || 0);
   
@@ -584,7 +584,10 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         <div class="header">
             <div class="header-content">
                 <div class="header-left">
-                    <div class="logo">NEJTRIP</div>
+                    ${logoDataUrl
+                      ? `<img src="${logoDataUrl}" alt="Nejtrip" style="height: 56px; width: auto; object-fit: contain; display: block; margin-bottom: 6px;" />`
+                      : `<div class="logo">NEJTRIP</div>`
+                    }
                     <div class="tagline">Travel Management System</div>
                 </div>
                 <div class="header-right">
@@ -713,8 +716,21 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
 export async function generateInvoicePDF(participant, trip, invoiceNumber, invoiceDate) {
   const { jsPDF } = await import('jspdf');
   const html2canvas = (await import('html2canvas')).default;
-  
-  const invoiceHTML = generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate);
+
+  // Fetch and convert logo to base64 so html2canvas can render it
+  let logoDataUrl = null;
+  try {
+    const response = await fetch('/logo.svg');
+    if (response.ok) {
+      const svgText = await response.text();
+      const base64 = btoa(unescape(encodeURIComponent(svgText)));
+      logoDataUrl = `data:image/svg+xml;base64,${base64}`;
+    }
+  } catch (e) {
+    console.warn('Logo fetch failed, using text fallback:', e);
+  }
+
+  const invoiceHTML = generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate, logoDataUrl);
   
   // Create temporary div to render HTML
   const tempDiv = document.createElement('div');
