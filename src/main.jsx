@@ -59,9 +59,8 @@ const customAuthStorage = {
 
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    // Completely disable automatic token management
-    autoRefreshToken: false,
-    persistSession: false, // Don't auto-persist to prevent refresh checks
+    autoRefreshToken: true,
+    persistSession: false, // We manage session manually to avoid conflicts
     detectSessionInUrl: false,
     flowType: 'implicit',
   },
@@ -212,18 +211,23 @@ function App() {
     
     // Check localStorage for existing session first (we manage this manually)
     const storedSessionStr = localStorage.getItem('nejtrip_session');
-    let hasStoredSession = false;
     
     if (storedSessionStr) {
       try {
         const storedSession = JSON.parse(storedSessionStr);
         // Verify session hasn't expired
-        if (storedSession.expires_at && new Date(storedSession.expires_at) > new Date()) {
+        const expiresAt = storedSession.expires_at;
+        const expiresDate = typeof expiresAt === 'number' ? new Date(expiresAt * 1000) : new Date(expiresAt);
+        if (expiresAt && expiresDate > new Date()) {
+          console.log('Restoring session from localStorage');
           setSession(storedSession);
-          hasStoredSession = true;
           loadUserRole(storedSession);
           loadAll(storedSession);
+          // Set authChecked AFTER session is restored
+          setAuthChecked(true);
+          return;
         } else {
+          console.log('Stored session expired');
           localStorage.removeItem('nejtrip_session');
         }
       } catch (error) {
@@ -232,15 +236,31 @@ function App() {
       }
     }
     
-    setAuthChecked(true);
+    // No stored session - try to get from Supabase
+    console.log('No stored session - checking Supabase');
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) {
+        console.log('Session found in Supabase');
+        localStorage.setItem('nejtrip_session', JSON.stringify(data.session));
+        setSession(data.session);
+        loadUserRole(data.session);
+        loadAll(data.session);
+      } else {
+        console.log('No session - user is not logged in');
+      }
+      // Always set authChecked after attempting to restore
+      setAuthChecked(true);
+    }).catch((error) => {
+      console.error('Session retrieval error:', error);
+      setAuthChecked(true);
+    });
     
     // Listen for auth changes - but be very strict about when we logout
     const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
       console.log('Auth state change event:', event, 'has session:', !!s);
       
-      // ONLY logout on explicit SIGNED_OUT event
-      // Ignore SIGNED_IN/INITIAL_SESSION/other events with null session (likely refresh failures)
       if (event === 'SIGNED_OUT') {
+        // Only logout on explicit SIGNED_OUT
         console.log('Explicit logout - clearing session');
         localStorage.removeItem('nejtrip_session');
         setRecords({});
@@ -252,30 +272,16 @@ function App() {
         setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
         setProfileForm({ full_name: '', username: '', editMode: null });
         setSession(null);
-      } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && s) {
-        console.log('Session established');
+      } else if (event === 'SIGNED_IN' && s) {
+        // Only update on explicit SIGNED_IN with valid session
+        console.log('Session signed in');
         localStorage.setItem('nejtrip_session', JSON.stringify(s));
         setSession(s);
         loadUserRole(s);
         loadAll(s);
       }
-      // Ignore all other state changes with null session - these are transient errors
+      // IGNORE INITIAL_SESSION and all other events
     });
-    
-    // Only call getSession if we don't have a stored session (to avoid triggering refresh)
-    if (!hasStoredSession) {
-      supabase.auth.getSession().then(({ data }) => {
-        if (data.session) {
-          localStorage.setItem('nejtrip_session', JSON.stringify(data.session));
-          setSession(data.session);
-          loadUserRole(data.session);
-          loadAll(data.session);
-        }
-      }).catch((error) => {
-        console.error('Session retrieval error:', error);
-        // Don't logout on error - session might still be valid
-      });
-    }
     
     return () => {
       listener.subscription.unsubscribe();
@@ -1145,7 +1151,7 @@ function App() {
                 URL.revokeObjectURL(url);
                 
                 // Open WhatsApp with invoice message
-                await sendInvoiceViaWhatsApp(participant, trip, invoiceNumber);
+                await sendInvoiceViaWhatsApp(participant, trip, invoiceNumber, today);
                 
                 showToast('success', 'Invoice Siap', 'Jendela WhatsApp sudah dibuka. Silakan attach PDF dan kirim pesan.');
               } catch (error) {

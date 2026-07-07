@@ -331,10 +331,8 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
   // Generate additional charges rows for table
   const additionalChargesRows = Array.isArray(additionalChargesArray)
     ? additionalChargesArray.map(charge => `
-                    <tr style="background: #fef9e7;">
-                        <td>${charge.description || 'Biaya Tambahan'}</td>
-                        <td>1</td>
-                        <td style="text-align: right;">${formatPrice(charge.amount)}</td>
+                    <tr>
+                        <td colspan="2">${charge.description}</td>
                         <td style="text-align: right;">${formatPrice(charge.amount)}</td>
                     </tr>
                 `).join('')
@@ -345,125 +343,139 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
 <html>
 <head>
     <meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; }
-        .page { background: white; width: 21cm; height: 29.7cm; margin: 0 auto; padding: 0; }
+        body { 
+            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
+            background: #f5f5f5;
+        }
+        .page { 
+            background: white; 
+            width: 210mm; 
+            height: 297mm; 
+            margin: 0 auto; 
+            padding: 0;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
         
-        .header-banner {
-            background: linear-gradient(135deg, #FF9A56 0%, #8B6914 50%, #A67C52 100%);
-            height: 60px;
+        .header {
+            background: linear-gradient(135deg, #FF9A56 0%, #8B6914 100%);
+            padding: 40px 50px;
+            color: white;
             position: relative;
-            clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%);
+            overflow: hidden;
         }
         
-        .invoice-title-top {
-            position: absolute;
-            right: 40px;
-            top: 15px;
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .header-left {
+            flex: 1;
+        }
+        
+        .logo {
             font-size: 32px;
-            font-weight: 900;
-            color: #FF9A56;
-            letter-spacing: 2px;
-        }
-        
-        .content { padding: 40px 50px; }
-        
-        .logo-section {
-            text-align: center;
-            margin-bottom: 10px;
-        }
-        
-        .trip-name {
-            font-size: 24px;
             font-weight: 800;
-            color: #1a1a1a;
-            text-align: center;
-            letter-spacing: 1px;
+            margin-bottom: 5px;
+            letter-spacing: 3px;
+        }
+        
+        .tagline {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .header-right {
+            text-align: right;
+            flex: 1;
+        }
+        
+        .invoice-label {
+            font-size: 14px;
+            font-weight: 600;
             margin-bottom: 5px;
         }
         
-        .trip-type {
-            font-size: 11px;
-            color: #666;
-            text-align: center;
-            margin-bottom: 30px;
-            letter-spacing: 0.5px;
+        .invoice-number {
+            font-size: 24px;
+            font-weight: 800;
         }
         
-        .invoice-header {
+        .content {
+            padding: 50px;
+        }
+        
+        .row {
             display: flex;
-            justify-content: space-between;
             margin-bottom: 30px;
-            border-bottom: 2px solid #f0f0f0;
-            padding-bottom: 20px;
+            gap: 50px;
         }
         
-        .invoice-to {
+        .col {
             flex: 1;
         }
         
-        .invoice-to-label {
+        .label {
             font-size: 10px;
-            font-weight: 800;
-            color: #8B6914;
+            font-weight: 700;
+            color: #FF9A56;
+            text-transform: uppercase;
             letter-spacing: 1px;
             margin-bottom: 8px;
         }
         
-        .invoice-to-name {
-            font-size: 14px;
-            font-weight: 600;
-            color: #1a1a1a;
+        .value {
+            font-size: 13px;
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 15px;
         }
         
-        .bank-details {
-            flex: 1;
-            font-size: 11px;
+        .trip-info {
+            background: #fef9e7;
+            border-left: 4px solid #FF9A56;
+            padding: 15px;
+            margin: 30px 0;
+            border-radius: 4px;
+        }
+        
+        .trip-info-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #8B6914;
+            margin-bottom: 8px;
+        }
+        
+        .trip-info-text {
+            font-size: 12px;
             color: #666;
             line-height: 1.6;
-        }
-        
-        .bank-details-label {
-            font-size: 10px;
-            font-weight: 800;
-            color: #8B6914;
-            letter-spacing: 1px;
-            margin-bottom: 8px;
-        }
-        
-        .invoice-details {
-            text-align: right;
-            font-size: 11px;
-        }
-        
-        .invoice-detail-row {
-            margin-bottom: 6px;
-        }
-        
-        .detail-label {
-            font-weight: 700;
-            color: #1a1a1a;
-            display: inline-block;
-            width: 80px;
         }
         
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 30px 0;
+            margin: 40px 0;
         }
         
         thead tr {
-            background: linear-gradient(90deg, #8B6914 0%, #A67C52 100%);
+            background: #f5f5f5;
+            border-bottom: 2px solid #FF9A56;
         }
         
         th {
-            color: white;
-            padding: 15px 12px;
+            padding: 12px;
             text-align: left;
             font-size: 11px;
-            font-weight: 800;
+            font-weight: 700;
+            color: #8B6914;
+            text-transform: uppercase;
             letter-spacing: 0.5px;
         }
         
@@ -475,127 +487,137 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             border-bottom: 1px solid #eee;
         }
         
+        tbody tr:last-child {
+            border-bottom: 2px solid #FF9A56;
+        }
+        
         td {
-            padding: 15px 12px;
-            font-size: 11px;
+            padding: 12px;
+            font-size: 12px;
             color: #333;
         }
         
         td:last-child {
             text-align: right;
+            font-weight: 600;
         }
         
-        .facility-section {
-            margin: 30px 0;
-        }
-        
-        .section-label {
-            font-size: 10px;
-            font-weight: 800;
-            color: #8B6914;
-            letter-spacing: 1px;
-            margin-bottom: 12px;
-        }
-        
-        .facility-text {
-            font-size: 11px;
-            color: #666;
-            line-height: 1.8;
-        }
-        
-        .totals-section {
-            margin: 30px 0;
+        .totals {
+            margin: 40px 0;
             text-align: right;
         }
         
         .total-row {
             display: flex;
             justify-content: flex-end;
-            gap: 40px;
-            margin-bottom: 10px;
-            font-size: 11px;
+            gap: 60px;
+            margin-bottom: 12px;
+            font-size: 12px;
         }
         
         .total-label {
-            min-width: 180px;
+            min-width: 150px;
             text-align: right;
-            font-weight: 600;
-            color: #333;
+            color: #666;
         }
         
         .total-value {
-            min-width: 150px;
+            min-width: 120px;
             text-align: right;
+            font-weight: 600;
         }
         
         .grand-total {
-            border-top: 2px solid #8B6914;
-            border-bottom: 2px solid #8B6914;
-            padding: 12px 0;
-            margin: 15px 0;
-            font-size: 12px;
-            font-weight: 800;
-            color: #8B6914;
-        }
-        
-        .remaining {
-            font-size: 12px;
+            border-top: 2px solid #FF9A56;
+            border-bottom: 2px solid #FF9A56;
+            padding: 15px 0;
+            margin: 20px 0;
+            font-size: 14px;
             font-weight: 800;
             color: #FF9A56;
         }
         
+        .remaining {
+            font-size: 13px;
+            font-weight: 800;
+            color: #FF9A56;
+            background: #fff9e6;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        
         .footer {
-            margin-top: 40px;
-            padding-top: 20px;
             border-top: 1px solid #eee;
+            padding: 20px 50px;
             text-align: center;
             font-size: 10px;
             color: #999;
+            background: #fafafa;
         }
-    </style>
-</head>
+        
+        .bank-section {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        
+        .bank-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #8B6914;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        
+        .bank-info {
+            font-size: 12px;
+            color: #333;
+            line-height: 1.8;
+        }
 <body>
     <div class="page">
-        <!-- Header Banner -->
-        <div class="header-banner">
-            <div class="invoice-title-top">INVOICE</div>
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="header-left">
+                    <div class="logo">NEJTRIP</div>
+                    <div class="tagline">Travel Management System</div>
+                </div>
+                <div class="header-right">
+                    <div class="invoice-label">INVOICE</div>
+                    <div class="invoice-number">#${invoiceNumber}</div>
+                </div>
+            </div>
         </div>
         
         <!-- Content -->
         <div class="content">
-            <!-- Logo & Trip Info -->
-            <div class="logo-section">
-                <div style="text-align: center; margin-bottom: 20px;">
-                    <div style="font-size: 40px; font-weight: bold; color: #FF9A56; letter-spacing: 2px;">NEJTRIP</div>
-                    <div style="font-size: 12px; color: #999; margin-top: 4px;">Travel Management</div>
+            <!-- Invoice Info -->
+            <div class="row">
+                <div class="col">
+                    <div class="label">Invoice To</div>
+                    <div class="value">
+                        <strong>${participant.full_name || 'Peserta'}</strong><br>
+                        ${participant.meeting_point || ''}
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="label">Invoice Details</div>
+                    <div class="value">
+                        <strong>Invoice Date:</strong> ${invoiceDateStr}<br>
+                        <strong>Trip Dates:</strong> ${tripDateStart} - ${tripDateEnd}
+                    </div>
                 </div>
             </div>
             
-            <div class="trip-name">${trip.trip_name || 'Trip'}</div>
-            <div class="trip-type">${trip.trip_type || ''} | ${trip.trip_category || ''}</div>
-            
-            <!-- Invoice Header Info -->
-            <div class="invoice-header">
-                <div class="invoice-to">
-                    <div class="invoice-to-label">INVOICE TO:</div>
-                    <div class="invoice-to-name">${participant.full_name || 'Peserta'}</div>
-                </div>
-                
-                <div class="bank-details">
-                    <div class="bank-details-label">BANK DETAILS</div>
-                    <div>Fitra Baadilla</div>
-                    <div>BRI 4866 0102 3156 539</div>
-                </div>
-                
-                <div class="invoice-details">
-                    <div class="invoice-detail-row">
-                        <span class="detail-label">Number:</span>
-                        <span>${invoiceNumber}</span>
-                    </div>
-                    <div class="invoice-detail-row">
-                        <span class="detail-label">Date:</span>
-                        <span>${invoiceDateStr}</span>
-                    </div>
+            <!-- Trip Info Box -->
+            <div class="trip-info">
+                <div class="trip-info-title">${trip.trip_name}</div>
+                <div class="trip-info-text">
+                    <strong>${trip.trip_type}</strong> • ${trip.trip_category}<br>
+                    Duration: ${tripDateStart} - ${tripDateEnd}
                 </div>
             </div>
             
@@ -603,66 +625,79 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             <table>
                 <thead>
                     <tr>
-                        <th>ITEM DESCRIPTION</th>
-                        <th style="width: 60px;">QTY</th>
-                        <th style="width: 100px;">PRICE</th>
-                        <th style="width: 100px;">TOTAL</th>
+                        <th>Description</th>
+                        <th style="width: 80px;">Qty</th>
+                        <th style="width: 120px;">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td>${trip.trip_name || 'Trip'} (${tripDateStart} - ${tripDateEnd})</td>
+                        <td>${trip.trip_name || 'Trip Package'}</td>
                         <td style="text-align: center;">1</td>
-                        <td>${formatPrice(grandTotal)}</td>
                         <td>${formatPrice(grandTotal)}</td>
                     </tr>
                     ${additionalChargesRows}
                 </tbody>
             </table>
             
-            <!-- Facility -->
-            ${trip.notes ? `
-            <div class="facility-section">
-                <div class="section-label">FACILITY</div>
-                <div class="facility-text">${trip.notes}</div>
-            </div>
-            ` : ''}
-            
-            <!-- Totals -->
-            <div class="totals-section">
+            <!-- Totals Section -->
+            <div class="totals">
                 <div class="total-row">
-                    <div class="total-label">GRAND TOTAL:</div>
-                    <div class="total-value" style="font-weight: 800; color: #8B6914;">${formatPrice(grandTotal + totalAdditionalCharges)}</div>
+                    <div class="total-label">Subtotal:</div>
+                    <div class="total-value">${formatPrice(grandTotal)}</div>
                 </div>
                 
-                ${totalAdditionalCharges > 0 ? Array.isArray(additionalChargesArray)
-                  ? additionalChargesArray.map(charge => `
-                    <div class="total-row" style="font-size: 10px; color: #999; margin-bottom: 15px;">
-                        <div class="total-label">+ ${charge.description.toUpperCase()}:</div>
-                        <div class="total-value">${formatPrice(charge.amount)}</div>
-                    </div>
-                  `).join('')
-                  : ''
-                : ''}
+                ${totalAdditionalCharges > 0 ? `
+                <div class="total-row">
+                    <div class="total-label">Additional Charges:</div>
+                    <div class="total-value">${formatPrice(totalAdditionalCharges)}</div>
+                </div>
+                ` : ''}
+                
+                <div class="total-row grand-total">
+                    <div class="total-label">Grand Total:</div>
+                    <div class="total-value">${formatPrice(grandTotal + totalAdditionalCharges)}</div>
+                </div>
                 
                 ${dpAmount > 0 ? `
-                <div class="total-row" style="font-size: 10px; color: #999; margin-bottom: 15px;">
-                    <div class="total-label">DP (DOWN PAYMENT):</div>
+                <div class="total-row">
+                    <div class="total-label">Down Payment (DP):</div>
                     <div class="total-value">${formatPrice(dpAmount)}</div>
                 </div>
                 ` : ''}
                 
-                <div class="total-row remaining">
-                    <div class="total-label">REMAINING PAYMENT:</div>
-                    <div class="total-value">${remainingPayment > 0 ? formatPrice(remainingPayment) : 'LUNAS ✓'}</div>
+                <div class="remaining">
+                    ${remainingPayment > 0 ? `
+                        <strong>Remaining Payment:</strong> ${formatPrice(remainingPayment)}
+                    ` : `
+                        <strong>Status:</strong> PAID ✓
+                    `}
                 </div>
             </div>
+            
+            <!-- Bank Details -->
+            <div class="bank-section">
+                <div class="bank-label">Bank Transfer Details</div>
+                <div class="bank-info">
+                    <strong>Account Name:</strong> Fitra Baadilla<br>
+                    <strong>Bank:</strong> BRI (Bank Rakyat Indonesia)<br>
+                    <strong>Account Number:</strong> 4866 0102 3156 539
+                </div>
+            </div>
+            
+            <!-- Notes -->
+            ${trip.notes ? `
+            <div style="margin: 20px 0; padding: 15px; background: #f9f9f9; border-radius: 4px;">
+                <div class="label">Trip Includes</div>
+                <div class="trip-info-text">${trip.notes}</div>
+            </div>
+            ` : ''}
         </div>
         
         <!-- Footer -->
         <div class="footer">
-            <p>Invoice ini berlaku sebagai bukti pembayaran. Untuk informasi lebih lanjut, hubungi Nejtrip.</p>
-            <p>Terima kasih telah memilih Nejtrip!</p>
+            <p style="margin-bottom: 5px;"><strong>NEJTRIP - Travel Management System</strong></p>
+            <p>Thank you for choosing Nejtrip. For inquiries, please contact us.</p>
         </div>
     </div>
 </body>
@@ -689,19 +724,30 @@ export async function generateInvoicePDF(participant, trip, invoiceNumber, invoi
   document.body.appendChild(tempDiv);
   
   try {
-    // Wait for images to load
-    const images = tempDiv.querySelectorAll('img');
-    const imageLoadPromises = Array.from(images).map(img => {
-      return new Promise((resolve) => {
-        if (img.complete) {
-          resolve();
-        } else {
-          img.onload = resolve;
-          img.onerror = resolve; // Resolve even if image fails to load
-        }
-      });
+    // Force load Google Sans font before rendering
+    const link = document.createElement('link');
+    link.href = 'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700;800&display=swap';
+    link.rel = 'stylesheet';
+    
+    // Wait for font to be ready
+    await new Promise((resolve) => {
+      if (document.fonts) {
+        link.onload = () => {
+          // Give font time to apply
+          setTimeout(() => {
+            document.fonts.ready.then(resolve).catch(resolve);
+          }, 100);
+        };
+        link.onerror = resolve;
+        document.head.appendChild(link);
+      } else {
+        document.head.appendChild(link);
+        setTimeout(resolve, 500);
+      }
     });
-    await Promise.all(imageLoadPromises);
+    
+    // Add a small delay to ensure rendering is complete
+    await new Promise(resolve => setTimeout(resolve, 300));
     
     // Convert HTML to canvas - use .page class
     const pageElement = tempDiv.querySelector('.page');
@@ -714,6 +760,8 @@ export async function generateInvoicePDF(participant, trip, invoiceNumber, invoi
       useCORS: true,
       allowTaint: true,
       backgroundColor: '#ffffff',
+      logging: false,
+      foreignObjectRendering: false,
     });
     
     // Create PDF from canvas
@@ -740,7 +788,7 @@ export async function generateInvoicePDF(participant, trip, invoiceNumber, invoi
 /**
  * Format WhatsApp message with invoice details
  */
-export function formatInvoiceMessage(participant, trip, invoiceNumber, dpAmount, remainingPayment) {
+export function formatInvoiceMessage(participant, trip, invoiceNumber, invoiceDate, dpAmount, remainingPayment) {
   const formatPrice = (price) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -813,7 +861,7 @@ Terima kasih telah memilih Nejtrip!
  * Open WhatsApp with invoice message
  * Note: PDF attachment requires WhatsApp Web or Mobile, not available via link
  */
-export async function sendInvoiceViaWhatsApp(participant, trip, invoiceNumber) {
+export async function sendInvoiceViaWhatsApp(participant, trip, invoiceNumber, invoiceDate) {
   if (!participant.phone) {
     throw new Error('Nomor telepon peserta tidak tersedia');
   }
@@ -822,7 +870,7 @@ export async function sendInvoiceViaWhatsApp(participant, trip, invoiceNumber) {
   const grandTotal = Number(trip.package_price || participant.package_price || 0);
   const remainingPayment = grandTotal - dpAmount;
 
-  const message = formatInvoiceMessage(participant, trip, invoiceNumber, dpAmount, remainingPayment);
+  const message = formatInvoiceMessage(participant, trip, invoiceNumber, invoiceDate, dpAmount, remainingPayment);
   const phone = toWhatsAppUrl(participant.phone);
 
   if (!phone) {
