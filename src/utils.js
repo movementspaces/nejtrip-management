@@ -576,6 +576,8 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             color: #333;
             line-height: 1.8;
         }
+    </style>
+</head>
 <body>
     <div class="page">
         <!-- Header -->
