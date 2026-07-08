@@ -350,6 +350,9 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
             background: #f6f7f9;
             color: #252525;
+            font-kerning: normal;
+            text-rendering: geometricPrecision;
+            word-spacing: 0;
         }
         .page { 
             background: white; 
@@ -385,7 +388,7 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             font-size: 30px;
             font-weight: 800;
             margin-bottom: 4px;
-            letter-spacing: 2px;
+            letter-spacing: 0;
         }
 
         .invoice-logo {
@@ -416,10 +419,10 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .invoice-label {
-            font-size: 12px;
+            font-size: 12.5px;
             font-weight: 700;
             margin-bottom: 6px;
-            letter-spacing: 1.2px;
+            letter-spacing: 0;
             opacity: 0.9;
         }
         
@@ -444,11 +447,11 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .label {
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 700;
             color: #e67822;
             text-transform: uppercase;
-            letter-spacing: 0.8px;
+            letter-spacing: 0;
             margin-bottom: 7px;
         }
         
@@ -501,11 +504,11 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         th {
             padding: 10px 12px;
             text-align: left;
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 700;
             color: #735610;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0;
         }
         
         th:last-child {
@@ -605,11 +608,11 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .bank-label {
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 700;
             color: #735610;
             text-transform: uppercase;
-            letter-spacing: 0.8px;
+            letter-spacing: 0;
             margin-bottom: 8px;
         }
         
@@ -847,7 +850,7 @@ export function formatInvoiceMessage(participant, trip, invoiceNumber, invoiceDa
   const tripDateStart = new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const invoiceDateStr = new Date(invoiceDate || new Date()).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  const grandTotal = Number(trip.package_price || participant.package_price || 0);
+  const packagePrice = Number(participant.package_price || trip.package_price || 0);
   
   // Calculate total additional charges
   const additionalChargesArray = participant.additional_charges || [];
@@ -855,48 +858,70 @@ export function formatInvoiceMessage(participant, trip, invoiceNumber, invoiceDa
     ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
     : 0;
 
+  const grandTotal = packagePrice + totalAdditionalCharges;
+
   // Build additional charges breakdown
   let additionalChargesText = '';
   if (totalAdditionalCharges > 0 && Array.isArray(additionalChargesArray)) {
     additionalChargesText = additionalChargesArray
-      .map(charge => `+ ${charge.description.toUpperCase()}: ${formatPrice(charge.amount)}`)
+      .map(charge => `- ${charge.description}: ${formatPrice(charge.amount)}`)
       .join('\n');
   }
+
+  const dpText = dpAmount > 0
+    ? `DP / pembayaran diterima: ${formatPrice(dpAmount)}`
+    : 'DP / pembayaran diterima: Belum ada';
+
+  const paymentStatusText = remainingPayment > 0
+    ? `Sisa pembayaran: ${formatPrice(remainingPayment)}`
+    : 'Status pembayaran: LUNAS';
+
+  const paymentNote = remainingPayment > 0
+    ? `Mohon melakukan pelunasan sebesar *${formatPrice(remainingPayment)}* sesuai detail rekening di bawah.`
+    : 'Terima kasih, pembayaran Anda sudah tercatat lunas.';
 
   const message = `
 *INVOICE NEJTRIP*
 
 Halo ${participant.full_name || 'Peserta'},
 
-Berikut adalah invoice untuk perjalanan Anda:
+Berikut rincian invoice perjalanan Anda:
 
 *${trip.trip_name}*
-${trip.trip_type} | ${trip.trip_category}
-${tripDateStart} - ${tripDateEnd}
+${trip.trip_type || '-'} | ${trip.trip_category || '-'}
+Tanggal trip: ${tripDateStart} - ${tripDateEnd}
+${participant.meeting_point ? `Meeting point: ${participant.meeting_point}\n` : ''}
 
 ━━━━━━━━━━━━━━━━━━━━━━━
-INVOICE TO: ${participant.full_name}
+*DATA INVOICE*
+Invoice untuk: ${participant.full_name || 'Peserta'}
+Nomor invoice: ${invoiceNumber}
+Tanggal invoice: ${invoiceDateStr}
 
-Number: ${invoiceNumber}
-Date: ${invoiceDateStr}
+━━━━━━━━━━━━━━━━━━━━━━━
+*RINCIAN BIAYA*
+Paket trip: ${formatPrice(packagePrice)}
+${additionalChargesText ? `\nBiaya tambahan:\n${additionalChargesText}\n` : ''}
+Total tagihan: ${formatPrice(grandTotal)}
+${dpText}
+
+━━━━━━━━━━━━━━━━━━━━━━━
+*STATUS PEMBAYARAN*
+${paymentStatusText}
+
+${paymentNote}
 
 ━━━━━━━━━━━━━━━━━━━━━━━
 
-GRAND TOTAL: ${formatPrice(grandTotal)}
-${additionalChargesText ? additionalChargesText + '\n' : ''}
-${dpAmount > 0 ? `DP (DOWN PAYMENT): ${formatPrice(dpAmount)}\n` : ''}
-${remainingPayment > 0 ? `REMAINING PAYMENT: ${formatPrice(remainingPayment)}` : `STATUS: LUNAS ✓`}
+*DETAIL REKENING*
+Nama: Fitra Baadilla
+Bank: BRI
+No. Rekening: 4866 0102 3156 539
 
 ━━━━━━━━━━━━━━━━━━━━━━━
 
-*BANK DETAILS*
-Fitra Baadilla
-BRI 4866 0102 3156 539
-
-━━━━━━━━━━━━━━━━━━━━━━━
-
-Invoice PDF telah dikirimkan. 
-Silakan hubungi kami jika ada pertanyaan.
+Invoice PDF terlampir/akan dikirimkan melalui chat ini.
+Silakan hubungi kami jika ada pertanyaan atau jika pembayaran sudah dilakukan.
 
 Terima kasih telah memilih Nejtrip!
   `.trim();
@@ -914,7 +939,12 @@ export async function sendInvoiceViaWhatsApp(participant, trip, invoiceNumber, i
   }
 
   const dpAmount = Number(participant.dp_amount || 0);
-  const grandTotal = Number(trip.package_price || participant.package_price || 0);
+  const packagePrice = Number(participant.package_price || trip.package_price || 0);
+  const additionalChargesArray = participant.additional_charges || [];
+  const totalAdditionalCharges = Array.isArray(additionalChargesArray)
+    ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
+    : 0;
+  const grandTotal = packagePrice + totalAdditionalCharges;
   const remainingPayment = grandTotal - dpAmount;
 
   const message = formatInvoiceMessage(participant, trip, invoiceNumber, invoiceDate, dpAmount, remainingPayment);
