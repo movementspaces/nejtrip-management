@@ -196,10 +196,14 @@ export function TablePanel({
             </tr>
           </thead>
           <tbody>
-            {filteredRows.map(row => (
-              <tr key={row.id} style={{ transition: 'background .1s' }}
-                onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
-                onMouseLeave={e => e.currentTarget.style.background = ''}
+            {filteredRows.map((row, index) => (
+              <tr key={row.id} 
+                style={{ 
+                  background: index % 2 === 0 ? '#ffffff' : '#fefbf5',
+                  transition: 'background .1s' 
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = '#e8f7fb'}
+                onMouseLeave={e => e.currentTarget.style.background = index % 2 === 0 ? '#ffffff' : '#fefbf5'}
               >
                 {/* Show 10 columns for participants, 6 for others */}
                 {active.columns.slice(0, activeKey === 'participants' ? 10 : 6).map(col => (
