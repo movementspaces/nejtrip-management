@@ -260,7 +260,7 @@ export function TablePanel({
                             onSendInvoice(row);
                           }
                         }}>
-                        📄
+                        PDF
                       </button>
                     )}
                   </div>
