@@ -3,6 +3,8 @@ import { labelFields } from './config.js';
 
 export function defaultForm(table) {
   return table.columns.reduce((acc, column) => {
+    // Skip computed columns (virtual/calculated fields)
+    if (column.computed) return acc;
     acc[column.name] = column.type === 'boolean' ? false : '';
     return acc;
   }, {});
@@ -10,6 +12,8 @@ export function defaultForm(table) {
 
 export function normalizePayload(table, form) {
   return table.columns.reduce((payload, column) => {
+    // Skip computed columns (virtual/calculated fields)
+    if (column.computed) return payload;
     const value = form[column.name];
     if (value === '') {
       payload[column.name] = null;
