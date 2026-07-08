@@ -73,10 +73,10 @@ const s = {
     background: '#f9fafb',
     borderBottom: '1.5px solid #f3f4f6',
     color: '#6b7280',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 700,
     letterSpacing: '.06em',
-    padding: '10px 16px',
+    padding: '8px 12px',
     textAlign: 'left',
     textTransform: 'uppercase',
     whiteSpace: 'nowrap',
@@ -84,8 +84,8 @@ const s = {
   td: {
     borderBottom: '1px solid #f3f4f6',
     color: '#374151',
-    fontSize: 13,
-    padding: '11px 16px',
+    fontSize: 11,
+    padding: '9px 12px',
     verticalAlign: 'middle',
   },
   actionsCell: { display: 'flex', gap: 6, alignItems: 'center' },
@@ -188,7 +188,8 @@ export function TablePanel({
         <table style={s.table}>
           <thead>
             <tr>
-              {active.columns.slice(0, 6).map(col => (
+              {/* Show 8 columns for participants, 6 for others */}
+              {active.columns.slice(0, activeKey === 'participants' ? 8 : 6).map(col => (
                 <th key={col.name} style={s.th}>{col.label}</th>
               ))}
               <th style={s.th}>Aksi</th>
@@ -200,7 +201,8 @@ export function TablePanel({
                 onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
                 onMouseLeave={e => e.currentTarget.style.background = ''}
               >
-                {active.columns.slice(0, 6).map(col => (
+                {/* Show 8 columns for participants, 6 for others */}
+                {active.columns.slice(0, activeKey === 'participants' ? 8 : 6).map(col => (
                   <td key={col.name} style={s.td}>
                     {displayValue(col, row[col.name], relationOptions, row)}
                   </td>
@@ -267,7 +269,7 @@ export function TablePanel({
             ))}
             {!filteredRows.length && (
               <tr>
-                <td style={s.emptyRow} colSpan={active.columns.slice(0, 6).length + 1}>
+                <td style={s.emptyRow} colSpan={(activeKey === 'participants' ? 8 : 6) + 1}>
                   {loading ? 'Memuat data…' : 'Belum ada data.'}
                 </td>
               </tr>
