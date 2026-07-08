@@ -63,6 +63,24 @@ export function displayValue(column, value, relationOptions, row) {
     }
   }
   
+  // Computed column: addons_total (only additional charges total)
+  if (column.name === 'addons_total' && row) {
+    let additionalTotal = 0;
+    
+    try {
+      const charges = typeof row.additional_charges === 'string' 
+        ? JSON.parse(row.additional_charges) 
+        : row.additional_charges;
+      if (Array.isArray(charges)) {
+        additionalTotal = charges.reduce((sum, charge) => sum + Number(charge.amount || 0), 0);
+      }
+    } catch (e) {
+      // ignore parse errors
+    }
+    
+    return additionalTotal > 0 ? money.format(additionalTotal) : '-';
+  }
+  
   // Computed column: total_price (package_price + additional_charges)
   if (column.name === 'total_price' && row) {
     const packagePrice = Number(row.package_price || 0);

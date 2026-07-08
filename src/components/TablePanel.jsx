@@ -188,8 +188,8 @@ export function TablePanel({
         <table style={s.table}>
           <thead>
             <tr>
-              {/* Show 8 columns for participants, 6 for others */}
-              {active.columns.slice(0, activeKey === 'participants' ? 8 : 6).map(col => (
+              {/* Show 10 columns for participants, 6 for others */}
+              {active.columns.slice(0, activeKey === 'participants' ? 10 : 6).map(col => (
                 <th key={col.name} style={s.th}>{col.label}</th>
               ))}
               <th style={s.th}>Aksi</th>
@@ -201,8 +201,8 @@ export function TablePanel({
                 onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
                 onMouseLeave={e => e.currentTarget.style.background = ''}
               >
-                {/* Show 8 columns for participants, 6 for others */}
-                {active.columns.slice(0, activeKey === 'participants' ? 8 : 6).map(col => (
+                {/* Show 10 columns for participants, 6 for others */}
+                {active.columns.slice(0, activeKey === 'participants' ? 10 : 6).map(col => (
                   <td key={col.name} style={s.td}>
                     {displayValue(col, row[col.name], relationOptions, row)}
                   </td>
@@ -269,7 +269,7 @@ export function TablePanel({
             ))}
             {!filteredRows.length && (
               <tr>
-                <td style={s.emptyRow} colSpan={(activeKey === 'participants' ? 8 : 6) + 1}>
+                <td style={s.emptyRow} colSpan={(activeKey === 'participants' ? 10 : 6) + 1}>
                   {loading ? 'Memuat data…' : 'Belum ada data.'}
                 </td>
               </tr>

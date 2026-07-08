@@ -77,6 +77,7 @@ export const tables = [
       field('participant_status', 'Status Peserta', 'select', false, ['Isi formulir', 'DP', 'Lunas']),
       field('dp_amount', 'Nominal DP', 'currency'),
       field('additional_charges', 'Biaya Tambahan', 'text'),
+      { name: 'addons_total', label: 'Harga Add Ons', type: 'currency', computed: true },
       { name: 'total_price', label: 'Total Harga', type: 'currency', computed: true },
       field('payment_deadline', 'Deadline Bayar', 'date'),
       field('wa_group_joined', 'Masuk Grup WA', 'boolean')
