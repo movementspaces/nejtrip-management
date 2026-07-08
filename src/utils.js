@@ -156,8 +156,37 @@ export function getUniqueExpenses(expenses, trips) {
 
 export function buildStats(records) {
   const uniqueExpenses = getUniqueExpenses(records.expenses, records.trips);
-  const income = (records.payments || []).reduce((total, row) => total + Number(row.amount || 0), 0);
+  
+  // Calculate expected revenue (what should be received)
+  let expectedRevenue = 0;
+  (records.participants || []).forEach(participant => {
+    const packagePrice = Number(participant.package_price || 0);
+    let additionalTotal = 0;
+    
+    // Calculate additional charges
+    try {
+      const charges = typeof participant.additional_charges === 'string' 
+        ? JSON.parse(participant.additional_charges) 
+        : participant.additional_charges;
+      if (Array.isArray(charges)) {
+        additionalTotal = charges.reduce((sum, charge) => sum + Number(charge.amount || 0), 0);
+      }
+    } catch (e) {
+      // ignore parse errors
+    }
+    
+    expectedRevenue += packagePrice + additionalTotal;
+  });
+  
+  // Actual income from payments received
+  const actualIncome = (records.payments || []).reduce((total, row) => total + Number(row.amount || 0), 0);
+  
+  // For overall stats, use actual income from payments
+  // This is more accurate as it represents actual cash received
+  const income = actualIncome;
+  
   const expense = uniqueExpenses.reduce((total, row) => total + Number(row.amount || 0), 0);
+  
   return {
     trips: (records.trips || []).length,
     participants: (records.participants || []).length,
@@ -167,6 +196,8 @@ export function buildStats(records) {
     income,
     expense,
     cashFlow: income - expense,
+    expectedRevenue,  // Total expected including add-ons
+    outstanding: expectedRevenue - actualIncome,  // Amount still unpaid
   };
 }
 
