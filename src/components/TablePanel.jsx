@@ -1,6 +1,18 @@
 import React from 'react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
+// Color mapping for trip tags
+const COLOR_MAP = {
+  'Biru': { bg: '#eff6ff', hover: '#dbeafe' },
+  'Orange': { bg: '#fff7ed', hover: '#ffedd5' },
+  'Hijau': { bg: '#f0fdf4', hover: '#dcfce7' },
+  'Merah': { bg: '#fef2f2', hover: '#fee2e2' },
+  'Ungu': { bg: '#faf5ff', hover: '#f3e8ff' },
+  'Pink': { bg: '#fdf2f8', hover: '#fce7f3' },
+  'Kuning': { bg: '#fefce8', hover: '#fef9c3' },
+  'Abu': { bg: '#f9fafb', hover: '#f3f4f6' },
+};
+
 function exportCSV(active, filteredRows, relationOptions) {
   // Filter out computed columns from export
   const exportColumns = active.columns.filter(col => !col.computed);
@@ -155,6 +167,18 @@ export function TablePanel({
   onDelete, onEdit, onOpenCreateModal, onQueryChange,
   onShowChatPreview, onSendInvoice,
 }) {
+  // Helper function to get row background color based on trip color tag
+  const getRowColor = (row) => {
+    if (activeKey === 'participants' && row.trip_id && records?.trips) {
+      const trip = records.trips.find(t => t.id === row.trip_id);
+      if (trip?.color_tag && COLOR_MAP[trip.color_tag]) {
+        return COLOR_MAP[trip.color_tag];
+      }
+    }
+    // Default zebra striping if no color tag
+    return null;
+  };
+
   return (
     <section style={s.panel}>
       <div style={s.toolbar}>
@@ -196,15 +220,21 @@ export function TablePanel({
             </tr>
           </thead>
           <tbody>
-            {filteredRows.map((row, index) => (
-              <tr key={row.id} 
-                style={{ 
-                  background: index % 2 === 0 ? '#ffffff' : '#fefbf5',
-                  transition: 'background .1s' 
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = '#e8f7fb'}
-                onMouseLeave={e => e.currentTarget.style.background = index % 2 === 0 ? '#ffffff' : '#fefbf5'}
-              >
+            {filteredRows.map((row, index) => {
+              const rowColors = getRowColor(row);
+              const defaultBg = index % 2 === 0 ? '#ffffff' : '#fefbf5';
+              const bgColor = rowColors ? rowColors.bg : defaultBg;
+              const hoverColor = rowColors ? rowColors.hover : '#e8f7fb';
+              
+              return (
+                <tr key={row.id} 
+                  style={{ 
+                    background: bgColor,
+                    transition: 'background .1s' 
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = hoverColor}
+                  onMouseLeave={e => e.currentTarget.style.background = bgColor}
+                >
                 {/* Show 10 columns for participants, 6 for others */}
                 {active.columns.slice(0, activeKey === 'participants' ? 10 : 6).map(col => (
                   <td key={col.name} style={s.td}>
@@ -270,7 +300,8 @@ export function TablePanel({
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
             {!filteredRows.length && (
               <tr>
                 <td style={s.emptyRow} colSpan={(activeKey === 'participants' ? 10 : 6) + 1}>

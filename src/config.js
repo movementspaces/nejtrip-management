@@ -58,7 +58,8 @@ export const tables = [
       field('quota', 'Kuota', 'number'),
       field('transport_included', 'Transport Termasuk', 'boolean'),
       field('wa_group_link', 'Link Grup WA', 'url'),
-      field('status', 'Status', 'select', false, ['Perencanaan', 'Terkonfirmasi', 'Dalam Perjalanan', 'Selesai', 'Batal'])
+      field('status', 'Status', 'select', false, ['Perencanaan', 'Terkonfirmasi', 'Dalam Perjalanan', 'Selesai', 'Batal']),
+      field('color_tag', 'Warna Tag', 'select', false, ['Biru', 'Orange', 'Hijau', 'Merah', 'Ungu', 'Pink', 'Kuning', 'Abu'])
     ]
   },
   {
