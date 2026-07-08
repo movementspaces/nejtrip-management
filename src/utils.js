@@ -333,7 +333,7 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
     ? additionalChargesArray.map(charge => `
                     <tr>
                         <td colspan="2">${charge.description}</td>
-                        <td style="text-align: right;">${formatPrice(charge.amount)}</td>
+                        <td>${formatPrice(charge.amount)}</td>
                     </tr>
                 `).join('')
     : '';
@@ -348,7 +348,8 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { 
             font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
-            background: #f5f5f5;
+            background: #f6f7f9;
+            color: #252525;
         }
         .page { 
             background: white; 
@@ -360,8 +361,8 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .header {
-            background: linear-gradient(135deg, #FF9A56 0%, #8B6914 100%);
-            padding: 40px 50px;
+            background: linear-gradient(135deg, #f88a2b 0%, #8c6815 100%);
+            padding: 34px 46px;
             color: white;
             position: relative;
             overflow: hidden;
@@ -370,9 +371,10 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         .header-content {
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
+            align-items: center;
             position: relative;
             z-index: 2;
+            gap: 32px;
         }
         
         .header-left {
@@ -380,17 +382,18 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .logo {
-            font-size: 32px;
+            font-size: 30px;
             font-weight: 800;
-            margin-bottom: 5px;
-            letter-spacing: 3px;
+            margin-bottom: 4px;
+            letter-spacing: 2px;
         }
 
         .invoice-logo {
-            width: 96px;
-            height: 56px;
-            display: block;
-            margin-bottom: 6px;
+            width: 106px;
+            height: 62px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px;
             overflow: hidden;
         }
 
@@ -402,8 +405,9 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .tagline {
-            font-size: 12px;
-            opacity: 0.9;
+            font-size: 11px;
+            line-height: 1.35;
+            opacity: 0.88;
         }
         
         .header-right {
@@ -412,24 +416,27 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .invoice-label {
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            letter-spacing: 1.2px;
+            opacity: 0.9;
         }
         
         .invoice-number {
-            font-size: 24px;
+            font-size: 25px;
             font-weight: 800;
+            line-height: 1.1;
         }
         
         .content {
-            padding: 50px;
+            padding: 42px 46px 34px;
         }
         
         .row {
             display: flex;
-            margin-bottom: 30px;
-            gap: 50px;
+            margin-bottom: 26px;
+            gap: 42px;
         }
         
         .col {
@@ -439,57 +446,64 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         .label {
             font-size: 10px;
             font-weight: 700;
-            color: #FF9A56;
+            color: #e67822;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 8px;
+            letter-spacing: 0.8px;
+            margin-bottom: 7px;
         }
         
         .value {
-            font-size: 13px;
+            font-size: 12.5px;
             color: #333;
-            line-height: 1.6;
-            margin-bottom: 15px;
+            line-height: 1.55;
+            margin-bottom: 12px;
+        }
+
+        .value strong {
+            color: #1f1f1f;
+            font-weight: 700;
         }
         
         .trip-info {
-            background: #fef9e7;
-            border-left: 4px solid #FF9A56;
-            padding: 15px;
-            margin: 30px 0;
+            background: #fff8ed;
+            border-left: 3px solid #f08a2c;
+            padding: 14px 16px;
+            margin: 26px 0 30px;
             border-radius: 4px;
         }
         
         .trip-info-title {
-            font-size: 14px;
+            font-size: 14.5px;
             font-weight: 700;
-            color: #8B6914;
-            margin-bottom: 8px;
+            color: #6f5310;
+            margin-bottom: 6px;
+            line-height: 1.35;
         }
         
         .trip-info-text {
-            font-size: 12px;
-            color: #666;
-            line-height: 1.6;
+            font-size: 11.5px;
+            color: #595959;
+            line-height: 1.55;
         }
         
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 40px 0;
+            margin: 30px 0 28px;
+            table-layout: fixed;
         }
         
         thead tr {
-            background: #f5f5f5;
-            border-bottom: 2px solid #FF9A56;
+            background: #f7f7f7;
+            border-bottom: 1px solid #f08a2c;
         }
         
         th {
-            padding: 12px;
+            padding: 10px 12px;
             text-align: left;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 700;
-            color: #8B6914;
+            color: #735610;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
@@ -499,17 +513,19 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         tbody tr {
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid #ececec;
         }
         
         tbody tr:last-child {
-            border-bottom: 2px solid #FF9A56;
+            border-bottom: 1px solid #f08a2c;
         }
         
         td {
-            padding: 12px;
-            font-size: 12px;
+            padding: 11px 12px;
+            font-size: 11.8px;
             color: #333;
+            line-height: 1.45;
+            vertical-align: top;
         }
         
         td:last-child {
@@ -518,78 +534,96 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .totals {
-            margin: 40px 0;
-            text-align: right;
+            width: 330px;
+            margin: 28px 0 26px auto;
         }
         
         .total-row {
             display: flex;
-            justify-content: flex-end;
-            gap: 60px;
-            margin-bottom: 12px;
-            font-size: 12px;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 9px;
+            font-size: 11.8px;
+            line-height: 1.35;
         }
         
         .total-label {
-            min-width: 150px;
             text-align: right;
             color: #666;
+            flex: 1;
         }
         
         .total-value {
-            min-width: 120px;
             text-align: right;
             font-weight: 600;
+            color: #222;
+            min-width: 122px;
         }
         
         .grand-total {
-            border-top: 2px solid #FF9A56;
-            border-bottom: 2px solid #FF9A56;
-            padding: 15px 0;
-            margin: 20px 0;
-            font-size: 14px;
+            border-top: 1px solid #f08a2c;
+            border-bottom: 1px solid #f08a2c;
+            padding: 12px 0;
+            margin: 14px 0 12px;
+            font-size: 13px;
             font-weight: 800;
-            color: #FF9A56;
+            color: #e67822;
+        }
+
+        .grand-total .total-label,
+        .grand-total .total-value {
+            color: #e67822;
+            font-weight: 800;
         }
         
         .remaining {
-            font-size: 13px;
-            font-weight: 800;
-            color: #FF9A56;
-            background: #fff9e6;
-            padding: 15px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #d96d16;
+            background: #fff8ed;
+            padding: 12px 14px;
             border-radius: 4px;
+            text-align: right;
+            line-height: 1.45;
         }
         
         .footer {
             border-top: 1px solid #eee;
-            padding: 20px 50px;
+            padding: 16px 46px;
             text-align: center;
-            font-size: 10px;
-            color: #999;
+            font-size: 9.5px;
+            color: #888;
             background: #fafafa;
+            line-height: 1.45;
         }
         
         .bank-section {
-            background: #f5f5f5;
-            padding: 15px;
+            background: #f7f7f7;
+            padding: 14px 16px;
             border-radius: 4px;
-            margin: 20px 0;
+            margin: 22px 0 0;
         }
         
         .bank-label {
             font-size: 10px;
             font-weight: 700;
-            color: #8B6914;
+            color: #735610;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 10px;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
         }
         
         .bank-info {
-            font-size: 12px;
+            font-size: 11.5px;
             color: #333;
-            line-height: 1.8;
+            line-height: 1.65;
+        }
+
+        .notes-section {
+            margin: 20px 0 0;
+            padding: 14px 16px;
+            background: #fafafa;
+            border-radius: 4px;
         }
     </style>
 </head>
@@ -646,8 +680,8 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                 <thead>
                     <tr>
                         <th>Description</th>
-                        <th style="width: 80px;">Qty</th>
-                        <th style="width: 120px;">Amount</th>
+                        <th style="width: 70px; text-align: center;">Qty</th>
+                        <th style="width: 132px;">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -707,7 +741,7 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             
             <!-- Notes -->
             ${trip.notes ? `
-            <div style="margin: 20px 0; padding: 15px; background: #f9f9f9; border-radius: 4px;">
+            <div class="notes-section">
                 <div class="label">Trip Includes</div>
                 <div class="trip-info-text">${trip.notes}</div>
             </div>
