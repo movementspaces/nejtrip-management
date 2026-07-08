@@ -343,15 +343,14 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
 <html>
 <head>
     <meta charset="UTF-8">
-    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { 
-            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
+            font-family: Arial, Helvetica, sans-serif; 
             background: #f6f7f9;
             color: #252525;
-            font-kerning: normal;
-            text-rendering: geometricPrecision;
+            font-kerning: none;
+            text-rendering: auto;
             word-spacing: 0;
         }
         .page { 
@@ -407,12 +406,6 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             object-fit: contain;
         }
         
-        .tagline {
-            font-size: 11px;
-            line-height: 1.35;
-            opacity: 0.88;
-        }
-        
         .header-right {
             text-align: right;
             flex: 1;
@@ -450,7 +443,6 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             font-size: 10.5px;
             font-weight: 700;
             color: #e67822;
-            text-transform: uppercase;
             letter-spacing: 0;
             margin-bottom: 7px;
         }
@@ -507,7 +499,6 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             font-size: 10.5px;
             font-weight: 700;
             color: #735610;
-            text-transform: uppercase;
             letter-spacing: 0;
         }
         
@@ -542,9 +533,9 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
         
         .total-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 24px;
+            display: grid;
+            grid-template-columns: 1fr 142px;
+            column-gap: 18px;
             margin-bottom: 9px;
             font-size: 11.8px;
             line-height: 1.35;
@@ -553,14 +544,13 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         .total-label {
             text-align: right;
             color: #666;
-            flex: 1;
         }
         
         .total-value {
             text-align: right;
             font-weight: 600;
             color: #222;
-            min-width: 122px;
+            white-space: nowrap;
         }
         
         .grand-total {
@@ -589,6 +579,25 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             text-align: right;
             line-height: 1.45;
         }
+
+        .remaining-row {
+            display: grid;
+            grid-template-columns: 1fr 142px;
+            column-gap: 18px;
+            align-items: baseline;
+        }
+
+        .remaining-label {
+            color: #d96d16;
+            text-align: right;
+        }
+
+        .remaining-value {
+            color: #d96d16;
+            font-weight: 800;
+            text-align: right;
+            white-space: nowrap;
+        }
         
         .footer {
             border-top: 1px solid #eee;
@@ -611,7 +620,6 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             font-size: 10.5px;
             font-weight: 700;
             color: #735610;
-            text-transform: uppercase;
             letter-spacing: 0;
             margin-bottom: 8px;
         }
@@ -620,6 +628,32 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             font-size: 11.5px;
             color: #333;
             line-height: 1.65;
+        }
+
+        .detail-line,
+        .bank-row {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+
+        .detail-label,
+        .bank-row-label {
+            font-weight: 700;
+            color: #222;
+            white-space: nowrap;
+        }
+
+        .detail-value,
+        .bank-row-value {
+            color: #333;
+        }
+
+        .trip-meta {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
         }
 
         .notes-section {
@@ -640,7 +674,6 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                       ? `<div class="invoice-logo" aria-label="Nejtrip">${logoMarkup}</div>`
                       : `<div class="logo">NEJTRIP</div>`
                     }
-                    <div class="tagline">Travel Management System</div>
                 </div>
                 <div class="header-right">
                     <div class="invoice-label">INVOICE</div>
@@ -663,8 +696,14 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                 <div class="col">
                     <div class="label">Invoice Details</div>
                     <div class="value">
-                        <strong>Invoice Date:</strong> ${invoiceDateStr}<br>
-                        <strong>Trip Dates:</strong> ${tripDateStart} - ${tripDateEnd}
+                        <div class="detail-line">
+                            <span class="detail-label">Invoice Date :</span>
+                            <span class="detail-value">${invoiceDateStr}</span>
+                        </div>
+                        <div class="detail-line">
+                            <span class="detail-label">Trip Dates :</span>
+                            <span class="detail-value">${tripDateStart} - ${tripDateEnd}</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -673,8 +712,8 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             <div class="trip-info">
                 <div class="trip-info-title">${trip.trip_name}</div>
                 <div class="trip-info-text">
-                    <strong>${trip.trip_type}</strong> • ${trip.trip_category}<br>
-                    Duration: ${tripDateStart} - ${tripDateEnd}
+                    <div class="trip-meta"><strong>${trip.trip_type}</strong><span> - </span><span>${trip.trip_category}</span></div>
+                    <div class="trip-meta"><strong>Duration :</strong><span>${tripDateStart} - ${tripDateEnd}</span></div>
                 </div>
             </div>
             
@@ -700,34 +739,40 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             <!-- Totals Section -->
             <div class="totals">
                 <div class="total-row">
-                    <div class="total-label">Subtotal:</div>
+                    <div class="total-label">Subtotal :</div>
                     <div class="total-value">${formatPrice(grandTotal)}</div>
                 </div>
                 
                 ${totalAdditionalCharges > 0 ? `
                 <div class="total-row">
-                    <div class="total-label">Additional Charges:</div>
+                    <div class="total-label">Additional Charges :</div>
                     <div class="total-value">${formatPrice(totalAdditionalCharges)}</div>
                 </div>
                 ` : ''}
                 
                 <div class="total-row grand-total">
-                    <div class="total-label">Grand Total:</div>
+                    <div class="total-label">Grand Total :</div>
                     <div class="total-value">${formatPrice(grandTotal + totalAdditionalCharges)}</div>
                 </div>
                 
                 ${dpAmount > 0 ? `
                 <div class="total-row">
-                    <div class="total-label">Down Payment (DP):</div>
+                    <div class="total-label">Down Payment (DP) :</div>
                     <div class="total-value">${formatPrice(dpAmount)}</div>
                 </div>
                 ` : ''}
                 
                 <div class="remaining">
                     ${remainingPayment > 0 ? `
-                        <strong>Remaining Payment:</strong> ${formatPrice(remainingPayment)}
+                        <div class="remaining-row">
+                            <span class="remaining-label">Remaining Payment :</span>
+                            <span class="remaining-value">${formatPrice(remainingPayment)}</span>
+                        </div>
                     ` : `
-                        <strong>Status:</strong> PAID ✓
+                        <div class="remaining-row">
+                            <span class="remaining-label">Status :</span>
+                            <span class="remaining-value">PAID</span>
+                        </div>
                     `}
                 </div>
             </div>
@@ -736,9 +781,18 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             <div class="bank-section">
                 <div class="bank-label">Bank Transfer Details</div>
                 <div class="bank-info">
-                    <strong>Account Name:</strong> Fitra Baadilla<br>
-                    <strong>Bank:</strong> BRI (Bank Rakyat Indonesia)<br>
-                    <strong>Account Number:</strong> 4866 0102 3156 539
+                    <div class="bank-row">
+                        <span class="bank-row-label">Account Name :</span>
+                        <span class="bank-row-value">Fitra Baadilla</span>
+                    </div>
+                    <div class="bank-row">
+                        <span class="bank-row-label">Bank :</span>
+                        <span class="bank-row-value">BRI (Bank Rakyat Indonesia)</span>
+                    </div>
+                    <div class="bank-row">
+                        <span class="bank-row-label">Account Number :</span>
+                        <span class="bank-row-value">4866 0102 3156 539</span>
+                    </div>
                 </div>
             </div>
             
