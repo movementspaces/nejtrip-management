@@ -162,7 +162,7 @@ function App() {
     const needle = query.toLowerCase();
     return currentRows.filter(row =>
       active.columns.some(col =>
-        String(displayValue(col, row[col.name], relationOptions)).toLowerCase().includes(needle)
+        String(displayValue(col, row[col.name], relationOptions, row)).toLowerCase().includes(needle)
       )
     );
   }, [active, currentRows, query, relationOptions]);

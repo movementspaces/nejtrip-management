@@ -2,10 +2,12 @@ import React from 'react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
 function exportCSV(active, filteredRows, relationOptions) {
-  const headers = active.columns.map(c => c.label).join(',');
+  // Filter out computed columns from export
+  const exportColumns = active.columns.filter(col => !col.computed);
+  const headers = exportColumns.map(c => c.label).join(',');
   const rows = filteredRows.map(row =>
-    active.columns.map(col => {
-      const v = displayValue(col, row[col.name], relationOptions);
+    exportColumns.map(col => {
+      const v = displayValue(col, row[col.name], relationOptions, row);
       return `"${String(v).replace(/"/g, '""')}"`;
     }).join(',')
   );
@@ -200,7 +202,7 @@ export function TablePanel({
               >
                 {active.columns.slice(0, 6).map(col => (
                   <td key={col.name} style={s.td}>
-                    {displayValue(col, row[col.name], relationOptions)}
+                    {displayValue(col, row[col.name], relationOptions, row)}
                   </td>
                 ))}
                 <td style={s.td}>

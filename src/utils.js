@@ -39,7 +39,7 @@ export function emailToUsername(email = '') {
   return email.endsWith('@nejtrip.local') ? email.replace('@nejtrip.local', '') : email;
 }
 
-export function displayValue(column, value, relationOptions) {
+export function displayValue(column, value, relationOptions, row) {
   if (value === null || value === undefined || value === '') return '-';
   if (column.type === 'relation') {
     return relationOptions[column.target]?.find((option) => option.id === value)?.label || value;
@@ -48,6 +48,40 @@ export function displayValue(column, value, relationOptions) {
   if (column.type === 'boolean') return value ? 'Ya' : 'Tidak';
   if (column.type === 'rating') return `${value}/5`;
   if (column.type === 'datetime') return new Date(value).toLocaleString('id-ID');
+  
+  // Special handling for additional_charges: show count and total
+  if (column.name === 'additional_charges') {
+    try {
+      const charges = typeof value === 'string' ? JSON.parse(value) : value;
+      if (Array.isArray(charges) && charges.length > 0) {
+        const total = charges.reduce((sum, charge) => sum + Number(charge.amount || 0), 0);
+        return `${charges.length} item (${money.format(total)})`;
+      }
+      return '-';
+    } catch (e) {
+      return '-';
+    }
+  }
+  
+  // Computed column: total_price (package_price + additional_charges)
+  if (column.name === 'total_price' && row) {
+    const packagePrice = Number(row.package_price || 0);
+    let additionalTotal = 0;
+    
+    try {
+      const charges = typeof row.additional_charges === 'string' 
+        ? JSON.parse(row.additional_charges) 
+        : row.additional_charges;
+      if (Array.isArray(charges)) {
+        additionalTotal = charges.reduce((sum, charge) => sum + Number(charge.amount || 0), 0);
+      }
+    } catch (e) {
+      // ignore parse errors
+    }
+    
+    return money.format(packagePrice + additionalTotal);
+  }
+  
   // Special handling for notes field: extract kritik and saran (evaluations)
   if (column.name === 'notes' && column.type === 'text') {
     const textValue = String(value);

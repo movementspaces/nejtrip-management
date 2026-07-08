@@ -128,6 +128,9 @@ export function Modal({
                 margin: '18px 0 0',
               }}>
                 {active.columns.map(col => {
+                  // Skip computed columns (read-only, calculated fields)
+                  if (col.computed) return null;
+                  
                   // Hide payment_deadline when status is Lunas
                   if (activeKey === 'participants' && col.name === 'payment_deadline' && form.participant_status === 'Lunas') return null;
                   
