@@ -221,29 +221,79 @@ export function openWhatsAppLink(url) {
 
 export function formatMessageNewParticipant(participant, trip) {
   const isLunas = String(participant.participant_status || '').toLowerCase() === 'lunas';
+  const packagePrice = Number(participant.package_price || 0);
+  const dpAmount = Number(participant.dp_amount || 0);
+  const additionalChargesArray = participant.additional_charges || [];
+  const totalAdditionalCharges = Array.isArray(additionalChargesArray)
+    ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
+    : 0;
+  
+  const grandTotal = packagePrice + totalAdditionalCharges;
+  const remainingPayment = grandTotal - dpAmount;
+  
+  // Format price helper
+  const formatPrice = (price) => `Rp ${Number(price || 0).toLocaleString('id-ID')}`;
+  
+  // Build additional charges text
+  let additionalChargesText = '';
+  if (totalAdditionalCharges > 0 && Array.isArray(additionalChargesArray)) {
+    additionalChargesText = '\n\n*BIAYA TAMBAHAN*\n' + 
+      additionalChargesArray
+        .map(charge => `• ${charge.description}: ${formatPrice(charge.amount)}`)
+        .join('\n');
+  }
+  
+  // Build payment info section
+  let paymentInfo = `*RINCIAN BIAYA*
+• Harga Paket: ${formatPrice(packagePrice)}${additionalChargesText}
+• Total Tagihan: ${formatPrice(grandTotal)}`;
+  
+  if (dpAmount > 0) {
+    paymentInfo += `\n• DP Dibayar: ${formatPrice(dpAmount)}`;
+  }
+  
+  if (!isLunas && remainingPayment > 0) {
+    paymentInfo += `\n• Sisa Pembayaran: ${formatPrice(remainingPayment)}`;
+  }
+  
+  paymentInfo += `\n• Status Pembayaran: ${participant.participant_status}`;
+  
+  if (!isLunas && participant.payment_deadline) {
+    paymentInfo += `\n• Deadline Pelunasan: ${new Date(participant.payment_deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  }
+  
+  // Build bank details section (only if not lunas)
+  let bankDetails = '';
+  if (!isLunas && remainingPayment > 0) {
+    bankDetails = `
+
+*DETAIL REKENING PEMBAYARAN*
+• Bank: BRI (Bank Rakyat Indonesia)
+• Nama: Fitra Baadilla
+• No. Rekening: 4866 0102 3156 539
+
+Silakan transfer pembayaran sebesar *${formatPrice(remainingPayment)}* dan kirimkan bukti transfer ke nomor ini.`;
+  }
   
   const message = `
 *SELAMAT BERGABUNG DENGAN NEJTRIP!*
 
 Halo ${participant.full_name},
 
-Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi penting Anda:
+Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi lengkap Anda:
 
 *DATA PESERTA*
 • Nama: ${participant.full_name}
 • Trip: ${trip.trip_name}
 • Tanggal: ${new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} - ${new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-• Meeting Point: ${participant.meeting_point}
+• Meeting Point: ${participant.meeting_point || 'Akan diinformasikan'}
 
-*INFORMASI PEMBAYARAN*
-• Harga Paket: Rp ${Number(participant.package_price || 0).toLocaleString('id-ID')}
-• Status: ${participant.participant_status}${!isLunas ? `
-• Deadline Pembayaran: ${participant.payment_deadline ? new Date(participant.payment_deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Hubungi kami'}` : ''}
+${paymentInfo}${bankDetails}
 
 *PENTING*
-Pastikan data Anda sudah benar. Jika ada perubahan, segera hubungi kami melalui chat ini.
+Pastikan data Anda sudah benar. Jika ada perubahan atau sudah melakukan pembayaran, segera hubungi kami melalui chat ini.
 
-Terima kasih dan sampai jumpa di trip!
+Terima kasih dan sampai jumpa di trip! 🚀
 `.trim();
   
   return encodeURIComponent(message);
