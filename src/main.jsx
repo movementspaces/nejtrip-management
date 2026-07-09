@@ -251,6 +251,7 @@ function App() {
 
   function closeModal() {
     setIsModalOpen(false);
+    setShowExpenseTypeModal(false); // Also close expense type modal
     setEditing(null);
     setForm(defaultForm(active));
   }
@@ -883,7 +884,7 @@ function App() {
         {/* Dashboard, Expenses, Itineraries, atau Table biasa */}
         {activeKey === 'dashboard' ? (
           <DashboardView records={records} stats={stats} />
-        ) : activeKey === 'expenses' && isModalOpen ? (
+        ) : activeKey === 'expenses' && isModalOpen && !showExpenseTypeModal ? (
           <ExpenseModal
             isOpen={isModalOpen}
             editing={editing}
@@ -914,17 +915,11 @@ function App() {
               } catch (e) {
                 console.error('Error saving expenses:', e);
                 setMessage(e.message || 'Gagal menyimpan');
-              } finally {
-                setLoading(false);
-              }
-            }}
-          /> {
                 showToast('error', 'Gagal Menyimpan', e.message);
               } finally {
                 setLoading(false);
               }
             }}
-            onCancel={closeModal}
           />
         ) : activeKey === 'expenses' ? (
           <ExpensesPanel
