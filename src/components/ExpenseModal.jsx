@@ -8,6 +8,10 @@ const CATEGORIES = [
   'Perlengkapan', 'Tiket Masuk', 'Guide', 'Lain-lain',
 ];
 
+const OPERATIONAL_CATEGORIES = [
+  'Gaji', 'Kasbon', 'Bonus', 'Sewa', 'Utilitas', 'Pemeliharaan', 'Lain-lain',
+];
+
 function emptyVendorRow() {
   return { id: crypto.randomUUID(), vendor_id: '', employee_id: '', amount: '', notes: '' };
 }
@@ -171,6 +175,8 @@ export function ExpenseModal({
 }) {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
   const today = new Date().toISOString().split('T')[0];
+  const [expenseType, setExpenseType] = useState('Trip'); // 'Trip' or 'Operasional'
+  const [operationalCategory, setOperationalCategory] = useState('');
   const [selectedKey,  setSelectedKey]  = useState('');   // key dari buildDropdownOptions
   const [expenseDate,  setExpenseDate]  = useState(today);
   const [vendorRows,   setVendorRows]   = useState([emptyVendorRow()]);
@@ -185,6 +191,8 @@ export function ExpenseModal({
   useEffect(() => {
     if (!isOpen) return;
     if (editing) {
+      setExpenseType(editing.expense_type || 'Trip');
+      setOperationalCategory(editing.operational_category || '');
       setExpenseDate(editing.expense_date || today);
       // Cari key yang mengandung trip_id dari editing
       const match = dropdownOptions.find(o => o.tripIds.includes(editing.trip_id));
@@ -197,8 +205,12 @@ export function ExpenseModal({
         setCustomRows([{ id: 'e', expense_category: editing.expense_category || '', description: editing.notes || '', amount: editing.amount || '' }]);
       }
     } else {
-      setSelectedKey(''); setExpenseDate(today);
-      setVendorRows([emptyVendorRow()]); setCustomRows([emptyCustomRow()]);
+      setExpenseType('Trip');
+      setOperationalCategory('');
+      setSelectedKey(''); 
+      setExpenseDate(today);
+      setVendorRows([emptyVendorRow()]); 
+      setCustomRows([emptyCustomRow()]);
     }
   }, [isOpen, editing]);
 
@@ -235,10 +247,16 @@ export function ExpenseModal({
 
   function handleSave() {
     const items = [];
-    const tripIds = selectedTripIds.length > 0 ? selectedTripIds : [null];
+    // For operational expenses, tripIds can be [null]
+    const tripIds = expenseType === 'Operasional' ? [null] : (selectedTripIds.length > 0 ? selectedTripIds : [null]);
 
     tripIds.forEach(tid => {
-      const base = { trip_id: tid, expense_date: expenseDate };
+      const base = { 
+        trip_id: tid, 
+        expense_date: expenseDate,
+        expense_type: expenseType,
+        operational_category: expenseType === 'Operasional' ? operationalCategory : null
+      };
 
       vendorRows.forEach(r => {
         if (!r.amount) return;
@@ -246,11 +264,10 @@ export function ExpenseModal({
         items.push({
           ...base,
           vendor_id: r.vendor_id || null,
+          employee_id: r.employee_id || null,
           expense_category: r.notes || 'Vendor',
           amount: parseRupiah(r.amount),
           notes: emp ? `Penyewa: ${emp.label}` : null,
-          // external_item: false,
-          // receipt_url: null,
         });
       });
 
@@ -259,11 +276,10 @@ export function ExpenseModal({
         items.push({
           ...base,
           vendor_id: null,
+          employee_id: null,
           expense_category: r.expense_category || 'Lain-lain',
           amount: parseRupiah(r.amount),
           notes: r.description || null,
-          // external_item: false,
-          // receipt_url: null,
         });
       });
     });
@@ -294,12 +310,32 @@ export function ExpenseModal({
         {/* Body */}
         <div style={s.body}>
 
-          {/* Trip + Tanggal */}
+          {/* Expense Type + Tanggal */}
           <div style={{
             display: 'grid',
             gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
             gap: 12,
           }}>
+            <div>
+              <span style={s.labelStyle}>Tipe Pengeluaran</span>
+              <select style={s.select} value={expenseType} onChange={e => {
+                setExpenseType(e.target.value);
+                if (e.target.value === 'Operasional') {
+                  setSelectedKey(''); // Clear trip selection for operational
+                }
+              }}>
+                <option value="Trip">Pengeluaran Trip</option>
+                <option value="Operasional">Pengeluaran Operasional</option>
+              </select>
+            </div>
+            <div>
+              <span style={s.labelStyle}>Tanggal Biaya</span>
+              <input type="date" style={s.input} value={expenseDate} onChange={e => setExpenseDate(e.target.value)} />
+            </div>
+          </div>
+
+          {/* Trip Selection (only for Trip type) */}
+          {expenseType === 'Trip' && (
             <div>
               <span style={s.labelStyle}>Trip</span>
               <select style={s.select} value={selectedKey} onChange={e => setSelectedKey(e.target.value)}>
@@ -309,7 +345,7 @@ export function ExpenseModal({
                 ))}
               </select>
 
-            {/* Hint jumlah trip yang tercakup */}
+              {/* Hint jumlah trip yang tercakup */}
               {selectedOption && (
                 <div style={s.tripHint}>
                   <span style={{ ...s.tripHintBadge, background: '#f0fdf4', color: '#15803d' }}>INDIVIDUAL</span>
@@ -317,11 +353,20 @@ export function ExpenseModal({
                 </div>
               )}
             </div>
+          )}
+
+          {/* Operational Category (only for Operasional type) */}
+          {expenseType === 'Operasional' && (
             <div>
-              <span style={s.labelStyle}>Tanggal Biaya</span>
-              <input type="date" style={s.input} value={expenseDate} onChange={e => setExpenseDate(e.target.value)} />
+              <span style={s.labelStyle}>Kategori Operasional</span>
+              <select style={s.select} value={operationalCategory} onChange={e => setOperationalCategory(e.target.value)}>
+                <option value="">— Pilih Kategori —</option>
+                {OPERATIONAL_CATEGORIES.map(c => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
             </div>
-          </div>
+          )}
 
           {/* ── Vendor rows ── */}
           <div style={s.section}>
