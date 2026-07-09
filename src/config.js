@@ -179,7 +179,11 @@ export const tables = [
       field('position', 'Posisi'),
       field('id_number', 'No. KTP', 'text'),
       field('phone', 'Telepon'),
-      field('email', 'Email', 'email')
+      field('email', 'Email', 'email'),
+      field('salary_amount', 'Gaji Pokok', 'currency'),
+      field('bank_name', 'Bank'),
+      field('bank_account_number', 'No. Rekening'),
+      field('bank_account_name', 'Nama Rekening')
     ]
   },
   {
@@ -243,6 +247,24 @@ export const tables = [
       relation('trip_id', 'Trip', 'trips'),
       field('notes', 'Kritik & Saran', 'text')
     ]
+  },
+  {
+    key: 'employee_earnings',
+    label: 'Penghasilan Karyawan',
+    title: 'Tracking Penghasilan Karyawan',
+    description: 'Catat gaji, bonus, kasbon, dan slip penghasilan karyawan per bulan.',
+    columns: [
+      relation('employee_id', 'Karyawan', 'employees'),
+      field('period_month', 'Periode (YYYY-MM)', 'text', true),
+      field('salary_amount', 'Gaji Pokok', 'currency'),
+      field('bonus_amount', 'Bonus', 'currency'),
+      field('loan_amount', 'Kasbon/Pinjaman', 'currency'),
+      field('deduction_amount', 'Potongan', 'currency'),
+      { name: 'total_earnings', label: 'Total Bersih', type: 'currency', computed: true },
+      field('paid_status', 'Status', 'select', false, ['Belum Lunas', 'Lunas']),
+      field('payment_date', 'Tanggal Bayar', 'date'),
+      field('notes', 'Catatan', 'text')
+    ]
   }
 ];
 
@@ -268,6 +290,7 @@ export const navIconMap = {
   payments: CreditCard,
   follow_ups: Bell,
   employees: UserCheck,
+  employee_earnings: DollarSign,
   vendors: MapPin,
   trip_transports: TrendingUp,
   participant_transports: Ticket,
@@ -290,7 +313,7 @@ export const navSections = [
   },
   {
     title: 'Data Master',
-    keys: ['vendors', 'employees', 'evaluations']
+    keys: ['vendors', 'employees', 'employee_earnings', 'evaluations']
   }
 ];
 
