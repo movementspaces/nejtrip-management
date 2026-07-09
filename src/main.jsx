@@ -20,6 +20,7 @@ import { ConfirmModal }  from './components/ConfirmModal.jsx';
 import { ChatPreviewModal } from './components/ChatPreviewModal.jsx';
 import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
+import { ExpenseTypeSelectionModal } from './components/ExpenseTypeSelectionModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
 import { ItinerarySimpleForm } from './components/ItinerarySimpleForm.jsx';
 import { ItinerarySimpleEditForm } from './components/ItinerarySimpleEditForm.jsx';
@@ -94,6 +95,10 @@ function App() {
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [profileForm, setProfileForm] = useState({ full_name: '', username: '', editMode: null });
   const [editingTrip, setEditingTrip] = useState(null); // For itinerary edit mode
+  
+  // Expense type selection modal
+  const [showExpenseTypeModal, setShowExpenseTypeModal] = useState(false);
+  const [selectedExpenseType, setSelectedExpenseType] = useState('Trip');
   
   // Confirm modal state
   const [confirmModal, setConfirmModal] = useState({
@@ -218,6 +223,13 @@ function App() {
   function openCreateModal() {
     setModalMode('add');
     setEditing(null);
+    
+    // For expenses, show type selection modal first
+    if (active.key === 'expenses') {
+      setShowExpenseTypeModal(true);
+      return;
+    }
+    
     const newForm = defaultForm(active);
     if (active.key === 'trips') {
       // kode akan di-generate saat user pilih trip_type
@@ -229,6 +241,12 @@ function App() {
     }
     setForm(newForm);
     setIsModalOpen(true);
+  }
+  
+  function handleExpenseTypeSelection(expenseType) {
+    setSelectedExpenseType(expenseType);
+    setShowExpenseTypeModal(false);
+    setIsModalOpen(true); // Open ExpenseModal with selected type
   }
 
   function closeModal() {
@@ -866,13 +884,17 @@ function App() {
         {activeKey === 'dashboard' ? (
           <DashboardView records={records} stats={stats} />
         ) : activeKey === 'expenses' && isModalOpen ? (
-          <ExpenseForm
+          <ExpenseModal
+            isOpen={isModalOpen}
             editing={editing}
             trips={records.trips || []}
-            vendors={records.vendors || []}
-            employees={records.employees || []}
+            vendorOptions={(records.vendors || []).map(v => ({ id: v.id, label: `${v.vendor_name} - ${v.vendor_type || ''}` }))}
+            vendorRecords={records.vendors || []}
+            employeeOptions={(records.employees || []).map(e => ({ id: e.id, label: e.full_name }))}
             loading={loading}
             message={message}
+            initialExpenseType={selectedExpenseType}
+            onClose={closeModal}
             onSave={async (items) => {
               if (!supabase || !session) return;
               setLoading(true); setMessage('');
@@ -890,6 +912,13 @@ function App() {
                 closeModal();
                 showToast('success', 'Pengeluaran Disimpan', `${items.length} pengeluaran berhasil disimpan.`);
               } catch (e) {
+                console.error('Error saving expenses:', e);
+                setMessage(e.message || 'Gagal menyimpan');
+              } finally {
+                setLoading(false);
+              }
+            }}
+          /> {
                 showToast('error', 'Gagal Menyimpan', e.message);
               } finally {
                 setLoading(false);
@@ -1370,6 +1399,13 @@ function App() {
             setChatPreviewModal(prev => ({ ...prev, isOpen: false }));
           }
         }}
+      />
+      
+      {/* Expense Type Selection Modal */}
+      <ExpenseTypeSelectionModal
+        isOpen={showExpenseTypeModal}
+        onClose={() => setShowExpenseTypeModal(false)}
+        onSelectType={handleExpenseTypeSelection}
       />
 
       {/* Profile Edit Modal */}

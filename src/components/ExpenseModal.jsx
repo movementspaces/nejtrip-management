@@ -172,10 +172,11 @@ export function ExpenseModal({
   trips,                  // ← sekarang terima array trip lengkap (bukan tripOptions flat)
   vendorOptions, vendorRecords, employeeOptions,
   loading, message, onClose, onSave,
+  initialExpenseType = 'Trip',  // NEW: initial expense type from selection modal
 }) {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
   const today = new Date().toISOString().split('T')[0];
-  const [expenseType, setExpenseType] = useState('Trip'); // 'Trip' or 'Operasional'
+  const [expenseType, setExpenseType] = useState(initialExpenseType); // Use initial value
   const [operationalCategory, setOperationalCategory] = useState('');
   const [selectedKey,  setSelectedKey]  = useState('');   // key dari buildDropdownOptions
   const [expenseDate,  setExpenseDate]  = useState(today);
@@ -205,14 +206,14 @@ export function ExpenseModal({
         setCustomRows([{ id: 'e', expense_category: editing.expense_category || '', description: editing.notes || '', amount: editing.amount || '' }]);
       }
     } else {
-      setExpenseType('Trip');
+      setExpenseType(initialExpenseType); // Use initial value from props
       setOperationalCategory('');
       setSelectedKey(''); 
       setExpenseDate(today);
       setVendorRows([emptyVendorRow()]); 
       setCustomRows([emptyCustomRow()]);
     }
-  }, [isOpen, editing]);
+  }, [isOpen, editing, initialExpenseType]);
 
   if (!isOpen) return null;
 
