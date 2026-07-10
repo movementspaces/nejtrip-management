@@ -172,11 +172,10 @@ export function ExpenseModal({
   trips,                  // ← sekarang terima array trip lengkap (bukan tripOptions flat)
   vendorOptions, vendorRecords, employeeOptions,
   loading, message, onClose, onSave,
-  initialExpenseType = 'Trip',  // NEW: initial expense type from selection modal
 }) {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
   const today = new Date().toISOString().split('T')[0];
-  const [expenseType, setExpenseType] = useState(initialExpenseType); // Use initial value
+  const [expenseType, setExpenseType] = useState('Trip');
   const [operationalCategory, setOperationalCategory] = useState('');
   const [selectedKey,  setSelectedKey]  = useState('');   // key dari buildDropdownOptions
   const [expenseDate,  setExpenseDate]  = useState(today);
@@ -195,25 +194,45 @@ export function ExpenseModal({
       setExpenseType(editing.expense_type || 'Trip');
       setOperationalCategory(editing.operational_category || '');
       setExpenseDate(editing.expense_date || today);
-      // Cari key yang mengandung trip_id dari editing
-      const match = dropdownOptions.find(o => o.tripIds.includes(editing.trip_id));
-      setSelectedKey(match ? match.key : '');
+      
+      // Cari key yang mengandung trip_id dari editing (only for Trip expenses)
+      if (editing.expense_type === 'Trip' && editing.trip_id) {
+        const match = dropdownOptions.find(o => o.tripIds.includes(editing.trip_id));
+        setSelectedKey(match ? match.key : '');
+      } else {
+        setSelectedKey('');
+      }
+      
+      // Load editing data into appropriate rows
       if (editing.vendor_id) {
-        setVendorRows([{ id: 'e', vendor_id: editing.vendor_id, employee_id: editing.approved_by || '', amount: editing.amount || '', notes: editing.expense_category || '' }]);
+        // Vendor expense
+        setVendorRows([{ 
+          id: 'e', 
+          vendor_id: editing.vendor_id, 
+          employee_id: editing.employee_id || '', 
+          amount: String(editing.amount || ''), 
+          notes: '' // Notes field for keterangan, not category
+        }]);
         setCustomRows([emptyCustomRow()]);
       } else {
+        // Custom expense
         setVendorRows([emptyVendorRow()]);
-        setCustomRows([{ id: 'e', expense_category: editing.expense_category || '', description: editing.notes || '', amount: editing.amount || '' }]);
+        setCustomRows([{ 
+          id: 'e', 
+          expense_category: editing.expense_category || '', 
+          description: editing.notes || '', 
+          amount: String(editing.amount || '') 
+        }]);
       }
     } else {
-      setExpenseType(initialExpenseType); // Use initial value from props
+      setExpenseType('Trip');
       setOperationalCategory('');
       setSelectedKey(''); 
       setExpenseDate(today);
       setVendorRows([emptyVendorRow()]); 
       setCustomRows([emptyCustomRow()]);
     }
-  }, [isOpen, editing, initialExpenseType]);
+  }, [isOpen, editing, dropdownOptions.length]);
 
   if (!isOpen) return null;
 
@@ -250,6 +269,18 @@ export function ExpenseModal({
     const items = [];
     // For operational expenses, tripIds can be [null]
     const tripIds = expenseType === 'Operasional' ? [null] : (selectedTripIds.length > 0 ? selectedTripIds : [null]);
+    
+    // Validation for operational expenses
+    if (expenseType === 'Operasional' && !operationalCategory) {
+      alert('Silakan pilih kategori operasional');
+      return;
+    }
+    
+    // Validation for trip expenses
+    if (expenseType === 'Trip' && tripIds[0] === null) {
+      alert('Silakan pilih trip');
+      return;
+    }
 
     tripIds.forEach(tid => {
       const base = { 
@@ -261,14 +292,16 @@ export function ExpenseModal({
 
       vendorRows.forEach(r => {
         if (!r.amount) return;
+        const vendor = (vendorRecords || []).find(v => v.id === r.vendor_id);
         const emp = (employeeOptions || []).find(e => e.id === r.employee_id);
+        
         items.push({
           ...base,
           vendor_id: r.vendor_id || null,
           employee_id: r.employee_id || null,
-          expense_category: r.notes || 'Vendor',
+          expense_category: vendor?.vendor_name || 'Vendor',
           amount: parseRupiah(r.amount),
-          notes: emp ? `Penyewa: ${emp.label}` : null,
+          notes: r.notes || (emp ? `Penyewa: ${emp.label}` : null),
         });
       });
 
@@ -285,7 +318,11 @@ export function ExpenseModal({
       });
     });
 
-    if (items.length === 0) return;
+    if (items.length === 0) {
+      alert('Silakan isi minimal 1 pengeluaran dengan jumlah');
+      return;
+    }
+    
     onSave(items);
   }
 
@@ -311,7 +348,7 @@ export function ExpenseModal({
         {/* Body */}
         <div style={s.body}>
 
-          {/* Expense Type + Tanggal */}
+          {/* Tipe Pengeluaran + Tanggal */}
           <div style={{
             display: 'grid',
             gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
@@ -422,8 +459,10 @@ export function ExpenseModal({
                         placeholder="Harga"
                         value={row.amount ? formatRupiah(row.amount) : ''}
                         onChange={e => {
-                          updateVendor(row.id, 'amount', e.target.value.replace(/\D/g, ''));
-                          setVendorRows(rows => rows.map(r => r.id === row.id ? { ...r, _edited: true } : r));
+                          const numValue = e.target.value.replace(/\D/g, '');
+                          setVendorRows(rows => rows.map(r => 
+                            r.id === row.id ? { ...r, amount: numValue, _edited: true } : r
+                          ));
                         }}
                       />
                       <button style={{ ...s.deleteBtn, flexShrink: 0, opacity: vendorRows.length === 1 ? .4 : 1 }}

@@ -6,6 +6,15 @@ import { TripSelectionModal } from './TripSelectionModal.jsx';
 const BLUE = '#1e9dbf';
 const ORANGE = '#f5921e';
 
+// Rupiah formatting functions
+function formatRupiah(val) {
+  const n = Number(String(val).replace(/\D/g, '')) || 0;
+  return n === 0 ? '' : n.toLocaleString('id-ID');
+}
+function parseRupiah(str) {
+  return Number(String(str).replace(/\./g, '').replace(',', '.')) || 0;
+}
+
 const s = {
   wrapper: { display: 'flex', flexDirection: 'column', gap: 20 },
   
@@ -391,9 +400,9 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
                       <div style={s.formGroup}>
                         <label style={s.label}>Jumlah (Rp)</label>
                         <input
-                          type="number"
-                          value={exp.amount}
-                          onChange={e => updateVendorExpense(idx, 'amount', e.target.value)}
+                          type="text"
+                          value={exp.amount ? formatRupiah(exp.amount) : ''}
+                          onChange={e => updateVendorExpense(idx, 'amount', e.target.value.replace(/\D/g, ''))}
                           placeholder="0"
                           style={s.input}
                         />
@@ -457,9 +466,9 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
                       <div style={s.formGroup}>
                         <label style={s.label}>Jumlah (Rp)</label>
                         <input
-                          type="number"
-                          value={exp.amount}
-                          onChange={e => updateCustomExpense(idx, 'amount', e.target.value)}
+                          type="text"
+                          value={exp.amount ? formatRupiah(exp.amount) : ''}
+                          onChange={e => updateCustomExpense(idx, 'amount', e.target.value.replace(/\D/g, ''))}
                           placeholder="0"
                           style={s.input}
                         />
@@ -539,9 +548,9 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
                       <div style={s.formGroup}>
                         <label style={s.label}>Jumlah (Rp)</label>
                         <input
-                          type="number"
-                          value={exp.amount}
-                          onChange={e => updateSalaryExpense(idx, 'amount', e.target.value)}
+                          type="text"
+                          value={exp.amount ? formatRupiah(exp.amount) : ''}
+                          onChange={e => updateSalaryExpense(idx, 'amount', e.target.value.replace(/\D/g, ''))}
                           placeholder="0"
                           style={s.input}
                         />

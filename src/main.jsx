@@ -20,7 +20,6 @@ import { ConfirmModal }  from './components/ConfirmModal.jsx';
 import { ChatPreviewModal } from './components/ChatPreviewModal.jsx';
 import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
-import { ExpenseTypeSelectionModal } from './components/ExpenseTypeSelectionModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
 import { ItinerarySimpleForm } from './components/ItinerarySimpleForm.jsx';
 import { ItinerarySimpleEditForm } from './components/ItinerarySimpleEditForm.jsx';
@@ -95,10 +94,6 @@ function App() {
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [profileForm, setProfileForm] = useState({ full_name: '', username: '', editMode: null });
   const [editingTrip, setEditingTrip] = useState(null); // For itinerary edit mode
-  
-  // Expense type selection modal
-  const [showExpenseTypeModal, setShowExpenseTypeModal] = useState(false);
-  const [selectedExpenseType, setSelectedExpenseType] = useState('Trip');
   
   // Confirm modal state
   const [confirmModal, setConfirmModal] = useState({
@@ -224,9 +219,9 @@ function App() {
     setModalMode('add');
     setEditing(null);
     
-    // For expenses, show type selection modal first
+    // For expenses, open modal directly (no type selection modal)
     if (active.key === 'expenses') {
-      setShowExpenseTypeModal(true);
+      setIsModalOpen(true);
       return;
     }
     
@@ -243,15 +238,8 @@ function App() {
     setIsModalOpen(true);
   }
   
-  function handleExpenseTypeSelection(expenseType) {
-    setSelectedExpenseType(expenseType);
-    setShowExpenseTypeModal(false);
-    setIsModalOpen(true); // Open ExpenseModal with selected type
-  }
-
   function closeModal() {
     setIsModalOpen(false);
-    setShowExpenseTypeModal(false); // Also close expense type modal
     setEditing(null);
     setForm(defaultForm(active));
   }
@@ -884,7 +872,7 @@ function App() {
         {/* Dashboard, Expenses, Itineraries, atau Table biasa */}
         {activeKey === 'dashboard' ? (
           <DashboardView records={records} stats={stats} />
-        ) : activeKey === 'expenses' && isModalOpen && !showExpenseTypeModal ? (
+        ) : activeKey === 'expenses' && isModalOpen ? (
           <ExpenseModal
             isOpen={isModalOpen}
             editing={editing}
@@ -894,7 +882,6 @@ function App() {
             employeeOptions={(records.employees || []).map(e => ({ id: e.id, label: e.full_name }))}
             loading={loading}
             message={message}
-            initialExpenseType={selectedExpenseType}
             onClose={closeModal}
             onSave={async (items) => {
               if (!supabase || !session) return;
@@ -1394,13 +1381,6 @@ function App() {
             setChatPreviewModal(prev => ({ ...prev, isOpen: false }));
           }
         }}
-      />
-      
-      {/* Expense Type Selection Modal */}
-      <ExpenseTypeSelectionModal
-        isOpen={showExpenseTypeModal}
-        onClose={() => setShowExpenseTypeModal(false)}
-        onSelectType={handleExpenseTypeSelection}
       />
 
       {/* Profile Edit Modal */}
