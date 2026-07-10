@@ -586,7 +586,15 @@ export function DashboardView({ records, stats }) {
               🚀 Trip Hari Ini
             </h3>
             <p className="text-gray-600 text-xs">
-              {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
+              {(() => {
+                const d = new Date();
+                const weekdays = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                const day = d.getDate();
+                const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                const month = monthNames[d.getMonth()];
+                const weekday = weekdays[d.getDay()];
+                return `${weekday}, ${day} ${month}`;
+              })()}
             </p>
           </div>
           

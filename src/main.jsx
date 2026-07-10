@@ -932,7 +932,14 @@ function App() {
               {/* Date */}
               <div className="flex flex-col items-end">
                 <span className="text-gray-900 text-lg font-bold">
-                  {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase()}
+                  {(() => {
+                    const d = new Date();
+                    const day = d.getDate();
+                    const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                    const month = monthNames[d.getMonth()];
+                    const year = d.getFullYear();
+                    return `${day} ${month} ${year}`.toUpperCase();
+                  })()}
                 </span>
                 <span className="text-gray-700 text-xs font-medium mt-1">
                   {new Date().toLocaleDateString('id-ID', { weekday: 'long' })}

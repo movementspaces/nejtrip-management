@@ -1,6 +1,25 @@
 import { money } from './config.js';
 import { labelFields } from './config.js';
 
+// Helper function for consistent date formatting: dd-mm-yyyy
+export function formatDate(date, options = {}) {
+  if (!date) return '-';
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '-';
+  
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  
+  // If format option is specified
+  if (options.format === 'long') {
+    const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    return `${d.getDate()} ${monthNames[d.getMonth()]} ${year}`;
+  }
+  
+  return `${day}-${month}-${year}`;
+}
+
 export function defaultForm(table) {
   return table.columns.reduce((acc, column) => {
     // Skip computed columns (virtual/calculated fields)
@@ -51,7 +70,17 @@ export function displayValue(column, value, relationOptions, row) {
   if (column.type === 'currency') return money.format(Number(value || 0));
   if (column.type === 'boolean') return value ? 'Ya' : 'Tidak';
   if (column.type === 'rating') return `${value}/5`;
-  if (column.type === 'datetime') return new Date(value).toLocaleString('id-ID');
+  if (column.type === 'datetime') {
+    // Format: dd-mm-yyyy HH:MM
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return '-';
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${day}-${month}-${year} ${hours}:${minutes}`;
+  }
   
   // Special handling for additional_charges: show count and total
   if (column.name === 'additional_charges') {
@@ -286,13 +315,13 @@ Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi penting A
 📋 *DATA PESERTA*
 • Nama: ${participant.full_name}
 • Trip: ${trip.trip_name}
-• Tanggal: ${new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} - ${new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+• Tanggal: ${formatDate(trip.start_date, { format: 'long' })} - ${formatDate(trip.end_date, { format: 'long' })}
 • Meeting Point: ${participant.meeting_point}
 
 💰 *INFORMASI PEMBAYARAN*
 • Harga Paket: Rp ${Number(participant.package_price || 0).toLocaleString('id-ID')}
 • Status: ${participant.participant_status}
-• Deadline Pembayaran: ${participant.payment_deadline ? new Date(participant.payment_deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Hubungi kami'}
+• Deadline Pembayaran: ${participant.payment_deadline ? formatDate(participant.payment_deadline, { format: 'long' }) : 'Hubungi kami'}
 
 ⚠️ *PENTING*
 Pastikan data Anda sudah benar. Jika ada perubahan, segera hubungi kami melalui chat ini.
@@ -366,7 +395,7 @@ export function formatMessageNewParticipant(participant, trip) {
   paymentInfo += `\n• Status Pembayaran: ${participant.participant_status}`;
   
   if (!isLunas && participant.payment_deadline) {
-    paymentInfo += `\n• Deadline Pelunasan: ${new Date(participant.payment_deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+    paymentInfo += `\n• Deadline Pelunasan: ${formatDate(participant.payment_deadline, { format: 'long' })}`;
   }
   
   // Build bank details section (only if not lunas)
@@ -392,7 +421,7 @@ Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi lengkap A
 *DATA PESERTA*
 • Nama: ${participant.full_name}
 • Trip: ${trip.trip_name}
-• Tanggal: ${new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} - ${new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+• Tanggal: ${formatDate(trip.start_date, { format: 'long' })} - ${formatDate(trip.end_date, { format: 'long' })}
 • Meeting Point: ${participant.meeting_point || 'Akan diinformasikan'}
 
 ${paymentInfo}${bankDetails}
@@ -419,8 +448,8 @@ Berikut adalah itinerary terbaru perjalanan kita:
 ${itineraryList}
 
 *JADWAL*
-• Mulai: ${new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-• Selesai: ${new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+• Mulai: ${formatDate(trip.start_date, { format: 'long' })}
+• Selesai: ${formatDate(trip.end_date, { format: 'long' })}
 
 Mohon konfirmasi bahwa Anda sudah menerima update ini.
 
@@ -472,9 +501,9 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
   // Remaining payment = grand total + additional charges - DP
   const remainingPayment = grandTotal + totalAdditionalCharges - dpAmount;
   
-  const tripDateStart = new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  const invoiceDateStr = new Date(invoiceDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const tripDateStart = formatDate(trip.start_date, { format: 'long' });
+  const tripDateEnd = formatDate(trip.end_date, { format: 'long' });
+  const invoiceDateStr = formatDate(invoiceDate, { format: 'long' });
   
   // Calculate duration in days and nights
   const startDate = new Date(trip.start_date);
@@ -1111,9 +1140,9 @@ export function formatInvoiceMessage(participant, trip, invoiceNumber, invoiceDa
     }).format(Number(price || 0));
   };
 
-  const tripDateStart = new Date(trip.start_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  const invoiceDateStr = new Date(invoiceDate || new Date()).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const tripDateStart = formatDate(trip.start_date, { format: 'long' });
+  const tripDateEnd = formatDate(trip.end_date, { format: 'long' });
+  const invoiceDateStr = formatDate(invoiceDate || new Date(), { format: 'long' });
   const packagePrice = Number(participant.package_price || trip.package_price || 0);
   
   // Calculate total additional charges
