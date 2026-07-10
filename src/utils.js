@@ -977,7 +977,8 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
  * Convert invoice HTML to PDF and download/send
  */
 export async function generateInvoicePDF(participant, trip, invoiceNumber, invoiceDate) {
-  const { jsPDF } = await import('jspdf');
+  // Import libraries - use default imports for better compatibility
+  const jsPDF = (await import('jspdf')).default;
   const html2canvas = (await import('html2canvas')).default;
 
   // Logo Nejtrip (white version) - inline SVG avoids flaky image loading in html2canvas
