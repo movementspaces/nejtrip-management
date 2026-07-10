@@ -476,6 +476,13 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
   const tripDateEnd = new Date(trip.end_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const invoiceDateStr = new Date(invoiceDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   
+  // Calculate duration in days and nights
+  const startDate = new Date(trip.start_date);
+  const endDate = new Date(trip.end_date);
+  const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+  const nightsCount = durationDays - 1;
+  const durationText = nightsCount > 0 ? `${durationDays} hari ${nightsCount} malam` : `${durationDays} hari`;
+  
   const formatPrice = (price) => {
     const num = Number(price || 0);
     return new Intl.NumberFormat('id-ID', {
@@ -486,7 +493,7 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
   };
 
   // Generate additional charges rows for table
-  const additionalChargesRows = Array.isArray(additionalChargesArray)
+  const additionalChargesRows = Array.isArray(additionalChargesArray) && additionalChargesArray.length > 0
     ? additionalChargesArray.map(charge => `
                     <tr>
                         <td colspan="2">${charge.description}</td>
@@ -494,6 +501,13 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                     </tr>
                 `).join('')
     : '';
+  
+  // Default facilities text with dynamic nights count
+  const defaultFacilities = nightsCount > 0 
+    ? `Penginapan ${nightsCount} malam, Makan 3x sehari selama trip, Retribusi Wisata, Speed Boat, Alat Snorkeling, Tour Guide, Air mineral selama trip, Dokumentasi (underwater insta 360 x5)`
+    : `Makan 3x sehari selama trip, Retribusi Wisata, Speed Boat, Alat Snorkeling, Tour Guide, Air mineral selama trip, Dokumentasi (underwater insta 360 x5)`;
+  
+  const facilitiesText = trip.notes || defaultFacilities;
 
   return `
 <!DOCTYPE html>
@@ -636,6 +650,36 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             font-size: 11.5px;
             color: #595959;
             line-height: 1.55;
+        }
+        
+        .table-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #735610;
+            margin: 24px 0 10px;
+            letter-spacing: 0;
+        }
+        
+        .facilities-section {
+            margin: 24px 0;
+            padding: 14px 16px;
+            background: #fff8ed;
+            border-left: 3px solid #f08a2c;
+            border-radius: 4px;
+        }
+        
+        .facilities-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #735610;
+            letter-spacing: 0;
+            margin-bottom: 8px;
+        }
+        
+        .facilities-text {
+            font-size: 11.5px;
+            color: #595959;
+            line-height: 1.65;
         }
         
         table {
@@ -812,13 +856,6 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             align-items: baseline;
             gap: 4px;
         }
-
-        .notes-section {
-            margin: 20px 0 0;
-            padding: 14px 16px;
-            background: #fafafa;
-            border-radius: 4px;
-        }
     </style>
 </head>
 <body>
@@ -870,11 +907,12 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                 <div class="trip-info-title">${trip.trip_name}</div>
                 <div class="trip-info-text">
                     <div class="trip-meta"><strong>${trip.trip_type}</strong><span> - </span><span>${trip.trip_category}</span></div>
-                    <div class="trip-meta"><strong>Duration :</strong><span>${tripDateStart} - ${tripDateEnd}</span></div>
+                    <div class="trip-meta"><strong>Duration :</strong><span>${durationText}</span></div>
                 </div>
             </div>
             
-            <!-- Items Table -->
+            <!-- Package Table -->
+            <div class="table-section-title">Trip Package</div>
             <table>
                 <thead>
                     <tr>
@@ -889,20 +927,42 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                         <td style="text-align: center;">1</td>
                         <td>${formatPrice(grandTotal)}</td>
                     </tr>
+                </tbody>
+            </table>
+            
+            ${additionalChargesRows ? `
+            <!-- Add-ons Table -->
+            <div class="table-section-title">Additional Charges / Add-ons</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th style="width: 70px; text-align: center;">Qty</th>
+                        <th style="width: 132px;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
                     ${additionalChargesRows}
                 </tbody>
             </table>
+            ` : ''}
+            
+            <!-- Facilities Section -->
+            <div class="facilities-section">
+                <div class="facilities-title">FACILITIES</div>
+                <div class="facilities-text">${facilitiesText}</div>
+            </div>
             
             <!-- Totals Section -->
             <div class="totals">
                 <div class="total-row">
-                    <div class="total-label">Subtotal :</div>
+                    <div class="total-label">Package Total :</div>
                     <div class="total-value">${formatPrice(grandTotal)}</div>
                 </div>
                 
                 ${totalAdditionalCharges > 0 ? `
                 <div class="total-row">
-                    <div class="total-label">Additional Charges :</div>
+                    <div class="total-label">Add-ons Total :</div>
                     <div class="total-value">${formatPrice(totalAdditionalCharges)}</div>
                 </div>
                 ` : ''}
@@ -952,14 +1012,6 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                     </div>
                 </div>
             </div>
-            
-            <!-- Notes -->
-            ${trip.notes ? `
-            <div class="notes-section">
-                <div class="label">Trip Includes</div>
-                <div class="trip-info-text">${trip.notes}</div>
-            </div>
-            ` : ''}
         </div>
         
         <!-- Footer -->
