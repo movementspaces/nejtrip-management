@@ -70,6 +70,15 @@ export function displayValue(column, value, relationOptions, row) {
   if (column.type === 'currency') return money.format(Number(value || 0));
   if (column.type === 'boolean') return value ? 'Ya' : 'Tidak';
   if (column.type === 'rating') return `${value}/5`;
+  if (column.type === 'date') {
+    // Format: dd-mm-yyyy
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return '-';
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+  }
   if (column.type === 'datetime') {
     // Format: dd-mm-yyyy HH:MM
     const d = new Date(value);
