@@ -140,6 +140,8 @@ export function getUniqueExpenses(expenses, trips) {
 
   (expenses || []).forEach(e => {
     const trip = tripMap[e.trip_id];
+    
+    // For Via Pelni trips with same batch, deduplicate based on key
     if (trip && trip.trip_type === 'Via Pelni') {
       const batch = extractBatch(trip.trip_name) || 'Tanpa Batch';
       const key = `${batch}::${e.expense_category}::${e.expense_date}::${e.vendor_id}::${e.amount}::${e.notes}`;
@@ -148,9 +150,18 @@ export function getUniqueExpenses(expenses, trips) {
         unique.push(e);
       }
     } else {
+      // Include: non-Pelni trip expenses AND operational expenses (trip_id = null)
       unique.push(e);
     }
   });
+  
+  console.log('getUniqueExpenses:', {
+    total: expenses?.length || 0,
+    unique: unique.length,
+    operational: unique.filter(e => !e.trip_id).length,
+    tripExpenses: unique.filter(e => e.trip_id).length
+  });
+  
   return unique;
 }
 
@@ -186,6 +197,15 @@ export function buildStats(records) {
   const income = actualIncome;
   
   const expense = uniqueExpenses.reduce((total, row) => total + Number(row.amount || 0), 0);
+  
+  console.log('buildStats:', {
+    totalExpenses: uniqueExpenses.length,
+    expenseAmount: expense,
+    income,
+    cashFlow: income - expense,
+    operationalExpenses: uniqueExpenses.filter(e => e.expense_type === 'Operasional').length,
+    tripExpenses: uniqueExpenses.filter(e => e.expense_type === 'Trip').length
+  });
   
   return {
     trips: (records.trips || []).length,
