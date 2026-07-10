@@ -450,6 +450,52 @@ function App() {
           }
         }
       }
+      
+      // Handle expense creation/update for employee_earnings
+      if (active.key === 'employee_earnings') {
+        console.log('Syncing employee_earnings to expenses...');
+        
+        const employee = (records.employees || []).find(e => e.id === data.employee_id);
+        const employeeName = employee?.full_name || 'Unknown';
+        
+        // Check if expense already exists for this earning record
+        const { data: existingExpenses } = await supabase
+          .from('expenses')
+          .select('*')
+          .eq('expense_type', 'Operasional')
+          .eq('operational_category', 'Gaji')
+          .eq('employee_id', data.employee_id)
+          .like('notes', `%Periode: ${data.period_month}%`);
+        
+        // Calculate total from employee_earnings (salary + bonus)
+        const salaryAmount = Number(data.salary_amount || 0);
+        const bonusAmount = Number(data.bonus_amount || 0);
+        const totalAmount = salaryAmount + bonusAmount;
+        
+        if (totalAmount > 0) {
+          const expensePayload = {
+            trip_id: null,
+            expense_type: 'Operasional',
+            operational_category: 'Gaji',
+            employee_id: data.employee_id,
+            vendor_id: null,
+            expense_category: 'Gaji Karyawan',
+            amount: totalAmount,
+            expense_date: data.payment_date || new Date().toISOString().split('T')[0],
+            notes: `Gaji & Bonus: ${employeeName} - Periode: ${data.period_month}`,
+          };
+          
+          if (existingExpenses && existingExpenses.length > 0) {
+            // Update existing expense
+            await supabase.from('expenses').update(expensePayload).eq('id', existingExpenses[0].id);
+            console.log('Updated expense for employee_earnings');
+          } else {
+            // Create new expense
+            await supabase.from('expenses').insert(expensePayload);
+            console.log('Created expense for employee_earnings');
+          }
+        }
+      }
 
       // Reload affected tables
       if (active.key === 'participants') {
@@ -463,6 +509,17 @@ function App() {
           ...prev,
           participants: participants || [],
           payments: payments || []
+        }));
+      } else if (active.key === 'employee_earnings') {
+        // Reload both employee_earnings and expenses
+        console.log('Reloading employee_earnings and expenses...');
+        const { data: earnings, error: earningsErr } = await supabase.from('employee_earnings').select('*').order('created_at', { ascending: false });
+        const { data: expenses, error: expensesErr } = await supabase.from('expenses').select('*').order('created_at', { ascending: false });
+        
+        setRecords(prev => ({
+          ...prev,
+          employee_earnings: earnings || [],
+          expenses: expenses || []
         }));
       } else {
         // For all other tables, reload the affected table
@@ -498,6 +555,18 @@ function App() {
       onConfirm: async () => {
         setLoading(true);
         try {
+          // Delete related expense if deleting employee_earnings
+          if (active.key === 'employee_earnings') {
+            await supabase
+              .from('expenses')
+              .delete()
+              .eq('expense_type', 'Operasional')
+              .eq('operational_category', 'Gaji')
+              .eq('employee_id', row.employee_id)
+              .like('notes', `%Periode: ${row.period_month}%`);
+            console.log('Deleted related expense for employee_earnings');
+          }
+          
           const { error } = await supabase.from(active.key).delete().eq('id', row.id);
           if (error) throw error;
           
@@ -506,6 +575,15 @@ function App() {
             ...prev,
             [active.key]: (prev[active.key] || []).filter(r => r.id !== row.id)
           }));
+          
+          // Reload expenses if we deleted employee_earnings
+          if (active.key === 'employee_earnings') {
+            const { data: expenses } = await supabase.from('expenses').select('*').order('created_at', { ascending: false });
+            setRecords(prev => ({
+              ...prev,
+              expenses: expenses || []
+            }));
+          }
           
           showToast('success', 'Data Dihapus', 'Data berhasil dihapus.');
         } catch (e) {
