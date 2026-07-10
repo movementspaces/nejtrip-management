@@ -8,6 +8,7 @@
 ALTER TABLE public.expenses
 ADD COLUMN IF NOT EXISTS expense_type text DEFAULT 'Trip' CHECK (expense_type IN ('Trip', 'Operasional')),
 ADD COLUMN IF NOT EXISTS operational_category text CHECK (operational_category IN ('Gaji', 'Kasbon', 'Bonus', 'Sewa', 'Utilitas', 'Pemeliharaan', 'Lain-lain')),
+ADD COLUMN IF NOT EXISTS employee_id uuid REFERENCES public.employees(id) ON DELETE SET NULL,
 ADD COLUMN IF NOT EXISTS invoice_number text,
 ADD COLUMN IF NOT EXISTS invoice_date date,
 ADD COLUMN IF NOT EXISTS invoice_sent boolean DEFAULT false,
@@ -15,6 +16,7 @@ ADD COLUMN IF NOT EXISTS notes_internal text;
 
 CREATE INDEX IF NOT EXISTS idx_expenses_type ON public.expenses(expense_type);
 CREATE INDEX IF NOT EXISTS idx_expenses_operational_category ON public.expenses(operational_category);
+CREATE INDEX IF NOT EXISTS idx_expenses_employee ON public.expenses(employee_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_invoice_number ON public.expenses(invoice_number);
 
 -- 2. Enhance employees table
