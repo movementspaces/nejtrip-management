@@ -112,14 +112,16 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       maxHeight: '90vh',
       display: 'flex',
       flexDirection: 'column',
-      boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+      boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+      overflow: 'hidden'
     },
     header: {
       padding: '24px 28px',
       borderBottom: '1px solid #e5e7eb',
       display: 'flex',
       justifyContent: 'space-between',
-      alignItems: 'center'
+      alignItems: 'center',
+      flexShrink: 0
     },
     title: {
       fontSize: '20px',
@@ -140,7 +142,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     body: {
       padding: '28px',
       overflowY: 'auto',
-      flex: 1
+      flex: '1 1 auto',
+      minHeight: 0
     },
     modeToggle: {
       display: 'flex',
@@ -272,7 +275,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       borderTop: '1px solid #e5e7eb',
       display: 'flex',
       justifyContent: 'flex-end',
-      gap: '12px'
+      gap: '12px',
+      flexShrink: 0
     },
     btnCancel: {
       padding: '10px 20px',
