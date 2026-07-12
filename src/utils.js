@@ -492,6 +492,608 @@ Terima kasih dan selamat bergabung!
   return encodeURIComponent(message);
 }
 
+/**
+ * Generate group invoice HTML for multiple participants
+ * Used when participants have the same group_id
+ */
+export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invoiceDate, logoMarkup) {
+  if (!participants || participants.length === 0) {
+    throw new Error('No participants provided for group invoice');
+  }
+  
+  // Calculate totals
+  const totalPackagePrice = participants.reduce((sum, p) => sum + Number(p.package_price || 0), 0);
+  const totalDpAmount = participants.reduce((sum, p) => sum + Number(p.dp_amount || 0), 0);
+  
+  // Calculate total additional charges for all participants
+  const totalAdditionalCharges = participants.reduce((sum, p) => {
+    const charges = p.additional_charges || [];
+    const participantTotal = Array.isArray(charges)
+      ? charges.reduce((chargeSum, charge) => chargeSum + Number(charge.amount || 0), 0)
+      : 0;
+    return sum + participantTotal;
+  }, 0);
+  
+  const grandTotal = totalPackagePrice + totalAdditionalCharges;
+  const remainingPayment = grandTotal - totalDpAmount;
+  
+  const tripDateStart = formatDate(trip.start_date, { format: 'long' });
+  const tripDateEnd = formatDate(trip.end_date, { format: 'long' });
+  const invoiceDateStr = formatDate(invoiceDate, { format: 'long' });
+  
+  // Calculate duration in days and nights
+  const startDate = new Date(trip.start_date);
+  const endDate = new Date(trip.end_date);
+  const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+  const nightsCount = durationDays - 1;
+  const durationText = nightsCount > 0 ? `${durationDays} hari ${nightsCount} malam` : `${durationDays} hari`;
+  
+  const formatPrice = (price) => {
+    const num = Number(price || 0);
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      maximumFractionDigits: 0,
+    }).format(num);
+  };
+  
+  // Group name or first participant name
+  const groupName = participants[0].group_name || `Group - ${participants[0].full_name}`;
+  
+  // Generate participant list rows
+  const participantRows = participants.map((p, idx) => `
+    <tr>
+      <td>${idx + 1}. ${p.full_name}</td>
+      <td style="text-align: center;">1</td>
+      <td>${formatPrice(p.package_price)}</td>
+    </tr>
+  `).join('');
+  
+  // Generate all additional charges rows
+  const allAdditionalCharges = [];
+  participants.forEach(p => {
+    const charges = p.additional_charges || [];
+    if (Array.isArray(charges) && charges.length > 0) {
+      charges.forEach(charge => {
+        allAdditionalCharges.push({
+          description: `${charge.description} (${p.full_name})`,
+          amount: charge.amount
+        });
+      });
+    }
+  });
+  
+  const additionalChargesRows = allAdditionalCharges.map(charge => `
+    <tr>
+      <td colspan="2">${charge.description}</td>
+      <td>${formatPrice(charge.amount)}</td>
+    </tr>
+  `).join('');
+  
+  // Default facilities text with dynamic nights count
+  const defaultFacilities = nightsCount > 0 
+    ? `Penginapan ${nightsCount} malam, Makan 3x sehari selama trip, Retribusi Wisata, Speed Boat, Alat Snorkeling, Tour Guide, Air mineral selama trip, Dokumentasi (underwater insta 360 x5)`
+    : `Makan 3x sehari selama trip, Retribusi Wisata, Speed Boat, Alat Snorkeling, Tour Guide, Air mineral selama trip, Dokumentasi (underwater insta 360 x5)`;
+  
+  const facilitiesText = trip.notes || defaultFacilities;
+  
+  // Get meeting points (unique)
+  const meetingPoints = [...new Set(participants.map(p => p.meeting_point).filter(Boolean))];
+  const meetingPointText = meetingPoints.length > 0 ? meetingPoints.join(', ') : '-';
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: Arial, Helvetica, sans-serif; 
+            background: #f6f7f9;
+            color: #252525;
+            font-kerning: none;
+            text-rendering: auto;
+            word-spacing: 0;
+        }
+        .page { 
+            background: white; 
+            width: 210mm; 
+            height: 297mm; 
+            margin: 0 auto; 
+            padding: 0;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #f88a2b 0%, #8c6815 100%);
+            padding: 34px 46px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+            gap: 32px;
+        }
+        
+        .header-left {
+            flex: 1;
+        }
+        
+        .logo {
+            font-size: 30px;
+            font-weight: 800;
+            margin-bottom: 4px;
+            letter-spacing: 0;
+        }
+
+        .invoice-logo {
+            width: 106px;
+            height: 62px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px;
+            overflow: hidden;
+        }
+
+        .invoice-logo svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+        }
+        
+        .header-right {
+            text-align: right;
+            flex: 1;
+        }
+        
+        .invoice-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            letter-spacing: 0;
+            opacity: 0.9;
+        }
+        
+        .invoice-number {
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+        
+        .content {
+            padding: 42px 46px 34px;
+        }
+        
+        .row {
+            display: flex;
+            margin-bottom: 26px;
+            gap: 42px;
+        }
+        
+        .col {
+            flex: 1;
+        }
+        
+        .label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #e67822;
+            letter-spacing: 0;
+            margin-bottom: 7px;
+        }
+        
+        .value {
+            font-size: 12.5px;
+            color: #333;
+            line-height: 1.55;
+            margin-bottom: 12px;
+        }
+
+        .value strong {
+            color: #1f1f1f;
+            font-weight: 700;
+        }
+        
+        .trip-info {
+            background: #fff8ed;
+            border-left: 3px solid #f08a2c;
+            padding: 14px 16px;
+            margin: 26px 0 30px;
+            border-radius: 4px;
+        }
+        
+        .trip-info-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #6f5310;
+            margin-bottom: 6px;
+            line-height: 1.35;
+        }
+        
+        .trip-info-text {
+            font-size: 11.5px;
+            color: #595959;
+            line-height: 1.55;
+        }
+        
+        .table-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #735610;
+            margin: 24px 0 10px;
+            letter-spacing: 0;
+        }
+        
+        .facilities-section {
+            margin: 24px 0;
+            padding: 14px 16px;
+            background: #fff8ed;
+            border-left: 3px solid #f08a2c;
+            border-radius: 4px;
+        }
+        
+        .facilities-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #735610;
+            letter-spacing: 0;
+            margin-bottom: 8px;
+        }
+        
+        .facilities-text {
+            font-size: 11.5px;
+            color: #595959;
+            line-height: 1.65;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0 28px;
+            table-layout: fixed;
+        }
+        
+        thead tr {
+            background: #f7f7f7;
+            border-bottom: 1px solid #f08a2c;
+        }
+        
+        th {
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #735610;
+            letter-spacing: 0;
+        }
+        
+        th:last-child {
+            text-align: right;
+        }
+        
+        tbody tr {
+            border-bottom: 1px solid #ececec;
+        }
+        
+        tbody tr:last-child {
+            border-bottom: 1px solid #f08a2c;
+        }
+        
+        td {
+            padding: 11px 12px;
+            font-size: 11.8px;
+            color: #333;
+            line-height: 1.45;
+            vertical-align: top;
+        }
+        
+        td:last-child {
+            text-align: right;
+            font-weight: 600;
+        }
+        
+        .totals {
+            width: 330px;
+            margin: 28px 0 26px auto;
+        }
+        
+        .total-row {
+            display: grid;
+            grid-template-columns: 1fr 142px;
+            column-gap: 18px;
+            margin-bottom: 9px;
+            font-size: 11.8px;
+            line-height: 1.35;
+        }
+        
+        .total-label {
+            text-align: right;
+            color: #666;
+        }
+        
+        .total-value {
+            text-align: right;
+            font-weight: 600;
+            color: #222;
+            white-space: nowrap;
+        }
+        
+        .grand-total {
+            border-top: 1px solid #f08a2c;
+            border-bottom: 1px solid #f08a2c;
+            padding: 12px 0;
+            margin: 14px 0 12px;
+            font-size: 13px;
+            font-weight: 800;
+            color: #e67822;
+        }
+
+        .grand-total .total-label,
+        .grand-total .total-value {
+            color: #e67822;
+            font-weight: 800;
+        }
+        
+        .remaining {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #d96d16;
+            background: #fff8ed;
+            padding: 12px 14px;
+            border-radius: 4px;
+            text-align: right;
+            line-height: 1.45;
+        }
+
+        .remaining-row {
+            display: grid;
+            grid-template-columns: 1fr 142px;
+            column-gap: 18px;
+            align-items: baseline;
+        }
+
+        .remaining-label {
+            color: #d96d16;
+            text-align: right;
+        }
+
+        .remaining-value {
+            color: #d96d16;
+            font-weight: 800;
+            text-align: right;
+            white-space: nowrap;
+        }
+        
+        .footer {
+            border-top: 1px solid #eee;
+            padding: 16px 46px;
+            text-align: center;
+            font-size: 9.5px;
+            color: #888;
+            background: #fafafa;
+            line-height: 1.45;
+        }
+        
+        .bank-section {
+            background: #f7f7f7;
+            padding: 14px 16px;
+            border-radius: 4px;
+            margin: 22px 0 0;
+        }
+        
+        .bank-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #735610;
+            letter-spacing: 0;
+            margin-bottom: 8px;
+        }
+        
+        .bank-info {
+            font-size: 11.5px;
+            color: #333;
+            line-height: 1.65;
+        }
+
+        .detail-line,
+        .bank-row {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+
+        .detail-label,
+        .bank-row-label {
+            font-weight: 700;
+            color: #222;
+            white-space: nowrap;
+        }
+
+        .detail-value,
+        .bank-row-value {
+            color: #333;
+        }
+
+        .trip-meta {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="header-left">
+                    ${logoMarkup
+                      ? `<div class="invoice-logo" aria-label="Nejtrip">${logoMarkup}</div>`
+                      : `<div class="logo">NEJTRIP</div>`
+                    }
+                </div>
+                <div class="header-right">
+                    <div class="invoice-label">GROUP INVOICE</div>
+                    <div class="invoice-number">#${invoiceNumber}</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Content -->
+        <div class="content">
+            <!-- Invoice Info -->
+            <div class="row">
+                <div class="col">
+                    <div class="label">Invoice To</div>
+                    <div class="value">
+                        <strong>${groupName}</strong><br>
+                        ${participants.length} Peserta<br>
+                        Meeting Point: ${meetingPointText}
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="label">Invoice Details</div>
+                    <div class="value">
+                        <div class="detail-line">
+                            <span class="detail-label">Invoice Date :</span>
+                            <span class="detail-value">${invoiceDateStr}</span>
+                        </div>
+                        <div class="detail-line">
+                            <span class="detail-label">Trip Dates :</span>
+                            <span class="detail-value">${tripDateStart} - ${tripDateEnd}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Trip Info Box -->
+            <div class="trip-info">
+                <div class="trip-info-title">${trip.trip_name}</div>
+                <div class="trip-info-text">
+                    <div class="trip-meta"><strong>${trip.trip_type}</strong><span> - </span><span>${trip.trip_category}</span></div>
+                    <div class="trip-meta"><strong>Duration :</strong><span>${durationText}</span></div>
+                </div>
+            </div>
+            
+            <!-- Package Table -->
+            <div class="table-section-title">Trip Package - Participants</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Participant Name</th>
+                        <th style="width: 70px; text-align: center;">Qty</th>
+                        <th style="width: 132px;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${participantRows}
+                </tbody>
+            </table>
+            
+            ${additionalChargesRows ? `
+            <!-- Add-ons Table -->
+            <div class="table-section-title">Additional Charges / Add-ons</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th style="width: 70px; text-align: center;">Qty</th>
+                        <th style="width: 132px;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${additionalChargesRows}
+                </tbody>
+            </table>
+            ` : ''}
+            
+            <!-- Facilities Section -->
+            <div class="facilities-section">
+                <div class="facilities-title">FACILITIES</div>
+                <div class="facilities-text">${facilitiesText}</div>
+            </div>
+            
+            <!-- Totals Section -->
+            <div class="totals">
+                <div class="total-row">
+                    <div class="total-label">Package Total :</div>
+                    <div class="total-value">${formatPrice(totalPackagePrice)}</div>
+                </div>
+                
+                ${totalAdditionalCharges > 0 ? `
+                <div class="total-row">
+                    <div class="total-label">Add-ons Total :</div>
+                    <div class="total-value">${formatPrice(totalAdditionalCharges)}</div>
+                </div>
+                ` : ''}
+                
+                <div class="total-row grand-total">
+                    <div class="total-label">Grand Total :</div>
+                    <div class="total-value">${formatPrice(grandTotal)}</div>
+                </div>
+                
+                ${totalDpAmount > 0 ? `
+                <div class="total-row">
+                    <div class="total-label">Down Payment (DP) :</div>
+                    <div class="total-value">${formatPrice(totalDpAmount)}</div>
+                </div>
+                ` : ''}
+                
+                <div class="remaining">
+                    ${remainingPayment > 0 ? `
+                        <div class="remaining-row">
+                            <span class="remaining-label">Remaining Payment :</span>
+                            <span class="remaining-value">${formatPrice(remainingPayment)}</span>
+                        </div>
+                    ` : `
+                        <div class="remaining-row">
+                            <span class="remaining-label">Status :</span>
+                            <span class="remaining-value">PAID</span>
+                        </div>
+                    `}
+                </div>
+            </div>
+            
+            <!-- Bank Details -->
+            <div class="bank-section">
+                <div class="bank-label">Bank Transfer Details</div>
+                <div class="bank-info">
+                    <div class="bank-row">
+                        <span class="bank-row-label">Account Name :</span>
+                        <span class="bank-row-value">Fitra Baadilla</span>
+                    </div>
+                    <div class="bank-row">
+                        <span class="bank-row-label">Bank :</span>
+                        <span class="bank-row-value">BRI (Bank Rakyat Indonesia)</span>
+                    </div>
+                    <div class="bank-row">
+                        <span class="bank-row-label">Account Number :</span>
+                        <span class="bank-row-value">4866 0102 3156 539</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p style="margin-bottom: 5px;"><strong>NEJTRIP - Travel Management System</strong></p>
+            <p>Thank you for choosing Nejtrip. For inquiries, please contact us.</p>
+        </div>
+    </div>
+</body>
+</html>
+  `.trim();
+}
+
 
 /**
  * Generate invoice data for a participant
