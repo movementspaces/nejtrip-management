@@ -26,6 +26,7 @@ import { ItinerarySimpleEditForm } from './components/ItinerarySimpleEditForm.js
 import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
 import { EvaluationForm } from './components/EvaluationForm.jsx';
 import { EvaluationsPanel } from './components/EvaluationsPanel.jsx';
+import ParticipantGroupForm from './components/ParticipantGroupForm.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
 import { DashboardView, RealtimeClock } from './views/DashboardView.jsx';
 
@@ -94,6 +95,10 @@ function App() {
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [profileForm, setProfileForm] = useState({ full_name: '', username: '', editMode: null });
   const [editingTrip, setEditingTrip] = useState(null); // For itinerary edit mode
+  
+  // Participant group form state
+  const [showParticipantGroupForm, setShowParticipantGroupForm] = useState(false);
+  const [participantFormTrip, setParticipantFormTrip] = useState(null);
   
   // Confirm modal state
   const [confirmModal, setConfirmModal] = useState({
@@ -218,6 +223,15 @@ function App() {
   function openCreateModal() {
     setModalMode('add');
     setEditing(null);
+    
+    // For participants, show ParticipantGroupForm instead
+    if (active.key === 'participants') {
+      // Find first trip to pre-select (optional)
+      const firstTrip = (records.trips || [])[0];
+      setParticipantFormTrip(firstTrip || null);
+      setShowParticipantGroupForm(true);
+      return;
+    }
     
     // For expenses, open modal directly (no type selection modal)
     if (active.key === 'expenses') {
@@ -536,6 +550,85 @@ function App() {
       showToast('success', editing ? 'Data Diperbarui' : 'Data Ditambahkan', editing ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
     } catch (e) {
       console.error('Error:', e);
+      showToast('error', 'Gagal Menyimpan', e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Handler for ParticipantGroupForm submission
+  async function handleParticipantGroupSubmit(data) {
+    if (!supabase) { showToast('error', 'Konfigurasi Error', 'Isi env Supabase di .env.local.'); return; }
+    if (!session)  { showToast('error', 'Auth Error', 'Masuk terlebih dahulu.'); return; }
+
+    setLoading(true);
+    try {
+      // Insert all participants
+      const { data: insertedParticipants, error: insertError } = await supabase
+        .from('participants')
+        .insert(data.participants.map(p => ({
+          ...p,
+          trip_id: data.trip_id
+        })))
+        .select();
+
+      if (insertError) throw insertError;
+
+      console.log(`Inserted ${insertedParticipants.length} participants`);
+
+      // Create payments for each participant based on their status
+      for (const participant of insertedParticipants) {
+        const ps = String(participant.participant_status || '').toLowerCase().trim();
+        
+        if (ps === 'lunas' || ps === 'dp') {
+          const packagePrice = Number(participant.package_price || 0);
+          
+          if (packagePrice > 0) {
+            const isDeposit = ps === 'dp';
+            let amount;
+            
+            if (isDeposit && participant.dp_amount) {
+              amount = Number(participant.dp_amount);
+            } else if (isDeposit) {
+              amount = packagePrice / 2;
+            } else {
+              amount = packagePrice;
+            }
+            
+            const payment_type = isDeposit ? 'DP' : 'Lunas';
+            
+            await supabase.from('payments').insert({
+              participant_id: participant.id,
+              payment_type,
+              amount,
+              payment_method: null,
+              payment_date: new Date().toISOString().split('T')[0],
+              proof_url: null
+            });
+          }
+        }
+      }
+
+      // Reload participants and payments
+      const { data: participants } = await supabase.from('participants').select('*').order('created_at', { ascending: false });
+      const { data: payments } = await supabase.from('payments').select('*').order('created_at', { ascending: false });
+      
+      setRecords(prev => ({
+        ...prev,
+        participants: participants || [],
+        payments: payments || []
+      }));
+
+      setShowParticipantGroupForm(false);
+      setParticipantFormTrip(null);
+      
+      const successMsg = data.is_group 
+        ? `${insertedParticipants.length} peserta berhasil ditambahkan ke group "${data.group_name || 'Tanpa Nama'}"` 
+        : 'Peserta berhasil ditambahkan';
+      
+      showToast('success', 'Peserta Ditambahkan', successMsg);
+    } catch (e) {
+      console.error('Error saving participants:', e);
       showToast('error', 'Gagal Menyimpan', e.message);
     } finally {
       setLoading(false);
@@ -1467,6 +1560,19 @@ function App() {
           }
         }}
       />
+
+      {/* Participant Group Form */}
+      {showParticipantGroupForm && (
+        <ParticipantGroupForm
+          trip={participantFormTrip}
+          trips={records.trips || []}
+          onSubmit={handleParticipantGroupSubmit}
+          onCancel={() => {
+            setShowParticipantGroupForm(false);
+            setParticipantFormTrip(null);
+          }}
+        />
+      )}
 
       {/* Profile Edit Modal */}
       {showProfileModal && (

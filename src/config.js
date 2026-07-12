@@ -69,6 +69,7 @@ export const tables = [
     description: 'Rekam peserta, no KTP, kontak, status pembayaran dan proses komunikasi WA per peserta.',
     columns: [
       relation('trip_id', 'Trip', 'trips'),
+      field('group_name', 'Nama Group', 'text'),
       field('full_name', 'Nama Lengkap', 'text', true),
       field('id_number', 'No. KTP', 'text'),
       field('phone', 'Telepon'),

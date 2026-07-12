@@ -7,7 +7,8 @@ import { X, Plus, Trash2, Users, User } from 'lucide-react';
  * - Solo mode: Add one participant
  * - Group mode: Add multiple participants with shared group_id and optional group_name
  */
-export default function ParticipantGroupForm({ trip, onSubmit, onCancel }) {
+export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCancel, trips }) {
+  const [selectedTrip, setSelectedTrip] = useState(initialTrip);
   const [isGroupMode, setIsGroupMode] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [participants, setParticipants] = useState([createEmptyParticipant()]);
@@ -18,7 +19,7 @@ export default function ParticipantGroupForm({ trip, onSubmit, onCancel }) {
       id_number: '',
       phone: '',
       city: '',
-      package_price: trip?.package_price || '',
+      package_price: selectedTrip?.package_price || '',
       meeting_point: '',
       participant_status: 'Isi formulir',
       dp_amount: '',
@@ -56,6 +57,12 @@ export default function ParticipantGroupForm({ trip, onSubmit, onCancel }) {
   function handleSubmit(e) {
     e.preventDefault();
     
+    // Validate trip selected
+    if (!selectedTrip) {
+      alert('Pilih trip terlebih dahulu');
+      return;
+    }
+    
     // Validate at least one participant has a name
     if (!participants.some(p => p.full_name.trim())) {
       alert('Minimal satu peserta harus memiliki nama');
@@ -70,7 +77,7 @@ export default function ParticipantGroupForm({ trip, onSubmit, onCancel }) {
 
     // Prepare data
     const data = {
-      trip_id: trip.id,
+      trip_id: selectedTrip.id,
       is_group: isGroupMode,
       group_id,
       group_name: isGroupMode ? groupName.trim() || null : null,
@@ -291,7 +298,7 @@ export default function ParticipantGroupForm({ trip, onSubmit, onCancel }) {
     <div style={s.overlay} onClick={(e) => e.target === e.currentTarget && onCancel()}>
       <div style={s.container}>
         <div style={s.header}>
-          <h2 style={s.title}>Tambah Peserta - {trip?.trip_name}</h2>
+          <h2 style={s.title}>Tambah Peserta{selectedTrip && ` - ${selectedTrip.trip_name}`}</h2>
           <button style={s.closeBtn} onClick={onCancel}>
             <X size={20} />
           </button>
