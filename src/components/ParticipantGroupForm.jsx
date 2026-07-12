@@ -300,16 +300,15 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
 
   return (
     <div style={s.overlay} onClick={(e) => e.target === e.currentTarget && onCancel()}>
-      <div style={s.container}>
+      <form style={s.container} onSubmit={handleSubmit}>
         <div style={s.header}>
           <h2 style={s.title}>Tambah Peserta{selectedTrip && ` - ${selectedTrip.trip_name}`}</h2>
-          <button style={s.closeBtn} onClick={onCancel}>
+          <button type="button" style={s.closeBtn} onClick={onCancel}>
             <X size={20} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div style={s.body}>
+        <div style={s.body}>
             {/* Mode Toggle */}
             <div style={s.modeToggle}>
               <button
