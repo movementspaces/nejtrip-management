@@ -524,7 +524,6 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
             </button>
           </div>
         </form>
-      </div>
     </div>
   );
 }
