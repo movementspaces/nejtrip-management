@@ -1079,6 +1079,20 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
                         <span class="bank-row-label">Account Number :</span>
                         <span class="bank-row-value">4866 0102 3156 539</span>
                     </div>
+                    <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb;">
+                        <div class="bank-row">
+                            <span class="bank-row-label">Account Name :</span>
+                            <span class="bank-row-value">R Moch Robby Iskandar</span>
+                        </div>
+                        <div class="bank-row">
+                            <span class="bank-row-label">Bank :</span>
+                            <span class="bank-row-value">Bank Jago</span>
+                        </div>
+                        <div class="bank-row">
+                            <span class="bank-row-label">Account Number :</span>
+                            <span class="bank-row-value">100418646434</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1649,6 +1663,20 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
                     <div class="bank-row">
                         <span class="bank-row-label">Account Number :</span>
                         <span class="bank-row-value">4866 0102 3156 539</span>
+                    </div>
+                    <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb;">
+                        <div class="bank-row">
+                            <span class="bank-row-label">Account Name :</span>
+                            <span class="bank-row-value">R Moch Robby Iskandar</span>
+                        </div>
+                        <div class="bank-row">
+                            <span class="bank-row-label">Bank :</span>
+                            <span class="bank-row-value">Bank Jago</span>
+                        </div>
+                        <div class="bank-row">
+                            <span class="bank-row-label">Account Number :</span>
+                            <span class="bank-row-value">100418646434</span>
+                        </div>
                     </div>
                 </div>
             </div>
