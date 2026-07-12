@@ -118,7 +118,10 @@ Kolom baru yang ditambahkan:
 
 ## Status
 - [x] Migration files created
-- [ ] Migration run in Supabase
-- [ ] Linear form created
-- [ ] Group invoice logic implemented
+- [x] Migration run in Supabase
+- [x] Linear form created
+- [x] Form integrated to main.jsx
+- [x] Group invoice HTML generator created
+- [ ] Group invoice PDF generator
+- [ ] Update TablePanel to detect and generate group invoice
 - [ ] Testing completed
