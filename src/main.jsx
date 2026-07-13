@@ -21,6 +21,7 @@ import { ChatPreviewModal } from './components/ChatPreviewModal.jsx';
 import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
+import { ExpenseBulkEditForm } from './components/ExpenseBulkEditForm.jsx';
 import { ItinerarySimpleForm } from './components/ItinerarySimpleForm.jsx';
 import { ItinerarySimpleEditForm } from './components/ItinerarySimpleEditForm.jsx';
 import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
@@ -99,6 +100,10 @@ function App() {
   // Participant group form state
   const [showParticipantGroupForm, setShowParticipantGroupForm] = useState(false);
   const [participantFormTrip, setParticipantFormTrip] = useState(null);
+  
+  // Expense bulk edit state
+  const [showExpenseBulkEdit, setShowExpenseBulkEdit] = useState(false);
+  const [bulkEditData, setBulkEditData] = useState(null);
   
   // Confirm modal state
   const [confirmModal, setConfirmModal] = useState({
@@ -696,6 +701,58 @@ function App() {
     setIsModalOpen(true);
   }
 
+  function handleBulkEdit(data) {
+    console.log('Bulk edit triggered:', data);
+    setBulkEditData(data);
+    setShowExpenseBulkEdit(true);
+  }
+
+  async function handleBulkExpenseSave(data) {
+    if (!supabase || !session) return;
+    setLoading(true);
+    try {
+      const { updates, inserts, deletes } = data;
+      
+      // Process deletes
+      if (deletes && deletes.length > 0) {
+        for (const id of deletes) {
+          const { error } = await supabase.from('expenses').delete().eq('id', id);
+          if (error) throw error;
+        }
+        console.log(`Deleted ${deletes.length} expenses`);
+      }
+      
+      // Process updates
+      if (updates && updates.length > 0) {
+        for (const update of updates) {
+          const { id, ...payload } = update;
+          const { error } = await supabase.from('expenses').update(payload).eq('id', id);
+          if (error) throw error;
+        }
+        console.log(`Updated ${updates.length} expenses`);
+      }
+      
+      // Process inserts
+      if (inserts && inserts.length > 0) {
+        for (const payload of inserts) {
+          const { error } = await supabase.from('expenses').insert(payload);
+          if (error) throw error;
+        }
+        console.log(`Inserted ${inserts.length} expenses`);
+      }
+      
+      await loadAll();
+      setShowExpenseBulkEdit(false);
+      setBulkEditData(null);
+      showToast('success', 'Pengeluaran Diperbarui', 'Semua perubahan berhasil disimpan.');
+    } catch (e) {
+      console.error('Error saving bulk expenses:', e);
+      showToast('error', 'Gagal Menyimpan', e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const showToast = (type, title, message = '') => {
     setToast({ type, title, message, duration: 3000, position: 'bottom-right' });
   };
@@ -1050,6 +1107,22 @@ function App() {
         {/* Dashboard, Expenses, Itineraries, atau Table biasa */}
         {activeKey === 'dashboard' ? (
           <DashboardView records={records} stats={stats} />
+        ) : activeKey === 'expenses' && showExpenseBulkEdit ? (
+          <ExpenseBulkEditForm
+            expenses={bulkEditData?.expenses || []}
+            trip={bulkEditData?.tripId ? (records.trips || []).find(t => t.id === bulkEditData.tripId) : null}
+            category={bulkEditData?.category || null}
+            type={bulkEditData?.type || 'trip'}
+            vendors={records.vendors || []}
+            employees={records.employees || []}
+            loading={loading}
+            message={message}
+            onSave={handleBulkExpenseSave}
+            onCancel={() => {
+              setShowExpenseBulkEdit(false);
+              setBulkEditData(null);
+            }}
+          />
         ) : activeKey === 'expenses' && isModalOpen ? (
           <ExpenseModal
             isOpen={isModalOpen}
@@ -1096,6 +1169,7 @@ function App() {
             onOpenCreateModal={openCreateModal}
             onEdit={startEdit}
             onDelete={handleDelete}
+            onBulkEdit={handleBulkEdit}
           />
         ) : activeKey === 'itineraries' && isModalOpen ? (
           <ItinerarySimpleForm

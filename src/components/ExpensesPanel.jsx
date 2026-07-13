@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { money } from '../config.js';
+import { ChevronRight } from 'lucide-react';
 
 const BLUE   = '#1e9dbf';
+const ORANGE = '#f5921e';
 
 const s = {
   panel: {
@@ -28,6 +30,11 @@ const s = {
     color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 13,
     minHeight: 38, padding: '0 16px',
   },
+  backBtn: {
+    background: '#f3f4f6', border: '1.5px solid #d1d5db', borderRadius: 9,
+    color: '#374151', cursor: 'pointer', fontWeight: 600, fontSize: 13,
+    minHeight: 38, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 6,
+  },
   search: {
     background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 9,
     color: '#111827', height: 38, padding: '0 12px', width: 200,
@@ -39,73 +46,184 @@ const s = {
     padding: '0 14px', cursor: 'pointer', whiteSpace: 'nowrap',
   },
 
-  /* Trip group */
-  tripGroup: {
+  /* Card Grid Layout */
+  cardsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+    gap: 16,
+    padding: 20,
+  },
+  
+  /* Trip Card */
+  tripCard: {
+    background: '#fff',
+    border: '1.5px solid #e5e7eb',
+    borderRadius: 12,
+    padding: 16,
+    cursor: 'pointer',
+    transition: 'all .2s',
+    position: 'relative',
+    overflow: 'hidden',
+    outline: 'none', // Remove black outline after click
+  },
+  tripCardHover: {
+    boxShadow: '0 4px 12px rgba(30,157,191,.15)',
+    borderColor: BLUE,
+    transform: 'translateY(-2px)',
+    outline: 'none', // Remove black outline after click
+  },
+  tripCardHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'start',
+    marginBottom: 12,
+  },
+  tripCardTitle: {
+    fontSize: 14,
+    fontWeight: 700,
+    color: '#111827',
+    margin: '0 0 4px',
+  },
+  tripCardCode: {
+    fontSize: 11,
+    color: '#9ca3af',
+    margin: 0,
+  },
+  tripCardChevron: {
+    color: BLUE,
+    transition: 'transform .2s',
+  },
+  tripCardStats: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: 12,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTop: '1px solid #f3f4f6',
+  },
+  tripCardStat: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+  },
+  tripCardStatLabel: {
+    fontSize: 10,
+    color: '#9ca3af',
+    textTransform: 'uppercase',
+    fontWeight: 600,
+    letterSpacing: '.05em',
+  },
+  tripCardStatValue: {
+    fontSize: 15,
+    fontWeight: 800,
+    color: BLUE,
+  },
+  tripCardCount: {
+    background: '#e8f7fb',
+    borderRadius: 999,
+    color: '#0f7a96',
+    fontSize: 11,
+    fontWeight: 700,
+    padding: '4px 12px',
+    whiteSpace: 'nowrap',
+  },
+
+  /* Detail View */
+  detailHeader: {
+    background: 'linear-gradient(135deg, #f0f9fc, #fff8f0)',
+    borderBottom: '1.5px solid #e5e7eb',
+    padding: 20,
+  },
+  detailTitle: {
+    fontSize: 16,
+    fontWeight: 700,
+    color: '#111827',
+    margin: '0 0 6px',
+  },
+  detailSubtitle: {
+    fontSize: 13,
+    color: '#6b7280',
+    margin: 0,
+  },
+  detailToolbar: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
     borderBottom: '1.5px solid #f3f4f6',
+    gap: 12,
+    flexWrap: 'wrap',
   },
-  tripHeader: {
-    alignItems: 'center',
-    background: '#f9fafb',
-    cursor: 'pointer',
-    display: 'grid',
-    gridTemplateColumns: '1fr auto auto auto',
+  detailStats: {
+    display: 'flex',
     gap: 16,
-    padding: '13px 20px',
-    userSelect: 'none',
-  },
-  tripName: { fontSize: 13, fontWeight: 700, color: '#111827' },
-  tripCode: { fontSize: 11, color: '#9ca3af', marginTop: 2 },
-  tripTotal: { color: BLUE, fontWeight: 800, fontSize: 14, whiteSpace: 'nowrap' },
-  tripCount: {
-    background: '#e8f7fb', borderRadius: 999, color: '#0f7a96',
-    fontSize: 11, fontWeight: 700, padding: '3px 10px', whiteSpace: 'nowrap',
-  },
-  chevron: { color: '#9ca3af', fontSize: 14, transition: 'transform .2s', userSelect: 'none' },
-
-  /* Category section header */
-  categoryHeader: {
     alignItems: 'center',
-    background: '#f0f9fc',
-    borderLeft: `3px solid ${BLUE}`,
+  },
+  detailStatItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+  },
+  editAllBtn: {
+    background: `linear-gradient(135deg,${BLUE},#27b5d8)`,
+    border: 0,
+    borderRadius: 8,
+    color: '#fff',
     cursor: 'pointer',
-    display: 'grid',
-    gridTemplateColumns: '1fr auto auto auto',
-    gap: 16,
+    fontWeight: 600,
+    fontSize: 13,
     padding: '10px 20px',
-    paddingLeft: '28px',
-    userSelect: 'none',
-  },
-  categoryName: { fontSize: 12, fontWeight: 700, color: '#374151' },
-
-  /* Rows inside category */
-  table: { borderCollapse: 'collapse', width: '100%', marginLeft: '28px' },
-  th: {
-    background: '#f9fafb', borderBottom: '1px solid #f3f4f6',
-    color: '#9ca3af', fontSize: 10, fontWeight: 700,
-    letterSpacing: '.06em', padding: '8px 16px',
-    textAlign: 'left', textTransform: 'uppercase',
-  },
-  td: {
-    borderBottom: '1px solid #f9fafb', color: '#374151',
-    fontSize: 13, padding: '10px 16px', verticalAlign: 'middle',
-  },
-  actionsCell: { display: 'flex', gap: 6 },
-  editBtn: {
-    background: '#eff6ff', border: 0, borderRadius: 7, color: '#3b82f6',
-    cursor: 'pointer', fontSize: 12, fontWeight: 600, padding: '4px 10px',
-  },
-  deleteBtn: {
-    background: '#fef2f2', border: 0, borderRadius: 7, color: '#ef4444',
-    cursor: 'pointer', fontSize: 12, fontWeight: 600, padding: '4px 10px',
-  },
-  emptyRow: { color: '#9ca3af', fontSize: 13, padding: '16px', textAlign: 'center' },
-
-  /* No-trip group */
-  noTripHeader: {
-    background: '#fffbeb',
+    boxShadow: `0 2px 8px rgba(30,157,191,.25)`,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
   },
 
-  /* Grand total bar */
+  /* Detail Table */
+  detailTable: {
+    width: '100%',
+    borderCollapse: 'collapse',
+  },
+  detailTh: {
+    background: '#f9fafb',
+    borderBottom: '1.5px solid #e5e7eb',
+    color: '#6b7280',
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: '.06em',
+    padding: '12px 16px',
+    textAlign: 'left',
+    textTransform: 'uppercase',
+  },
+  detailTd: {
+    borderBottom: '1px solid #f3f4f6',
+    color: '#374151',
+    fontSize: 13,
+    padding: '12px 16px',
+    verticalAlign: 'middle',
+  },
+  detailTdAmount: {
+    color: BLUE,
+    fontWeight: 700,
+    fontSize: 14,
+  },
+  
+  emptyState: {
+    textAlign: 'center',
+    padding: 40,
+    color: '#9ca3af',
+  },
+  emptyStateIcon: {
+    fontSize: 48,
+    marginBottom: 12,
+    opacity: 0.3,
+  },
+  emptyStateText: {
+    fontSize: 14,
+    fontWeight: 500,
+  },
+
+  /* Grand total */
   grandTotal: {
     alignItems: 'center',
     background: `linear-gradient(135deg,#e8f7fb,#fff8f0)`,
@@ -137,44 +255,23 @@ function exportCSV(rows, tripLabel) {
   URL.revokeObjectURL(url);
 }
 
-/**
- * Categorize rows by type:
- * - Vendor: has vendor_id
- * - Salary (Gaji): expense_category includes "Gaji" or employee approved_by exists
- * - Custom: everything else
- */
-function categorizeRows(rows) {
-  const vendor = [];
-  const salary = [];
-  const custom = [];
-
-  rows.forEach(r => {
-    if (r.vendor_id) {
-      vendor.push(r);
-    } else if (String(r.expense_category || '').toLowerCase().includes('gaji') || r.approved_by) {
-      salary.push(r);
-    } else {
-      custom.push(r);
-    }
-  });
-
-  return { vendor, salary, custom };
-}
-
 export function ExpensesPanel({
   expenses, trips, vendors, query,
-  onQueryChange, onOpenCreateModal, onEdit, onDelete,
+  onQueryChange, onOpenCreateModal, onEdit, onDelete, onBulkEdit,
 }) {
-  const [openTrips, setOpenTrips] = useState({});
-  const [openCategories, setOpenCategories] = useState({});
+  const [selectedTrip, setSelectedTrip] = useState(null);
+  const [hoveredCard, setHoveredCard] = useState(null);
 
-  function toggleTrip(key) {
-    setOpenTrips(prev => ({ ...prev, [key]: !prev[key] }));
+  function handleCardClick(key, trip, event) {
+    // Remove focus outline after click
+    if (event && event.currentTarget) {
+      event.currentTarget.blur();
+    }
+    setSelectedTrip({ key, trip, expenses: groups[key] });
   }
 
-  function toggleCategory(tripKey, category) {
-    const fullKey = `${tripKey}::${category}`;
-    setOpenCategories(prev => ({ ...prev, [fullKey]: !prev[fullKey] }));
+  function handleBackToCards() {
+    setSelectedTrip(null);
   }
 
   // Build lookup maps
@@ -219,24 +316,114 @@ export function ExpensesPanel({
     return sum + rows.reduce((s, r) => s + Number(r.amount || 0), 0);
   }, 0);
 
-  function toggleAll() {
-    const nextOpenTrips = {};
-    const nextOpenCategories = {};
-    const isAllOpen = Object.keys(openTrips).length === groupKeys.length;
+  // If a trip is selected, show detail view
+  if (selectedTrip) {
+    const { key, trip, expenses: tripExpenses } = selectedTrip;
+    const total = tripExpenses.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    
+    let label = '';
+    let subtitle = '';
+    if (trip) {
+      label = `${trip.trip_code ? trip.trip_code + ' — ' : ''}${trip.trip_name || 'Trip'}`;
+      subtitle = [trip.trip_type, trip.trip_category].filter(Boolean).join(' · ');
+    } else {
+      label = 'Tanpa Trip';
+      subtitle = 'Pengeluaran yang tidak terkait dengan trip tertentu';
+    }
 
-    groupKeys.forEach(k => {
-      nextOpenTrips[k] = !isAllOpen;
-      if (!isAllOpen) {
-        ['vendor', 'salary', 'custom'].forEach(cat => {
-          nextOpenCategories[`${k}::${cat}`] = !isAllOpen;
-        });
-      }
-    });
+    return (
+      <div style={s.panel}>
+        {/* Detail Header */}
+        <div style={s.detailHeader}>
+          <h2 style={s.detailTitle}>{label}</h2>
+          <p style={s.detailSubtitle}>{subtitle}</p>
+        </div>
 
-    setOpenTrips(nextOpenTrips);
-    setOpenCategories(nextOpenCategories);
+        {/* Detail Toolbar */}
+        <div style={s.detailToolbar}>
+          <button style={s.backBtn} onClick={handleBackToCards} type="button">
+            ← Kembali
+          </button>
+          
+          <div style={s.detailStats}>
+            <div style={s.detailStatItem}>
+              <span style={{ ...s.tripCardCount }}>{tripExpenses.length} item</span>
+            </div>
+            <div style={s.detailStatItem}>
+              <span style={{ ...s.tripCardStatValue }}>{money.format(total)}</span>
+            </div>
+          </div>
+
+          <button 
+            style={s.editAllBtn}
+            onClick={() => onBulkEdit && onBulkEdit({ type: 'trip', tripId: trip?.id, expenses: tripExpenses })}
+            type="button"
+          >
+            ✎ Edit Semua Pengeluaran
+          </button>
+        </div>
+
+        {/* Detail Table */}
+        <div style={{ overflowX: 'auto' }}>
+          <table style={s.detailTable}>
+            <thead>
+              <tr>
+                <th style={s.detailTh}>Tanggal</th>
+                <th style={s.detailTh}>Kategori</th>
+                <th style={s.detailTh}>Vendor/Karyawan</th>
+                <th style={s.detailTh}>Catatan</th>
+                <th style={s.detailTh}>Jumlah</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tripExpenses.map((row, idx) => {
+                const vendor = vendorMap[row.vendor_id];
+                const displayName = vendor?.vendor_name || row.expense_category || '-';
+                
+                return (
+                  <tr 
+                    key={`${row.id}-${idx}`}
+                    onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
+                    onMouseLeave={e => e.currentTarget.style.background = ''}
+                  >
+                    <td style={{ ...s.detailTd, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
+                    <td style={s.detailTd}>
+                      {row.vendor_id ? (
+                        <span style={{ background: '#e8f7fb', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, color: '#0f7a96' }}>
+                          Vendor
+                        </span>
+                      ) : String(row.expense_category || '').toLowerCase().includes('gaji') ? (
+                        <span style={{ background: '#fef3c7', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, color: '#92400e' }}>
+                          Gaji
+                        </span>
+                      ) : (
+                        <span style={{ background: '#f3e8ff', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, color: '#6b21a8' }}>
+                          Custom
+                        </span>
+                      )}
+                    </td>
+                    <td style={s.detailTd}>{displayName}</td>
+                    <td style={s.detailTd}>{row.notes || '-'}</td>
+                    <td style={{ ...s.detailTd, ...s.detailTdAmount, whiteSpace: 'nowrap' }}>
+                      {money.format(Number(row.amount || 0))}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Total Footer */}
+        <div style={s.grandTotal}>
+          <span style={s.grandLabel}>Total Pengeluaran</span>
+          <span style={s.grandValue}>{money.format(total)}</span>
+        </div>
+      </div>
+    );
   }
 
+  // Default: Card view
   return (
     <div style={s.panel}>
       {/* Toolbar */}
@@ -256,204 +443,75 @@ export function ExpensesPanel({
             onClick={() => exportCSV(Object.values(groups).flat().map(e => ({ ...e, _vendorName: vendorMap[e.vendor_id]?.vendor_name })), 'semua')}>
             ↓ Export
           </button>
-          <button style={{ ...s.exportBtn, background: '#f0fdf4', border: '1.5px solid #bbf7d0', color: '#15803d' }}
-            type="button" onClick={toggleAll}>
-            Buka/Tutup
-          </button>
         </div>
       </div>
 
       {/* Groups */}
       {groupKeys.length === 0 && (
-        <p style={s.emptyRow}>Belum ada data pengeluaran.</p>
+        <div style={s.emptyState}>
+          <div style={s.emptyStateIcon}>📊</div>
+          <p style={s.emptyStateText}>Belum ada data pengeluaran.</p>
+        </div>
       )}
 
-      {groupKeys.map(key => {
-        const rows  = groups[key];
-        const trip  = key !== '__none__' ? tripMap[key.replace('trip::', '')] : null;
-        const total = rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-        const isOpen = openTrips[key] ?? false;
+      {/* Card Grid */}
+      <div style={s.cardsGrid}>
+        {groupKeys.map(key => {
+          const rows = groups[key];
+          const trip = key !== '__none__' ? tripMap[key.replace('trip::', '')] : null;
+          const total = rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+          const isHovered = hoveredCard === key;
 
-        let label;
-        let subLabel = '';
-        if (trip) {
-          label = `${trip.trip_code ? trip.trip_code + ' — ' : ''}${trip.trip_name || 'Trip'}`;
-          subLabel = `${[trip.trip_type, trip.trip_category].filter(Boolean).join(' · ')}${trip.start_date ? ` · ${trip.start_date}` : ''}`;
-        } else {
-          label = 'Tanpa Trip';
-        }
+          let label = '';
+          let subLabel = '';
+          if (trip) {
+            label = trip.trip_name || 'Trip';
+            subLabel = trip.trip_code || '';
+          } else {
+            label = 'Tanpa Trip';
+            subLabel = 'Operasional';
+          }
 
-        // Categorize rows by type
-        const { vendor: vendorRows, salary: salaryRows, custom: customRows } = categorizeRows(rows);
-
-        return (
-          <div key={key} style={s.tripGroup}>
-            {/* Trip header */}
+          return (
             <div
-              style={{ ...s.tripHeader, ...(key === '__none__' ? s.noTripHeader : {}) }}
-              onClick={() => toggleTrip(key)}
+              key={key}
+              style={{
+                ...s.tripCard,
+                ...(isHovered ? s.tripCardHover : {}),
+                ...(key === '__none__' ? { borderColor: ORANGE } : {})
+              }}
+              onClick={(e) => handleCardClick(key, trip, e)}
+              onMouseEnter={() => setHoveredCard(key)}
+              onMouseLeave={() => setHoveredCard(null)}
             >
-              <div>
-                <p style={s.tripName}>{label}</p>
-                {subLabel && (
-                  <p style={s.tripCode}>
-                    {subLabel}
-                  </p>
-                )}
+              <div style={s.tripCardHeader}>
+                <div style={{ flex: 1 }}>
+                  <h3 style={s.tripCardTitle}>{label}</h3>
+                  {subLabel && <p style={s.tripCardCode}>{subLabel}</p>}
+                </div>
+                <ChevronRight 
+                  size={20} 
+                  style={{
+                    ...s.tripCardChevron,
+                    transform: isHovered ? 'translateX(4px)' : 'translateX(0)'
+                  }}
+                />
               </div>
-              <span style={s.tripCount}>{rows.length} item</span>
-              <span style={s.tripTotal}>{money.format(total)}</span>
-              <span style={{ ...s.chevron, transform: isOpen ? 'rotate(90deg)' : 'none' }}>▶</span>
+
+              <div style={s.tripCardStats}>
+                <div style={s.tripCardStat}>
+                  <span style={s.tripCardStatLabel}>Total Item</span>
+                  <span style={s.tripCardCount}>{rows.length} item</span>
+                </div>
+                <div style={s.tripCardStat}>
+                  <span style={s.tripCardStatLabel}>Total Biaya</span>
+                  <span style={s.tripCardStatValue}>{money.format(total)}</span>
+                </div>
+              </div>
             </div>
-
-            {/* Trip content - separate sections for vendor, salary, custom */}
-            {isOpen && (
-              <>
-                {/* VENDOR SECTION */}
-                {vendorRows.length > 0 && (
-                  <div>
-                    <div
-                      style={s.categoryHeader}
-                      onClick={() => toggleCategory(key, 'vendor')}
-                    >
-                      <p style={s.categoryName}>Vendor</p>
-                      <span style={s.tripCount}>{vendorRows.length} item</span>
-                      <span style={s.tripTotal}>{money.format(vendorRows.reduce((s, r) => s + Number(r.amount || 0), 0))}</span>
-                      <span style={{ ...s.chevron, transform: openCategories[`${key}::vendor`] ? 'rotate(90deg)' : 'none' }}>▶</span>
-                    </div>
-
-                    {openCategories[`${key}::vendor`] && (
-                      <table style={s.table}>
-                        <thead>
-                          <tr>
-                            {['Vendor', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
-                              <th key={h} style={s.th}>{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {vendorRows.map(row => (
-                            <tr key={`${row.id}-${row.amount}`}
-                              onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
-                              onMouseLeave={e => e.currentTarget.style.background = ''}>
-                              <td style={s.td}>{vendorMap[row.vendor_id]?.vendor_name || '-'}</td>
-                              <td style={s.td}>{row.expense_category || '-'}</td>
-                              <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
-                              <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
-                                {money.format(Number(row.amount || 0))}
-                              </td>
-                              <td style={s.td}>
-                                <div style={s.actionsCell}>
-                                  <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
-                                  <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-                )}
-
-                {/* SALARY SECTION */}
-                {salaryRows.length > 0 && (
-                  <div>
-                    <div
-                      style={s.categoryHeader}
-                      onClick={() => toggleCategory(key, 'salary')}
-                    >
-                      <p style={s.categoryName}>Gaji</p>
-                      <span style={s.tripCount}>{salaryRows.length} item</span>
-                      <span style={s.tripTotal}>{money.format(salaryRows.reduce((s, r) => s + Number(r.amount || 0), 0))}</span>
-                      <span style={{ ...s.chevron, transform: openCategories[`${key}::salary`] ? 'rotate(90deg)' : 'none' }}>▶</span>
-                    </div>
-
-                    {openCategories[`${key}::salary`] && (
-                      <table style={s.table}>
-                        <thead>
-                          <tr>
-                            {['Kategori', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
-                              <th key={h} style={s.th}>{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {salaryRows.map(row => (
-                            <tr key={`${row.id}-${row.amount}`}
-                              onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
-                              onMouseLeave={e => e.currentTarget.style.background = ''}>
-                              <td style={s.td}>{row.expense_category || '-'}</td>
-                              <td style={s.td}>{row.notes || '-'}</td>
-                              <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
-                              <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
-                                {money.format(Number(row.amount || 0))}
-                              </td>
-                              <td style={s.td}>
-                                <div style={s.actionsCell}>
-                                  <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
-                                  <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-                )}
-
-                {/* CUSTOM SECTION */}
-                {customRows.length > 0 && (
-                  <div>
-                    <div
-                      style={s.categoryHeader}
-                      onClick={() => toggleCategory(key, 'custom')}
-                    >
-                      <p style={s.categoryName}>Custom</p>
-                      <span style={s.tripCount}>{customRows.length} item</span>
-                      <span style={s.tripTotal}>{money.format(customRows.reduce((s, r) => s + Number(r.amount || 0), 0))}</span>
-                      <span style={{ ...s.chevron, transform: openCategories[`${key}::custom`] ? 'rotate(90deg)' : 'none' }}>▶</span>
-                    </div>
-
-                    {openCategories[`${key}::custom`] && (
-                      <table style={s.table}>
-                        <thead>
-                          <tr>
-                            {['Kategori', 'Catatan', 'Tanggal', 'Jumlah', 'Aksi'].map(h => (
-                              <th key={h} style={s.th}>{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {customRows.map(row => (
-                            <tr key={`${row.id}-${row.amount}`}
-                              onMouseEnter={e => e.currentTarget.style.background = '#fafafa'}
-                              onMouseLeave={e => e.currentTarget.style.background = ''}>
-                              <td style={s.td}>{row.expense_category || '-'}</td>
-                              <td style={s.td}>{row.notes || '-'}</td>
-                              <td style={{ ...s.td, whiteSpace: 'nowrap' }}>{row.expense_date || '-'}</td>
-                              <td style={{ ...s.td, fontWeight: 700, color: BLUE, whiteSpace: 'nowrap' }}>
-                                {money.format(Number(row.amount || 0))}
-                              </td>
-                              <td style={s.td}>
-                                <div style={s.actionsCell}>
-                                  <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
-                                  <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
 
       {/* Grand total */}
       {Object.values(groups).flat().length > 0 && (
