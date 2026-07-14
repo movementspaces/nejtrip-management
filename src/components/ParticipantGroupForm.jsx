@@ -302,13 +302,39 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     <div style={s.overlay} onClick={(e) => e.target === e.currentTarget && onCancel()}>
       <form style={s.container} onSubmit={handleSubmit}>
         <div style={s.header}>
-          <h2 style={s.title}>Tambah Peserta{selectedTrip && ` - ${selectedTrip.trip_name}`}</h2>
+          <h2 style={s.title}>Tambah Peserta</h2>
           <button type="button" style={s.closeBtn} onClick={onCancel}>
             <X size={20} />
           </button>
         </div>
 
         <div style={s.body}>
+            {/* Trip Selection */}
+            <div style={s.section}>
+              <label style={s.label}>Pilih Trip *</label>
+              <select
+                style={s.select}
+                value={selectedTrip?.id || ''}
+                onChange={(e) => {
+                  const trip = trips.find(t => t.id === e.target.value);
+                  setSelectedTrip(trip);
+                  // Update package_price for all participants when trip changes
+                  setParticipants(participants.map(p => ({
+                    ...p,
+                    package_price: trip?.package_price || ''
+                  })));
+                }}
+                required
+              >
+                <option value="">-- Pilih Trip --</option>
+                {trips.map(t => (
+                  <option key={t.id} value={t.id}>
+                    {t.trip_name} - {t.trip_type}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Mode Toggle */}
             <div style={s.modeToggle}>
               <button

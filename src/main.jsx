@@ -10,7 +10,8 @@ import {
   usernameToEmail, emailToUsername,
   buildStats, formatRowLabel, displayValue,
   generateTripCode, getUniqueExpenses, toWhatsAppUrl, isValidWhatsAppLink, openWhatsAppLink,
-  formatMessageNewParticipant, formatMessageItineraryUpdate, formatMessageGroupUpdate
+  formatMessageNewParticipant, formatMessageItineraryUpdate, formatMessageGroupUpdate,
+  getDefaultFacilities
 } from './utils.js';
 
 import { LoginPage }     from './components/LoginPage.jsx';
@@ -21,7 +22,7 @@ import { ChatPreviewModal } from './components/ChatPreviewModal.jsx';
 import { ExpenseForm }   from './components/ExpenseForm.jsx';
 import { ExpenseModal }  from './components/ExpenseModal.jsx';
 import { ExpensesPanel } from './components/ExpensesPanel.jsx';
-import { ExpenseBulkEditForm } from './components/ExpenseBulkEditForm.jsx';
+import { InvoiceFacilitiesModal } from './components/InvoiceFacilitiesModal.jsx';
 import { ItinerarySimpleForm } from './components/ItinerarySimpleForm.jsx';
 import { ItinerarySimpleEditForm } from './components/ItinerarySimpleEditForm.jsx';
 import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
@@ -101,9 +102,14 @@ function App() {
   const [showParticipantGroupForm, setShowParticipantGroupForm] = useState(false);
   const [participantFormTrip, setParticipantFormTrip] = useState(null);
   
-  // Expense bulk edit state
-  const [showExpenseBulkEdit, setShowExpenseBulkEdit] = useState(false);
-  const [bulkEditData, setBulkEditData] = useState(null);
+  // Invoice facilities modal state
+  const [facilitiesModal, setFacilitiesModal] = useState({
+    isOpen: false,
+    participant: null,
+    groupMembers: [],
+    trip: null,
+    defaultFacilities: ''
+  });
   
   // Confirm modal state
   const [confirmModal, setConfirmModal] = useState({
@@ -694,6 +700,59 @@ function App() {
     });
   }
 
+  async function handleBulkUpdateExpenses(updatedExpenses, newExpenses = [], deletedIds = []) {
+    if (!supabase || !session) return false;
+    setLoading(true);
+    try {
+      // Delete expenses that were removed
+      if (deletedIds.length > 0) {
+        const { error: deleteError } = await supabase
+          .from('expenses')
+          .delete()
+          .in('id', deletedIds);
+        
+        if (deleteError) throw deleteError;
+      }
+      
+      // Insert new expenses
+      if (newExpenses.length > 0) {
+        const { error: insertError } = await supabase
+          .from('expenses')
+          .insert(newExpenses);
+        
+        if (insertError) throw insertError;
+      }
+      
+      // Update existing expenses
+      for (const expense of updatedExpenses) {
+        const { id, ...payload } = expense;
+        const { error } = await supabase
+          .from('expenses')
+          .update(payload)
+          .eq('id', id);
+        
+        if (error) throw error;
+      }
+      
+      // Reload expenses
+      const { data: expenses } = await supabase.from('expenses').select('*').order('created_at', { ascending: false });
+      setRecords(prev => ({
+        ...prev,
+        expenses: expenses || []
+      }));
+      
+      const totalChanges = updatedExpenses.length + newExpenses.length + deletedIds.length;
+      showToast('success', 'Data Diperbarui', `${totalChanges} perubahan berhasil disimpan.`);
+      return true;
+    } catch (e) {
+      console.error('Bulk update error:', e);
+      showToast('error', 'Gagal Memperbarui', e.message);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function startEdit(row) {
     setEditing(row);
     setModalMode('edit');
@@ -701,61 +760,142 @@ function App() {
     setIsModalOpen(true);
   }
 
-  function handleBulkEdit(data) {
-    console.log('Bulk edit triggered:', data);
-    setBulkEditData(data);
-    setShowExpenseBulkEdit(true);
-  }
+  const showToast = (type, title, message = '') => {
+    setToast({ type, title, message, duration: 3000, position: 'bottom-right' });
+  };
 
-  async function handleBulkExpenseSave(data) {
-    if (!supabase || !session) return;
-    setLoading(true);
+  async function handleGenerateInvoiceWithFacilities(customFacilities) {
+    const { participant, groupMembers, trip } = facilitiesModal;
+    
     try {
-      const { updates, inserts, deletes } = data;
+      setLoading(true);
       
-      // Process deletes
-      if (deletes && deletes.length > 0) {
-        for (const id of deletes) {
-          const { error } = await supabase.from('expenses').delete().eq('id', id);
-          if (error) throw error;
-        }
-        console.log(`Deleted ${deletes.length} expenses`);
+      // Import invoice functions
+      const { generateInvoiceHTML, generateGroupInvoiceHTML } = await import('./utils.js');
+      
+      // Generate invoice number from date
+      const today = new Date();
+      const invoiceNumber = `${String(today.getDate()).padStart(2, '0')}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getFullYear()).slice(-2)}`;
+      
+      // Load logo SVG from public folder and convert to base64 data URL
+      const logoResponse = await fetch('/logo-white.svg');
+      const logoBlob = await logoResponse.blob();
+      const logoBase64 = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(logoBlob);
+      });
+      
+      // Wrap logo in img tag with base64 data URL
+      const logoMarkup = `<img src="${logoBase64}" alt="Nejtrip Logo" style="width: 106px; height: 62px; display: block;" />`;
+      
+      let invoiceHTML;
+      let filename;
+      
+      // Check if group or solo
+      if (participant.group_id && groupMembers.length > 1) {
+        // Group invoice
+        invoiceHTML = generateGroupInvoiceHTML(groupMembers, trip, invoiceNumber, today, logoMarkup, customFacilities);
+        filename = `Invoice_${invoiceNumber}_${participant.group_name || 'Group'}.pdf`;
+      } else {
+        // Solo invoice
+        invoiceHTML = generateInvoiceHTML(participant, trip, invoiceNumber, today, logoMarkup, customFacilities);
+        filename = `Invoice_${invoiceNumber}_${participant.full_name}.pdf`;
       }
       
-      // Process updates
-      if (updates && updates.length > 0) {
-        for (const update of updates) {
-          const { id, ...payload } = update;
-          const { error } = await supabase.from('expenses').update(payload).eq('id', id);
-          if (error) throw error;
-        }
-        console.log(`Updated ${updates.length} expenses`);
-      }
+      console.log('Invoice HTML length:', invoiceHTML?.length);
+      console.log('Invoice HTML preview:', invoiceHTML?.substring(0, 500));
       
-      // Process inserts
-      if (inserts && inserts.length > 0) {
-        for (const payload of inserts) {
-          const { error } = await supabase.from('expenses').insert(payload);
-          if (error) throw error;
-        }
-        console.log(`Inserted ${inserts.length} expenses`);
-      }
+      // Generate PDF using html2canvas + jsPDF with iframe approach
+      const html2canvas = (await import('html2canvas')).default;
+      const jsPDF = (await import('jspdf')).default;
       
-      await loadAll();
-      setShowExpenseBulkEdit(false);
-      setBulkEditData(null);
-      showToast('success', 'Pengeluaran Diperbarui', 'Semua perubahan berhasil disimpan.');
-    } catch (e) {
-      console.error('Error saving bulk expenses:', e);
-      showToast('error', 'Gagal Menyimpan', e.message);
+      // Create iframe for proper HTML rendering
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.left = '-10000px';
+      iframe.style.top = '0';
+      iframe.style.width = '794px';
+      iframe.style.height = '1123px'; // A4 height
+      iframe.style.visibility = 'hidden';
+      document.body.appendChild(iframe);
+      
+      // Write HTML to iframe
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+      iframeDoc.open();
+      iframeDoc.write(invoiceHTML);
+      iframeDoc.close();
+      
+      // Wait for iframe to fully load styles and fonts
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Get the page element from iframe
+      const pageElement = iframeDoc.querySelector('.page') || iframeDoc.body;
+      
+      // Convert HTML to canvas
+      const canvas = await html2canvas(pageElement, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        allowTaint: false,
+        windowWidth: 794,
+        windowHeight: 1123
+      });
+      
+      console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
+      console.log('Canvas empty?', canvas.width === 0 || canvas.height === 0);
+      
+      // Debug: Check if canvas has content by sampling pixels
+      const ctx = canvas.getContext('2d');
+      const imageData = ctx.getImageData(0, 0, Math.min(100, canvas.width), Math.min(100, canvas.height));
+      const hasContent = imageData.data.some((val, idx) => {
+        // Check non-white pixels (excluding alpha channel)
+        if (idx % 4 === 3) return false; // skip alpha
+        return val !== 255;
+      });
+      console.log('Canvas has non-white pixels?', hasContent);
+      
+      // Remove iframe
+      document.body.removeChild(iframe);
+      
+      // Convert canvas to PDF
+      const imgData = canvas.toDataURL('image/png');
+      console.log('Image data length:', imgData.length);
+      console.log('Image data preview:', imgData.substring(0, 100));
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
+      
+      const imgWidth = 210; // A4 width in mm
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+      pdf.save(filename);
+      
+      // Open WhatsApp
+      const { sendInvoiceViaWhatsApp } = await import('./utils.js');
+      await sendInvoiceViaWhatsApp(participant, trip, invoiceNumber, today);
+      
+      showToast('success', 'Invoice Siap', 'PDF terdownload. Jendela WhatsApp sudah dibuka.');
+      
+      // Close modal
+      setFacilitiesModal({
+        isOpen: false,
+        participant: null,
+        groupMembers: [],
+        trip: null,
+        defaultFacilities: ''
+      });
+    } catch (error) {
+      console.error('Invoice generation error:', error);
+      showToast('error', 'Error', error.message || 'Gagal membuat invoice');
     } finally {
       setLoading(false);
     }
   }
-
-  const showToast = (type, title, message = '') => {
-    setToast({ type, title, message, duration: 3000, position: 'bottom-right' });
-  };
 
   async function handleAuth(event) {
     event.preventDefault();
@@ -1107,22 +1247,6 @@ function App() {
         {/* Dashboard, Expenses, Itineraries, atau Table biasa */}
         {activeKey === 'dashboard' ? (
           <DashboardView records={records} stats={stats} />
-        ) : activeKey === 'expenses' && showExpenseBulkEdit ? (
-          <ExpenseBulkEditForm
-            expenses={bulkEditData?.expenses || []}
-            trip={bulkEditData?.tripId ? (records.trips || []).find(t => t.id === bulkEditData.tripId) : null}
-            category={bulkEditData?.category || null}
-            type={bulkEditData?.type || 'trip'}
-            vendors={records.vendors || []}
-            employees={records.employees || []}
-            loading={loading}
-            message={message}
-            onSave={handleBulkExpenseSave}
-            onCancel={() => {
-              setShowExpenseBulkEdit(false);
-              setBulkEditData(null);
-            }}
-          />
         ) : activeKey === 'expenses' && isModalOpen ? (
           <ExpenseModal
             isOpen={isModalOpen}
@@ -1167,9 +1291,7 @@ function App() {
             query={query}
             onQueryChange={setQuery}
             onOpenCreateModal={openCreateModal}
-            onEdit={startEdit}
-            onDelete={handleDelete}
-            onBulkEdit={handleBulkEdit}
+            onBulkUpdate={handleBulkUpdateExpenses}
           />
         ) : activeKey === 'itineraries' && isModalOpen ? (
           <ItinerarySimpleForm
@@ -1312,42 +1434,31 @@ function App() {
               });
             }}
             onSendInvoice={async (participant) => {
-              try {
-                const trip = (records.trips || []).find(t => t.id === participant.trip_id);
-                if (!trip) {
-                  showToast('error', 'Error', 'Informasi trip tidak ditemukan');
-                  return;
-                }
-
-                // Import invoice functions
-                const { generateInvoiceHTML, generateInvoicePDF, sendInvoiceViaWhatsApp } = await import('./utils.js');
-                
-                // Generate invoice number from date
-                const today = new Date();
-                const invoiceNumber = `${String(today.getDate()).padStart(2, '0')}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getFullYear()).slice(-2)}`;
-                
-                // Generate PDF
-                showToast('info', 'Proses', 'Membuat invoice PDF...');
-                const pdfBlob = await generateInvoicePDF(participant, trip, invoiceNumber, today);
-                
-                // Download PDF first for user reference
-                const url = URL.createObjectURL(pdfBlob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Invoice_${invoiceNumber}_${participant.full_name}.pdf`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                
-                // Open WhatsApp with invoice message
-                await sendInvoiceViaWhatsApp(participant, trip, invoiceNumber, today);
-                
-                showToast('success', 'Invoice Siap', 'Jendela WhatsApp sudah dibuka. Silakan attach PDF dan kirim pesan.');
-              } catch (error) {
-                console.error('Invoice error:', error);
-                showToast('error', 'Error', error.message || 'Gagal membuat invoice');
+              // Open facilities modal instead of direct generation
+              const trip = (records.trips || []).find(t => t.id === participant.trip_id);
+              if (!trip) {
+                showToast('error', 'Error', 'Informasi trip tidak ditemukan');
+                return;
               }
+
+              // Check if participant is part of a group
+              let groupMembers = [];
+              if (participant.group_id) {
+                groupMembers = (records.participants || []).filter(p => 
+                  p.group_id === participant.group_id && p.trip_id === participant.trip_id
+                );
+              }
+
+              // Get default facilities
+              const defaultFacilities = getDefaultFacilities(trip);
+
+              setFacilitiesModal({
+                isOpen: true,
+                participant,
+                groupMembers,
+                trip,
+                defaultFacilities
+              });
             }}
           />
         )}
@@ -1633,6 +1744,24 @@ function App() {
             setChatPreviewModal(prev => ({ ...prev, isOpen: false }));
           }
         }}
+      />
+
+      {/* Invoice Facilities Modal */}
+      <InvoiceFacilitiesModal
+        isOpen={facilitiesModal.isOpen}
+        participant={facilitiesModal.participant}
+        groupMembers={facilitiesModal.groupMembers}
+        trip={facilitiesModal.trip}
+        defaultFacilities={facilitiesModal.defaultFacilities}
+        loading={loading}
+        onGenerate={handleGenerateInvoiceWithFacilities}
+        onClose={() => setFacilitiesModal({
+          isOpen: false,
+          participant: null,
+          groupMembers: [],
+          trip: null,
+          defaultFacilities: ''
+        })}
       />
 
       {/* Participant Group Form */}

@@ -496,10 +496,12 @@ Terima kasih dan selamat bergabung!
  * Generate group invoice HTML for multiple participants
  * Used when participants have the same group_id
  */
-export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invoiceDate, logoMarkup) {
+export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invoiceDate, logoMarkup, customFacilities = null) {
   if (!participants || participants.length === 0) {
     throw new Error('No participants provided for group invoice');
   }
+  
+  // Calculate totals
   
   // Calculate totals
   const totalPackagePrice = participants.reduce((sum, p) => sum + Number(p.package_price || 0), 0);
@@ -575,7 +577,8 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
     ? `Penginapan ${nightsCount} malam, Makan 3x sehari selama trip, Retribusi Wisata, Speed Boat, Alat Snorkeling, Tour Guide, Air mineral selama trip, Dokumentasi (underwater insta 360 x5)`
     : `Makan 3x sehari selama trip, Retribusi Wisata, Speed Boat, Alat Snorkeling, Tour Guide, Air mineral selama trip, Dokumentasi (underwater insta 360 x5)`;
   
-  const facilitiesText = trip.notes || defaultFacilities;
+  // Use custom facilities if provided, otherwise fallback to trip notes or default
+  const facilitiesText = customFacilities || trip.notes || defaultFacilities;
   
   // Get meeting points (unique)
   const meetingPoints = [...new Set(participants.map(p => p.meeting_point).filter(Boolean))];
@@ -642,7 +645,7 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
             overflow: hidden;
         }
 
-        .invoice-logo svg {
+        .invoice-logo img {
             width: 100%;
             height: 100%;
             display: block;
@@ -1108,12 +1111,43 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
   `.trim();
 }
 
+/**
+ * Get default facilities text based on trip duration
+ */
+export function getDefaultFacilities(trip) {
+  if (!trip) return '';
+  
+  const startDate = new Date(trip.start_date);
+  const endDate = new Date(trip.end_date);
+  const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+  const nightsCount = durationDays - 1;
+  
+  if (nightsCount > 0) {
+    return `Penginapan ${nightsCount} malam
+Makan 3x sehari selama trip
+Retribusi Wisata
+Speed Boat
+Alat Snorkeling
+Tour Guide
+Air mineral selama trip
+Dokumentasi (underwater insta 360 x5)`;
+  } else {
+    return `Makan 3x sehari selama trip
+Retribusi Wisata
+Speed Boat
+Alat Snorkeling
+Tour Guide
+Air mineral selama trip
+Dokumentasi (underwater insta 360 x5)`;
+  }
+}
+
 
 /**
  * Generate invoice data for a participant
  * Returns invoice HTML that can be converted to PDF
  */
-export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate, logoMarkup) {
+export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDate, logoMarkup, customFacilities = null) {
   const grandTotal = Number(participant.package_price || 0);
   const dpAmount = Number(participant.dp_amount || 0);
   
@@ -1161,7 +1195,8 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
     ? `Penginapan ${nightsCount} malam, Makan 3x sehari selama trip, Retribusi Wisata, Speed Boat, Alat Snorkeling, Tour Guide, Air mineral selama trip, Dokumentasi (underwater insta 360 x5)`
     : `Makan 3x sehari selama trip, Retribusi Wisata, Speed Boat, Alat Snorkeling, Tour Guide, Air mineral selama trip, Dokumentasi (underwater insta 360 x5)`;
   
-  const facilitiesText = trip.notes || defaultFacilities;
+  // Use custom facilities if provided, otherwise fallback to trip notes or default
+  const facilitiesText = customFacilities || trip.notes || defaultFacilities;
 
   return `
 <!DOCTYPE html>
@@ -1224,7 +1259,7 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             overflow: hidden;
         }
 
-        .invoice-logo svg {
+        .invoice-logo img {
             width: 100%;
             height: 100%;
             display: block;
