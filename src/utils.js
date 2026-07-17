@@ -637,7 +637,7 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
         }
 
         .invoice-logo {
-            width: 140px;
+            width: 180px;
             height: auto;
             display: flex;
             align-items: center;
@@ -648,7 +648,9 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
         .invoice-logo img {
             width: 100%;
             height: auto;
-            max-height: 80px;
+            max-height: 90px;
+            transform: scale(1.3);
+            transform-origin: left center;
             display: block;
             object-fit: contain;
             object-position: left center;
@@ -1253,7 +1255,7 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
 
         .invoice-logo {
-            width: 140px;
+            width: 180px;
             height: auto;
             display: flex;
             align-items: center;
@@ -1264,7 +1266,9 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         .invoice-logo img {
             width: 100%;
             height: auto;
-            max-height: 80px;
+            max-height: 90px;
+            transform: scale(1.3);
+            transform-origin: left center;
             display: block;
             object-fit: contain;
             object-position: left center;
