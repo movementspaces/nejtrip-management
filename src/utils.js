@@ -637,19 +637,21 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
         }
 
         .invoice-logo {
-            width: 106px;
-            height: 62px;
+            width: 140px;
+            height: auto;
             display: flex;
             align-items: center;
             margin-bottom: 4px;
-            overflow: hidden;
+            
         }
 
         .invoice-logo img {
             width: 100%;
-            height: 100%;
+            height: auto;
+            max-height: 80px;
             display: block;
             object-fit: contain;
+            object-position: left center;
         }
         
         .header-right {
@@ -1251,19 +1253,21 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
         }
 
         .invoice-logo {
-            width: 106px;
-            height: 62px;
+            width: 140px;
+            height: auto;
             display: flex;
             align-items: center;
             margin-bottom: 4px;
-            overflow: hidden;
+            
         }
 
         .invoice-logo img {
             width: 100%;
-            height: 100%;
+            height: auto;
+            max-height: 80px;
             display: block;
             object-fit: contain;
+            object-position: left center;
         }
         
         .header-right {
