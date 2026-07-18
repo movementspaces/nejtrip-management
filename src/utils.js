@@ -523,18 +523,21 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
             letter-spacing: 0;
         }
         .invoice-logo {
-            width: 120px;
-            height: 70px;
+            width: 160px;
+            height: 60px;
             display: flex;
             align-items: center;
+            justify-content: flex-start;
             margin-bottom: 4px;
+            overflow: hidden;
         }
         .invoice-logo img {
-            width: 100%;
+            width: auto;
             height: 100%;
+            max-width: none;
             display: block;
-            object-fit: contain;
-            object-position: left center;
+            object-fit: none;
+            object-position: -30px center;
         }
         .header-right {
             text-align: right;
@@ -1063,18 +1066,21 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
             letter-spacing: 0;
         }
         .invoice-logo {
-            width: 120px;
-            height: 70px;
+            width: 160px;
+            height: 60px;
             display: flex;
             align-items: center;
+            justify-content: flex-start;
             margin-bottom: 4px;
+            overflow: hidden;
         }
         .invoice-logo img {
-            width: 100%;
+            width: auto;
             height: 100%;
+            max-width: none;
             display: block;
-            object-fit: contain;
-            object-position: left center;
+            object-fit: none;
+            object-position: -30px center;
         }
         .header-right {
             text-align: right;
