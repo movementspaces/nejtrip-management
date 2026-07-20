@@ -30,10 +30,168 @@ import { EvaluationForm } from './components/EvaluationForm.jsx';
 import { EvaluationsPanel } from './components/EvaluationsPanel.jsx';
 import ParticipantGroupForm from './components/ParticipantGroupForm.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
+import { ParticipantsPanel } from './components/ParticipantsPanel.jsx';
 import { DashboardView, RealtimeClock } from './views/DashboardView.jsx';
 
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+// ── EmailJS Configuration ──────────────────────────────────────────────
+// Ganti dengan kredensial EmailJS Anda
+const EMAILJS_SERVICE_ID  = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'SERVICE_ID_ANDA';
+const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'TEMPLATE_ID_ANDA';
+const EMAILJS_PUBLIC_KEY  = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'PUBLIC_KEY_ANDA';
+
+function formatRupiah(amount) {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount);
+}
+function formatDateId(dateStr) {
+  if (!dateStr) return '-';
+  const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const d = new Date(dateStr + 'T00:00:00');
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+// ── HTML Template Generators ──────────────────────────────────────────
+function buildParticipantEmailHTML(data) {
+  const personsList = data.persons && data.persons.length > 1
+    ? data.persons.map(p => p.full_name).join('<br/>')
+    : data.participantName;
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><title>Konfirmasi Booking</title></head>
+<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
+      <tr>
+        <td style="background-color:#8ba5fd;padding:40px 20px;text-align:center;">
+          <h1 style="color:white;margin:0;font-size:28px;">NEJTRIP</h1>
+          <p style="color:rgba(255,255,255,0.9);margin:8px 0 0;font-size:14px;">Liburan Asyik, Proses Mudah</p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:40px 32px;">
+          <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
+          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Pendaftaran Anda berhasil! Berikut adalah detail booking Anda:</p>
+          <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Info Booking</span></div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">No. Referensi</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Nama Trip</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Paket</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}<br/>Mepo: ${data.meetingPoint}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Peserta (${data.totalPersons}x)</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${personsList}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Tanggal</td><td style="color:#ffffff;padding:8px 0;">${formatDateId(data.startDate)} – ${formatDateId(data.endDate)}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Total Biaya</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${formatRupiah(data.totalPrice)}</td></tr>
+          </table>
+          <div style="margin-top:32px;margin-bottom:20px;"><span style="display:inline-block;width:4px;height:18px;background-color:#f5921e;vertical-align:middle;margin-right:8px;"></span><span style="color:#f5921e;font-size:16px;font-weight:600;">Info Pembayaran DP</span></div>
+          <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
+            <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran DP ke rekening berikut:</p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
+            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
+          </div>
+        </td>
+      </tr>
+      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;line-height:1.5;">Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.</p></td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>`;
+}
+
+function buildAdminNotificationHTML(data) {
+  const personsList = data.persons && data.persons.length > 1
+    ? data.persons.map(p => p.full_name).join('<br/>')
+    : data.participantName;
+  const timestamp = new Date().toLocaleString('id-ID');
+  
+  return `<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><title>Booking Baru</title></head>
+<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
+      <tr>
+        <td style="background-color:#8ba5fd;padding:32px 20px;text-align:center;">
+          <div style="background-color:rgba(255,255,255,0.2);display:inline-block;padding:12px 24px;border-radius:50px;"><span style="color:white;font-size:20px;font-weight:bold;">🔔 Pesanan Baru</span></div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:40px 32px;">
+          <p style="color:#ffffff;font-size:16px;">Hi Admin Nejtrip,</p>
+          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Ada pesanan baru masuk dari <strong>${data.source === 'public_form' ? 'Website Booking' : 'Dashboard'}</strong>:</p>
+          <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Order Info</span></div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">Order Number</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Customer Name</td><td style="color:#ffffff;padding:8px 0;">${data.participantName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Phone</td><td style="color:#ffffff;padding:8px 0;">${data.phone || '-'}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Product Name</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Sales Option</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Quantity</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.totalPersons} Orang<br/><span style="color:#b9bbbe;font-size:13px;">(${personsList})</span></td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Timestamp</td><td style="color:#ffffff;padding:8px 0;">${timestamp}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Order Amount</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${formatRupiah(data.totalPrice)}</td></tr>
+          </table>
+          <div style="text-align:center;margin-top:40px;">
+            <a href="https://nejtrip-management.vercel.app" style="display:inline-block;background-color:#8ba5fd;color:#141517;font-weight:bold;font-size:15px;text-decoration:none;padding:14px 32px;border-radius:6px;">Lihat Detail di Dashboard</a>
+          </div>
+        </td>
+      </tr>
+      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;">Reminder: Segera hubungi peserta via WhatsApp untuk follow-up pembayaran DP.</p></td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>`;
+}
+
+// ── Email notification helper ────────────────────────────────────────
+async function sendEmailNotification(payload) {
+  if (EMAILJS_SERVICE_ID === 'SERVICE_ID_ANDA') {
+    console.warn('EmailJS not configured yet. Skipping email.');
+    return;
+  }
+  
+  try {
+    // 1. Email Admin
+    const adminHTML = buildAdminNotificationHTML(payload);
+    await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: {
+          to_email: 'nejtrip30@gmail.com', // Admin email
+          subject: `🔔 [BOOKING BARU] ${payload.participantName} — ${payload.tripName}`,
+          html_content: adminHTML
+        }
+      }),
+    });
+
+    // 2. Email Peserta (jika ada email)
+    if (payload.participantEmail) {
+      const participantHTML = buildParticipantEmailHTML(payload);
+      await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: EMAILJS_SERVICE_ID,
+          template_id: EMAILJS_TEMPLATE_ID,
+          user_id: EMAILJS_PUBLIC_KEY,
+          template_params: {
+            to_email: payload.participantEmail,
+            subject: `✅ Pendaftaran Trip Berhasil — ${payload.tripName}`,
+            html_content: participantHTML
+          }
+        }),
+      });
+    }
+
+    console.log('Email notifications sent via EmailJS');
+  } catch (err) {
+    console.warn('Email notification failed:', err.message);
+  }
+}
 
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -638,6 +796,29 @@ function App() {
         : 'Peserta berhasil ditambahkan';
       
       showToast('success', 'Peserta Ditambahkan', successMsg);
+
+      // ── Kirim email notifikasi ke peserta & admin (fire-and-forget) ──
+      const trip = (records.trips || []).find(t => t.id === data.trip_id);
+      const firstParticipant = insertedParticipants[0];
+      if (firstParticipant) {
+        const totalPrice = insertedParticipants.reduce((sum, p) => sum + Number(p.package_price || 0), 0);
+        const bookingRef = 'NEJ-' + firstParticipant.id.slice(0, 8).toUpperCase();
+        sendEmailNotification({
+          participantEmail: firstParticipant.email || null,
+          participantName:  firstParticipant.full_name,
+          phone:            firstParticipant.phone || '',
+          tripName:         trip ? trip.trip_name : '-',
+          startDate:        trip ? trip.start_date : null,
+          endDate:          trip ? trip.end_date   : null,
+          packageName:      firstParticipant.meeting_point || '-',
+          meetingPoint:     firstParticipant.meeting_point || '-',
+          totalPersons:     insertedParticipants.length,
+          totalPrice,
+          bookingRef,
+          persons:          insertedParticipants.map(p => ({ full_name: p.full_name, phone: p.phone || '' })),
+          source:           'admin',
+        });
+      }
     } catch (e) {
       console.error('Error saving participants:', e);
       showToast('error', 'Gagal Menyimpan', e.message);
@@ -698,6 +879,24 @@ function App() {
         }
       },
     });
+  }
+
+  async function handleDeleteMany(ids) {
+    if (!supabase || !session || ids.length === 0) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.from('participants').delete().in('id', ids);
+      if (error) throw error;
+      setRecords(prev => ({
+        ...prev,
+        participants: (prev.participants || []).filter(r => !ids.includes(r.id))
+      }));
+      showToast('success', 'Data Dihapus', `${ids.length} peserta berhasil dihapus.`);
+    } catch (e) {
+      showToast('error', 'Gagal Menghapus', e.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleBulkUpdateExpenses(updatedExpenses, newExpenses = [], deletedIds = []) {
@@ -1417,6 +1616,48 @@ function App() {
               }
             }}
           />
+        ) : activeKey === 'participants' ? (
+          <ParticipantsPanel
+            participants={currentRows}
+            trips={records.trips || []}
+            query={query}
+            onQueryChange={setQuery}
+            onOpenCreateModal={openCreateModal}
+            onDelete={handleDelete}
+            onDeleteMany={handleDeleteMany}
+            onEdit={startEdit}
+            activeColumns={active.columns.slice(0, 10)}
+            relationOptions={relationOptions}
+            onShowChatPreview={(chatData) => {
+              setChatPreviewModal({
+                isOpen: true,
+                title: chatData.title,
+                message: chatData.message,
+                whatsappLink: chatData.whatsappLink,
+              });
+            }}
+            onSendInvoice={async (participant) => {
+              const trip = (records.trips || []).find(t => t.id === participant.trip_id);
+              if (!trip) {
+                showToast('error', 'Error', 'Informasi trip tidak ditemukan');
+                return;
+              }
+              let groupMembers = [];
+              if (participant.group_id) {
+                groupMembers = (records.participants || []).filter(p =>
+                  p.group_id === participant.group_id && p.trip_id === participant.trip_id
+                );
+              }
+              const defaultFacilities = getDefaultFacilities(trip);
+              setFacilitiesModal({
+                isOpen: true,
+                participant,
+                groupMembers,
+                trip,
+                defaultFacilities
+              });
+            }}
+          />
         ) : (
           <TablePanel
             active={active} activeKey={activeKey}
@@ -1434,24 +1675,18 @@ function App() {
               });
             }}
             onSendInvoice={async (participant) => {
-              // Open facilities modal instead of direct generation
               const trip = (records.trips || []).find(t => t.id === participant.trip_id);
               if (!trip) {
                 showToast('error', 'Error', 'Informasi trip tidak ditemukan');
                 return;
               }
-
-              // Check if participant is part of a group
               let groupMembers = [];
               if (participant.group_id) {
-                groupMembers = (records.participants || []).filter(p => 
+                groupMembers = (records.participants || []).filter(p =>
                   p.group_id === participant.group_id && p.trip_id === participant.trip_id
                 );
               }
-
-              // Get default facilities
               const defaultFacilities = getDefaultFacilities(trip);
-
               setFacilitiesModal({
                 isOpen: true,
                 participant,

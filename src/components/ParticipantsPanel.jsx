@@ -1,0 +1,515 @@
+import React, { useState, useMemo } from 'react';
+import { Download, ChevronRight, Search, Trash2, Edit, MessageCircle, FileText } from 'lucide-react';
+import { displayValue, formatMessageNewParticipant } from '../utils.js';
+import { money } from '../config.js';
+
+const BLUE   = '#1e9dbf';
+const ORANGE = '#f5921e';
+
+const s = {
+  panel: {
+    background: '#fff',
+    border: '1.5px solid #e5e7eb',
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  toolbar: {
+    alignItems: 'center',
+    borderBottom: '1.5px solid #f3f4f6',
+    display: 'flex',
+    justifyContent: 'space-between',
+    padding: '16px 20px',
+    gap: 12,
+    flexWrap: 'wrap',
+  },
+  toolbarTitle: { fontSize: 15, fontWeight: 700, margin: 0, color: '#111827' },
+  toolbarSub: { color: '#9ca3af', fontSize: 12, margin: '2px 0 0' },
+  toolbarRight: { display: 'flex', alignItems: 'center', gap: 10 },
+  addBtn: {
+    background: `linear-gradient(135deg,${BLUE},#27b5d8)`,
+    border: 0, borderRadius: 9, boxShadow: `0 2px 8px rgba(30,157,191,.25)`,
+    color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 13,
+    minHeight: 38, padding: '0 16px',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+  },
+  bulkDeleteBtn: {
+    background: '#fee2e2', border: '1.5px solid #fca5a5', borderRadius: 9,
+    color: '#dc2626', cursor: 'pointer', fontWeight: 600, fontSize: 13,
+    minHeight: 38, padding: '0 16px',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+  },
+  search: {
+    background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 9,
+    color: '#111827', height: 38, padding: '0 12px', width: 200,
+    fontSize: 13, outline: 'none', fontFamily: 'inherit',
+  },
+
+  /* Card Grid Layout */
+  cardsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+    gap: 16,
+    padding: 20,
+  },
+  tripCard: {
+    background: '#fff',
+    borderTopWidth: 1.5,
+    borderTopStyle: 'solid',
+    borderTopColor: '#e5e7eb',
+    borderRightWidth: 1.5,
+    borderRightStyle: 'solid',
+    borderRightColor: '#e5e7eb',
+    borderBottomWidth: 1.5,
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#e5e7eb',
+    borderLeftWidth: 4,
+    borderLeftStyle: 'solid',
+    borderLeftColor: '#e5e7eb',
+    borderRadius: 12,
+    padding: 16,
+    cursor: 'pointer',
+    transition: 'all .2s',
+    position: 'relative',
+    overflow: 'hidden',
+    outline: 'none',
+  },
+  tripCardHover: {
+    boxShadow: '0 4px 12px rgba(30,157,191,.15)',
+    borderTopColor: BLUE,
+    borderRightColor: BLUE,
+    borderBottomColor: BLUE,
+    transform: 'translateY(-2px)',
+    outline: 'none',
+  },
+  tripCardHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'start',
+    marginBottom: 12,
+  },
+  tripCardTitle: {
+    fontSize: 14,
+    fontWeight: 700,
+    color: '#111827',
+    margin: '0 0 4px',
+  },
+  tripCardCode: {
+    fontSize: 11,
+    color: '#9ca3af',
+    margin: 0,
+  },
+  tripCardChevron: {
+    color: BLUE,
+    transition: 'transform .2s',
+  },
+  tripCardStats: {
+    display: 'grid',
+    gridTemplateColumns: '1fr',
+    gap: 12,
+    marginTop: 16,
+    paddingTop: 16,
+    borderTop: '1px dashed #e5e7eb',
+  },
+  statBox: {
+    background: '#f9fafb',
+    padding: '8px 12px',
+    borderRadius: 8,
+  },
+  statLabel: {
+    fontSize: 10,
+    color: '#6b7280',
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+    marginBottom: 2,
+    fontWeight: 600,
+  },
+  statValue: {
+    fontSize: 16,
+    fontWeight: 700,
+    color: '#111827',
+  },
+  emptyState: {
+    padding: '40px 20px',
+    textAlign: 'center',
+    color: '#6b7280',
+    fontSize: 14,
+  },
+
+  /* Detail View Toolbar */
+  detailToolbar: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '16px 20px',
+    borderBottom: '1px solid #e5e7eb',
+    background: '#f9fafb',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  backBtn: {
+    background: '#fff', border: '1.5px solid #d1d5db', borderRadius: 9,
+    color: '#374151', cursor: 'pointer', fontWeight: 600, fontSize: 13,
+    minHeight: 38, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 6,
+  },
+  detailTitleBox: {
+    flex: 1,
+  },
+  detailTitle: { margin: 0, fontSize: 16, fontWeight: 700, color: '#111827' },
+  detailSub: { margin: 0, fontSize: 12, color: '#6b7280' },
+  
+  /* Table Styles */
+  wrap: { overflowX: 'auto' },
+  table: { borderCollapse: 'collapse', width: '100%', minWidth: 800 },
+  th: {
+    background: '#f9fafb', borderBottom: '1.5px solid #f3f4f6',
+    color: '#6b7280', fontSize: 10, fontWeight: 700, letterSpacing: '.06em',
+    padding: '10px 12px', textAlign: 'left', textTransform: 'uppercase', whiteSpace: 'nowrap',
+  },
+  td: {
+    borderBottom: '1px solid #f3f4f6',
+    color: '#374151', fontSize: 12, padding: '10px 12px',
+  },
+  checkboxCell: {
+    width: 40,
+    textAlign: 'center',
+  },
+  checkbox: {
+    width: 16, height: 16, cursor: 'pointer',
+    accentColor: BLUE,
+  },
+  actionsCell: {
+    display: 'flex', gap: 6, alignItems: 'center',
+  },
+  actionBtn: {
+    background: 'none', border: 'none', cursor: 'pointer',
+    padding: '6px', borderRadius: '6px', display: 'flex', alignItems: 'center',
+    color: '#6b7280', transition: 'all 0.2s',
+  },
+  actionEdit: { hover: { background: '#f3f4f6', color: '#111827' } },
+  actionDelete: { hover: { background: '#fee2e2', color: '#dc2626' } },
+  actionWA: { hover: { background: '#dcfce7', color: '#16a34a' } },
+  actionInvoice: { hover: { background: '#ffedd5', color: '#ea580c' } },
+};
+
+function TripCard({ trip, count, onClick }) {
+  const [hover, setHover] = useState(false);
+  
+  const tripName = trip ? trip.trip_name : 'Trip Tidak Diketahui';
+  const tripCode = trip && trip.trip_code ? trip.trip_code : '-';
+  const tagColor = trip?.color_tag === 'Biru' ? '#3b82f6' :
+                   trip?.color_tag === 'Orange' ? '#f97316' :
+                   trip?.color_tag === 'Hijau' ? '#22c55e' :
+                   trip?.color_tag === 'Merah' ? '#ef4444' :
+                   trip?.color_tag === 'Ungu' ? '#a855f7' :
+                   trip?.color_tag === 'Pink' ? '#ec4899' :
+                   trip?.color_tag === 'Kuning' ? '#eab308' : '#9ca3af';
+
+  return (
+    <div 
+      style={{
+        ...s.tripCard,
+        ...(hover ? s.tripCardHover : {}),
+        borderLeftColor: tagColor,
+      }}
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      tabIndex={0}
+      role="button"
+      onKeyDown={(e) => e.key === 'Enter' && onClick()}
+    >
+      <div style={s.tripCardHeader}>
+        <div>
+          <h3 style={s.tripCardTitle}>{tripName}</h3>
+          <p style={s.tripCardCode}>Kode: {tripCode}</p>
+        </div>
+        <ChevronRight size={18} style={{
+          ...s.tripCardChevron,
+          transform: hover ? 'translateX(3px)' : 'none'
+        }} />
+      </div>
+
+      <div style={s.tripCardStats}>
+        <div style={s.statBox}>
+          <div style={s.statLabel}>Total Peserta</div>
+          <div style={s.statValue}>{count} Orang</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ParticipantsPanel({
+  participants,
+  trips,
+  query,
+  onQueryChange,
+  onOpenCreateModal,
+  onDelete,
+  onDeleteMany,
+  onEdit,
+  onShowChatPreview,
+  onSendInvoice,
+  activeColumns,
+  relationOptions
+}) {
+  const [selectedTripId, setSelectedTripId] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+
+  // Filter participants globally by query first
+  const filteredParticipants = useMemo(() => {
+    if (!query) return participants;
+    const lowerQ = query.toLowerCase();
+    return participants.filter(p => {
+      return (
+        (p.full_name && p.full_name.toLowerCase().includes(lowerQ)) ||
+        (p.phone && p.phone.toLowerCase().includes(lowerQ)) ||
+        (p.email && p.email.toLowerCase().includes(lowerQ)) ||
+        (p.booking_source && p.booking_source.toLowerCase().includes(lowerQ))
+      );
+    });
+  }, [participants, query]);
+
+  // Group by trip
+  const grouped = useMemo(() => {
+    const groups = {};
+    filteredParticipants.forEach(p => {
+      const tId = p.trip_id || 'unknown';
+      if (!groups[tId]) groups[tId] = { participants: [], count: 0 };
+      groups[tId].participants.push(p);
+      groups[tId].count += 1;
+    });
+    return groups;
+  }, [filteredParticipants]);
+
+  // Handle master checkbox toggle
+  const toggleAll = (tripId, checked) => {
+    const newSet = new Set(selectedIds);
+    const pList = grouped[tripId]?.participants || [];
+    if (checked) {
+      pList.forEach(p => newSet.add(p.id));
+    } else {
+      pList.forEach(p => newSet.delete(p.id));
+    }
+    setSelectedIds(newSet);
+  };
+
+  // Handle individual checkbox toggle
+  const toggleOne = (id, checked) => {
+    const newSet = new Set(selectedIds);
+    if (checked) newSet.add(id);
+    else newSet.delete(id);
+    setSelectedIds(newSet);
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedIds.size === 0) return;
+    if (window.confirm(`Yakin ingin menghapus ${selectedIds.size} peserta yang dipilih?`)) {
+      onDeleteMany(Array.from(selectedIds));
+      setSelectedIds(new Set());
+    }
+  };
+
+  const ActionButton = ({ icon: Icon, onClick, colorStyles, title }) => {
+    const [isHovered, setIsHovered] = useState(false);
+    return (
+      <button 
+        style={{
+          ...s.actionBtn,
+          ...(isHovered ? colorStyles.hover : {})
+        }}
+        onClick={onClick}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        title={title}
+        type="button"
+      >
+        <Icon size={16} />
+      </button>
+    );
+  };
+
+  // Render detail view if a trip is selected
+  if (selectedTripId) {
+    const trip = trips.find(t => t.id === selectedTripId);
+    const pList = grouped[selectedTripId]?.participants || [];
+    const allSelected = pList.length > 0 && pList.every(p => selectedIds.has(p.id));
+    const someSelected = pList.some(p => selectedIds.has(p.id));
+
+    return (
+      <section style={s.panel}>
+        <div style={s.detailToolbar}>
+          <button style={s.backBtn} onClick={() => setSelectedTripId(null)} type="button">
+            &larr; Kembali
+          </button>
+          <div style={s.detailTitleBox}>
+            <h2 style={s.detailTitle}>{trip ? trip.trip_name : 'Trip Tidak Diketahui'}</h2>
+            <p style={s.detailSub}>{pList.length} Peserta</p>
+          </div>
+          <div style={s.toolbarRight}>
+            {selectedIds.size > 0 && (
+              <button style={s.bulkDeleteBtn} onClick={handleBulkDelete} type="button">
+                <Trash2 size={16} /> Hapus {selectedIds.size} Pilihan
+              </button>
+            )}
+            <button style={s.addBtn} onClick={() => onOpenCreateModal(selectedTripId)} type="button">
+              + Tambah Peserta
+            </button>
+          </div>
+        </div>
+
+        <div style={s.wrap}>
+          <table style={s.table}>
+            <thead>
+              <tr>
+                <th style={{...s.th, ...s.checkboxCell}}>
+                  <input 
+                    type="checkbox" 
+                    style={s.checkbox}
+                    checked={allSelected}
+                    ref={input => { if (input) input.indeterminate = someSelected && !allSelected; }}
+                    onChange={e => toggleAll(selectedTripId, e.target.checked)}
+                  />
+                </th>
+                {activeColumns.map(col => (
+                  <th key={col.name} style={s.th}>{col.label}</th>
+                ))}
+                <th style={s.th}>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pList.length === 0 ? (
+                <tr>
+                  <td colSpan={activeColumns.length + 2} style={s.emptyState}>
+                    Belum ada peserta untuk trip ini.
+                  </td>
+                </tr>
+              ) : pList.map((row, idx) => (
+                <tr key={row.id} style={{ background: idx % 2 === 0 ? '#fff' : '#fefbf5' }}>
+                  <td style={{...s.td, ...s.checkboxCell}}>
+                    <input 
+                      type="checkbox" 
+                      style={s.checkbox}
+                      checked={selectedIds.has(row.id)}
+                      onChange={e => toggleOne(row.id, e.target.checked)}
+                    />
+                  </td>
+                  {activeColumns.map(col => (
+                    <td key={col.name} style={s.td}>
+                      {displayValue(col, row[col.name], relationOptions || {}, row)}
+                    </td>
+                  ))}
+                  <td style={s.td}>
+                    <div style={s.actionsCell}>
+                      <ActionButton 
+                        icon={Edit} title="Edit" 
+                        colorStyles={s.actionEdit} 
+                        onClick={() => onEdit(row)} 
+                      />
+                      <ActionButton 
+                        icon={Trash2} title="Hapus" 
+                        colorStyles={s.actionDelete} 
+                        onClick={() => onDelete(row)} 
+                      />
+                      {row.phone && (
+                        <ActionButton 
+                          icon={MessageCircle} title="WhatsApp" 
+                          colorStyles={s.actionWA} 
+                          onClick={() => {
+                            if (trip) {
+                              const encodedMessage = formatMessageNewParticipant(row, trip);
+                              let normalized = String(row.phone).trim();
+                              if (normalized.startsWith('0')) normalized = '+62' + normalized.substring(1);
+                              if (!normalized.startsWith('+')) normalized = '+62' + normalized.replace(/[^0-9]/g, '');
+                              else normalized = '+' + normalized.replace(/[^0-9]/g, '');
+                              const phoneNumber = normalized.replace(/^\+/, '');
+                              const waLink = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+                              
+                              if (onShowChatPreview) {
+                                onShowChatPreview({
+                                  title: `Pesan untuk ${row.full_name}`,
+                                  message: encodedMessage,
+                                  whatsappLink: waLink,
+                                });
+                              }
+                            } else {
+                              alert('Informasi trip tidak ditemukan untuk peserta ini.');
+                            }
+                          }} 
+                        />
+                      )}
+                      {row.phone && row.participant_status && (row.participant_status === 'DP' || row.participant_status === 'Lunas') && (
+                        <ActionButton 
+                          icon={FileText} title="Kirim Invoice" 
+                          colorStyles={s.actionInvoice} 
+                          onClick={() => onSendInvoice && onSendInvoice(row)} 
+                        />
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  }
+
+  // Render Master View (Cards)
+  const groupEntries = Object.entries(grouped);
+  // Sort by trip start_date descending if trip exists
+  groupEntries.sort(([idA], [idB]) => {
+    if (idA === 'unknown') return 1;
+    if (idB === 'unknown') return -1;
+    const tA = trips.find(t => t.id === idA);
+    const tB = trips.find(t => t.id === idB);
+    if (!tA || !tB) return 0;
+    return new Date(tB.start_date || 0) - new Date(tA.start_date || 0);
+  });
+
+  return (
+    <section style={s.panel}>
+      <div style={s.toolbar}>
+        <div>
+          <h2 style={s.toolbarTitle}>Data Peserta Berdasarkan Trip</h2>
+          <p style={s.toolbarSub}>{filteredParticipants.length} total peserta di semua trip</p>
+        </div>
+        <div style={s.toolbarRight}>
+          {selectedIds.size > 0 && (
+            <button style={s.bulkDeleteBtn} onClick={handleBulkDelete} type="button">
+              <Trash2 size={16} /> Hapus {selectedIds.size} Pilihan
+            </button>
+          )}
+          <input
+            style={s.search}
+            value={query}
+            onChange={e => onQueryChange(e.target.value)}
+            placeholder="Cari nama, hp..."
+            type="search"
+          />
+        </div>
+      </div>
+
+      {groupEntries.length === 0 ? (
+        <div style={s.emptyState}>
+          Tidak ada peserta ditemukan.
+        </div>
+      ) : (
+        <div style={s.cardsGrid}>
+          {groupEntries.map(([tripId, { count }]) => {
+            const trip = tripId === 'unknown' ? null : trips.find(t => t.id === tripId);
+            return (
+              <TripCard 
+                key={tripId}
+                trip={trip}
+                count={count}
+                onClick={() => setSelectedTripId(tripId)}
+              />
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
