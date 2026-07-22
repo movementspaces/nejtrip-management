@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { TripSelectionModal } from './TripSelectionModal.jsx';
+import { Check } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
 
@@ -203,7 +204,7 @@ export function EvaluationForm({ editing = null, trips = [], existingEvaluations
               disabled={loading}
               type="button"
             >
-              {loading ? 'Menyimpan...' : editing ? '✓ Perbarui Evaluasi' : '✓ Simpan Evaluasi'}
+              {loading ? 'Menyimpan...' : editing ? <><Check size={16} /> Perbarui Evaluasi</> : <><Check size={16} /> Simpan Evaluasi</>}
             </button>
           </div>
         </>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { MessageCircle, Clipboard, X } from 'lucide-react';
 
 export function ChatPreviewModal({
   isOpen,
@@ -77,7 +78,7 @@ export function ChatPreviewModal({
                 fontSize: 20,
               }}
             >
-              💬
+              <MessageCircle size={24} className="text-blue-500" />
             </div>
             <h2 style={{ fontSize: 18, fontWeight: 700, color: '#111827', margin: 0 }}>
               {title}
@@ -99,7 +100,7 @@ export function ChatPreviewModal({
               fontSize: 18,
             }}
           >
-            ×
+            <X size={18} />
           </button>
         </div>
 
@@ -150,7 +151,7 @@ export function ChatPreviewModal({
             }}
             className="hover:bg-gray-50 active:scale-95"
           >
-            📋
+            <Clipboard size={16} />
             Salin
           </button>
 
@@ -169,7 +170,7 @@ export function ChatPreviewModal({
             }}
             className="hover:bg-gray-50 active:scale-95"
           >
-            ✕ Batal
+            <X size={16} /> Batal
           </button>
 
           {whatsappLink && (

@@ -1,0 +1,2487 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar Trip — Nejtrip</title>
+  <meta name="description"
+    content="Daftarkan diri Anda untuk trip bersama Nejtrip. Isi data peserta dan dapatkan konfirmasi booking langsung." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --blue: #1e9dbf;
+      --blue-light: #e8f6fb;
+      --blue-mid: #b3e3f0;
+      --blue-dark: #167d99;
+      --orange: #f5921e;
+      --orange-light: #fff4e8;
+      --orange-dark: #d97a10;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-700: #374151;
+      --gray-900: #111827;
+      --white: #ffffff;
+      --radius-sm: 8px;
+      --radius: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.10), 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    .header {
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-logo {
+      height: 38px;
+      width: auto;
+    }
+
+    .header-tagline {
+      font-size: 12px;
+      color: var(--gray-400);
+      font-weight: 400;
+      border-left: 1.5px solid var(--gray-200);
+      padding-left: 12px;
+      margin-left: 2px;
+      line-height: 1.3;
+    }
+
+    /* ── Page Container ─────────────────────────────────────────── */
+    .page {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+
+    /* ── Step Indicator ─────────────────────────────────────────── */
+    .steps-bar {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 0;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      flex: 1;
+    }
+
+    .step-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+      border: 2px solid var(--gray-300);
+      background: var(--white);
+      color: var(--gray-400);
+    }
+
+    .step-dot.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--white);
+      box-shadow: 0 0 0 4px rgba(30, 157, 191, 0.15);
+    }
+
+    .step-dot.done {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--white);
+    }
+
+    .step-dot.done::after {
+      content: '✓';
+    }
+
+    .step-dot.done span {
+      display: none;
+    }
+
+    .step-line {
+      flex: 1;
+      height: 2px;
+      background: var(--gray-200);
+      margin: 0 6px;
+      transition: background 0.3s ease;
+    }
+
+    .step-line.done {
+      background: var(--blue);
+    }
+
+    .step-label {
+      font-size: 10px;
+      color: var(--gray-400);
+      font-weight: 500;
+      margin-top: 4px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .step-label.active {
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .step-label.done {
+      color: var(--blue);
+    }
+
+    .step-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Section Title ──────────────────────────────────────────── */
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+    }
+
+    .section-sub {
+      font-size: 14px;
+      color: var(--gray-500);
+      margin-bottom: 24px;
+    }
+
+    /* ── Cards ──────────────────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: '';
+      display: block;
+      width: 3px;
+      height: 14px;
+      background: var(--blue);
+      border-radius: 2px;
+    }
+
+    /* ── Trip Select Cards ──────────────────────────────────────── */
+    .trip-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .trip-card {
+      border: 2px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .trip-card:hover {
+      border-color: var(--blue);
+      background: var(--blue-light);
+    }
+
+    .trip-card.selected {
+      border-color: var(--blue);
+      background: var(--blue-light);
+      box-shadow: 0 0 0 3px rgba(30, 157, 191, 0.12);
+    }
+
+    .trip-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--blue-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .trip-card.selected .trip-icon {
+      background: rgba(30, 157, 191, 0.2);
+    }
+
+    .trip-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .trip-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 2px;
+    }
+
+    .trip-meta {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    .trip-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--gray-300);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .trip-card.selected .trip-check {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .trip-card.selected .trip-check::after {
+      content: '✓';
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* ── Package Select ─────────────────────────────────────────── */
+    .package-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .pkg-card {
+      border: 2px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pkg-card:hover {
+      border-color: var(--blue);
+      background: var(--blue-light);
+    }
+
+    .pkg-card.selected {
+      border-color: var(--blue);
+      background: var(--blue-light);
+      box-shadow: 0 0 0 3px rgba(30, 157, 191, 0.12);
+    }
+
+    .pkg-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pkg-radio {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--gray-300);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .pkg-card.selected .pkg-radio {
+      border-color: var(--blue);
+    }
+
+    .pkg-card.selected .pkg-radio::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue);
+      display: block;
+    }
+
+    .pkg-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+
+    .pkg-mepo {
+      font-size: 11px;
+      color: var(--gray-500);
+      margin-top: 1px;
+    }
+
+    .pkg-price {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--orange);
+      white-space: nowrap;
+    }
+
+    /* ── Form Fields ─────────────────────────────────────────────── */
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-700);
+      margin-bottom: 6px;
+    }
+
+    .field-label .req {
+      color: var(--orange);
+      margin-left: 2px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--gray-900);
+      background: var(--white);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(30, 157, 191, 0.12);
+    }
+
+    .field-input::placeholder {
+      color: var(--gray-400);
+    }
+
+    .field-input.error {
+      border-color: #ef4444;
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: #ef4444;
+      margin-top: 4px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .field-row, .package-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── Participant Block ──────────────────────────────────────── */
+    .participant-block {
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+
+    .participant-block:focus-within {
+      border-color: var(--blue-mid);
+    }
+
+    .participant-header {
+      background: var(--gray-100);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .participant-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gray-700);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .participant-num .badge {
+      background: var(--blue);
+      color: white;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .btn-remove {
+      background: none;
+      border: 1.5px solid var(--gray-300);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--gray-500);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    .btn-remove:hover {
+      border-color: #ef4444;
+      color: #ef4444;
+      background: #fff5f5;
+    }
+
+    .participant-body {
+      padding: 16px;
+    }
+
+    /* ── Add Participant Button ─────────────────────────────────── */
+    .btn-add-person {
+      width: 100%;
+      padding: 12px;
+      border: 2px dashed var(--gray-300);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn-add-person:hover {
+      border-color: var(--blue);
+      background: var(--blue-light);
+    }
+
+    .btn-add-person:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-add-person::before {
+      content: '+';
+      font-size: 18px;
+      font-weight: 400;
+    }
+
+    /* ── Primary Button ────────────────────────────────────────── */
+    .btn-primary {
+      width: 100%;
+      padding: 12px 20px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(30, 157, 191, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 13px 24px;
+      background: var(--white);
+      color: var(--gray-700);
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--gray-100);
+      border-color: var(--gray-300);
+    }
+
+    /* ── Summary Box ──────────────────────────────────────────── */
+    .summary-box {
+      background: var(--blue-light);
+      border: 1.5px solid var(--blue-mid);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 14px;
+      color: var(--gray-700);
+      padding: 5px 0;
+    }
+
+    .summary-row.total {
+      border-top: 1.5px solid var(--blue-mid);
+      margin-top: 8px;
+      padding-top: 12px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--gray-900);
+    }
+
+    .summary-row .amount {
+      font-weight: 700;
+      color: var(--blue-dark);
+    }
+
+    .summary-row.total .amount {
+      color: var(--orange);
+      font-size: 20px;
+    }
+
+    /* ── Review Table ──────────────────────────────────────────── */
+    .review-person {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+
+    .review-person-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 6px;
+    }
+
+    .review-detail {
+      font-size: 12px;
+      color: var(--gray-500);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 12px;
+    }
+
+    .review-detail span {
+      font-weight: 500;
+      color: var(--gray-700);
+    }
+
+    /* ── Trip Badge ─────────────────────────────────────────────── */
+    .trip-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--blue-light);
+      border: 1px solid var(--blue-mid);
+      color: var(--blue-dark);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 8px 14px;
+      margin-bottom: 20px;
+    }
+
+    /* ── Info Banner ────────────────────────────────────────────── */
+    .info-banner {
+      background: var(--orange-light);
+      border: 1px solid #fde5c3;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--gray-700);
+      margin-bottom: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      line-height: 1.5;
+    }
+
+    .info-banner .icon {
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .inline-icon {
+      width: 1em;
+      height: 1em;
+      vertical-align: -0.125em;
+      display: inline-block;
+    }
+
+    /* ── Success Page ───────────────────────────────────────────── */
+    .success-hero {
+      text-align: center;
+      padding: 32px 0 20px;
+    }
+
+    .success-icon {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, var(--blue), #27b5d8);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin: 0 auto 20px;
+      box-shadow: 0 8px 24px rgba(30, 157, 191, 0.3);
+    }
+
+    .success-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .success-sub {
+      font-size: 14px;
+      color: var(--gray-500);
+      margin-bottom: 4px;
+    }
+
+    .rekening-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 12px;
+    }
+
+    .rekening-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+
+    .rekening-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .rekening-row:last-child {
+      border-bottom: none;
+    }
+
+    .rekening-key {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    .rekening-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-900);
+    }
+
+    .rekening-val.number {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 1px;
+    }
+
+    .btn-wa {
+      width: 100%;
+      padding: 15px 24px;
+      background: #25D366;
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-decoration: none;
+      transition: all 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn-wa:hover {
+      background: #1ebe5d;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(37, 211, 102, 0.3);
+    }
+
+    /* ── Divider ─────────────────────────────────────────────────── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--gray-200);
+      margin: 20px 0;
+    }
+
+    /* ── Loader ──────────────────────────────────────────────────── */
+    .loading-screen {
+      min-height: 60vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: var(--gray-400);
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--gray-200);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Error / Alert ──────────────────────────────────────────── */
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    .alert-error {
+      background: #fff5f5;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+    }
+
+    .alert-success {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #16a34a;
+    }
+
+    /* ── Trip Info Header ─────────────────────────────────────────── */
+    .trip-info-header {
+      background: linear-gradient(135deg, var(--blue) 0%, #27b5d8 100%);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      color: white;
+      margin-bottom: 20px;
+    }
+
+    .trip-info-header .trip-label {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.8;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+
+    .trip-info-header .trip-name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      margin-bottom: 4px;
+    }
+
+    .trip-info-header .trip-dates {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    /* ── Date Cards ──────────────────────────────────────────────── */
+    .dates-scroll {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .dates-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .date-card {
+      flex-shrink: 0;
+      min-width: 110px;
+      border: 2px solid var(--gray-200);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+      background: var(--white);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .date-card:hover {
+      border-color: var(--blue);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+
+    .date-card.selected {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(245, 146, 30, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .date-card.past {
+      opacity: 0.4;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .date-card-header {
+      padding: 7px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: white;
+      background: var(--blue);
+      text-transform: uppercase;
+    }
+
+    .date-card.selected .date-card-header {
+      background: var(--orange);
+    }
+
+    .date-card-body {
+      padding: 14px 12px 12px;
+    }
+
+    .date-card-range {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--gray-900);
+      letter-spacing: -1px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .date-card-days {
+      font-size: 11px;
+      color: var(--gray-500);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .date-card.selected .date-card-range {
+      color: var(--orange-dark);
+    }
+
+    .dates-empty {
+      text-align: center;
+      padding: 24px 16px;
+      color: var(--gray-400);
+      font-size: 13px;
+    }
+
+    /* ── Calendar Grid (Airbnb style) ───────────────────────────── */
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .cal-month-label {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--gray-900);
+      letter-spacing: -0.3px;
+    }
+
+    .cal-nav-btn {
+      width: 36px;
+      height: 36px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 50%;
+      background: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-700);
+      font-size: 18px;
+      transition: all 0.15s;
+      line-height: 1;
+    }
+
+    .cal-nav-btn:hover {
+      background: var(--gray-100);
+      border-color: var(--gray-300);
+    }
+
+    .cal-nav-btn:disabled {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0;
+    }
+
+    .cal-day-hdr {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gray-400);
+      padding: 6px 0 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .cal-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 46px;
+      cursor: default;
+      user-select: none;
+    }
+
+    .cal-cell.available {
+      cursor: pointer;
+    }
+
+    .cal-cell-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-900);
+      position: relative;
+      z-index: 1;
+      transition: all 0.15s;
+    }
+
+    .cal-cell.past .cal-cell-inner {
+      color: var(--gray-300);
+    }
+
+    .cal-cell.available:not(.range-start):not(.range-end):hover .cal-cell-inner {
+      background: var(--orange-light);
+      color: var(--orange-dark);
+    }
+
+    /* Range background strip */
+    .cal-cell.in-range::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      right: 0;
+      background: var(--orange-light);
+      z-index: 0;
+    }
+
+    .cal-cell.range-start::before {
+      left: 50%;
+      border-radius: 50% 0 0 50%;
+    }
+
+    .cal-cell.range-end::before {
+      right: 50%;
+      border-radius: 0 50% 50% 0;
+    }
+
+    .cal-cell.range-start.range-end::before {
+      display: none;
+    }
+
+    /* Start/end filled circles */
+    .cal-cell.range-start .cal-cell-inner,
+    .cal-cell.range-end .cal-cell-inner {
+      background: var(--orange);
+      color: white;
+      font-weight: 700;
+    }
+
+    /* Range inner days */
+    .cal-cell.in-range:not(.range-start):not(.range-end) .cal-cell-inner {
+      color: var(--orange-dark);
+      font-weight: 600;
+    }
+
+    /* Dot on available (unselected) start dates */
+    .cal-cell.avail-dot::after {
+      content: '';
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--orange);
+      z-index: 2;
+    }
+
+    @media (max-width: 400px) {
+      .cal-cell {
+        height: 40px;
+      }
+
+      .cal-cell-inner {
+        width: 32px;
+        height: 32px;
+        font-size: 13px;
+      }
+    }
+
+    /* ── Note text ──────────────────────────────────────────────── */
+    .note-text {
+      font-size: 12px;
+      color: var(--gray-400);
+      text-align: center;
+      margin-top: 12px;
+      line-height: 1.6;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      padding: 24px 20px;
+      border-top: 1px solid var(--gray-200);
+      margin-top: 40px;
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+
+    .footer img {
+      height: 24px;
+      opacity: 0.4;
+      margin-bottom: 6px;
+    }
+
+    /* ── Fade in animation ──────────────────────────────────────── */
+    .fade-in {
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ── Checkbox custom ──────────────────────────────────────────── */
+    .checkbox-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid var(--gray-300);
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .checkbox-label {
+      font-size: 13px;
+      color: var(--gray-700);
+      line-height: 1.5;
+    }
+
+    /* ── Responsive ─────────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .page {
+        padding: 20px 16px 60px;
+      }
+
+      .section-title {
+        font-size: 20px;
+      }
+
+      .card {
+        padding: 18px 16px;
+      }
+
+      .trip-info-header {
+        padding: 16px 18px;
+      }
+
+      .trip-info-header .trip-name {
+        font-size: 18px;
+      }
+
+      .date-card-range {
+        font-size: 22px;
+      }
+    }
+    /* ── Modal S&K ────────────────────────────────────────────── */
+    .tnc-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5); z-index: 999;
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .tnc-modal {
+      background: white; border-radius: var(--radius-lg);
+      width: 100%; max-width: 550px; max-height: 85vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .tnc-header {
+      padding: 18px 24px; border-bottom: 1px solid var(--gray-200);
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 16px;
+    }
+    .tnc-body {
+      padding: 24px; overflow-y: auto; font-size: 13.5px; line-height: 1.6;
+      color: var(--gray-700);
+    }
+    .tnc-close { cursor: pointer; color: var(--gray-500); padding: 4px; }
+    .tnc-close:hover { color: var(--gray-900); }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <img src="/logo.svg" alt="Nejtrip" class="header-logo" />
+      <div class="header-tagline">Form Pendaftaran<br>Peserta Trip</div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="page" id="app">
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <div>Memuat...</div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div><img src="/logo.svg" alt="Nejtrip" /></div>
+    <div>© 2025 Nejtrip — Liburan Asyik, Proses Mudah</div>
+  </footer>
+
+  <script>
+    // ── CONFIG ─────────────────────────────────────────────────────────
+    const SUPABASE_URL = 'https://britgszpwwesssulmpta.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyaXRnc3pwd3dlc3NzdWxtcHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MzczMDksImV4cCI6MjA5NjQxMzMwOX0.nrYy0BLVfUJBabvoWVw6b5iRzp16DVg68Gksq37nozE';
+
+    // ── EmailJS Configuration ──────────────────────────────────────────────
+    // Ganti dengan kredensial EmailJS Anda
+    const EMAILJS_SERVICE_ID = 'service_uz7y5pr';
+    const EMAILJS_TEMPLATE_ID = 'template_34bryze';
+    const EMAILJS_PUBLIC_KEY = 'aYp90qMg0Zc8i3csC';
+
+    function buildParticipantEmailHTML(data) {
+      const personsList = data.persons && data.persons.length > 1
+        ? data.persons.map(p => p.full_name).join('<br/>')
+        : data.participantName;
+
+      const html = `<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><title>Konfirmasi Booking</title></head>
+<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
+      <tr>
+        <td style="background-color:#8ba5fd;padding:40px 20px;text-align:center;">
+          <h1 style="color:white;margin:0;font-size:28px;">NEJTRIP</h1>
+          <p style="color:rgba(255,255,255,0.9);margin:8px 0 0;font-size:14px;">Liburan Asyik, Proses Mudah</p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:40px 32px;">
+          <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
+          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Pendaftaran Anda berhasil! Berikut adalah detail booking Anda:</p>
+          <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Info Booking</span></div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">No. Referensi</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Nama Trip</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Paket</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}<br/>Mepo: ${data.meetingPoint}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Peserta (${data.totalPersons}x)</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${personsList}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Tanggal</td><td style="color:#ffffff;padding:8px 0;">${data.startDate} – ${data.endDate}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Total Biaya</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${Number(data.totalPrice).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</td></tr>
+          </table>
+          <div style="margin-top:32px;margin-bottom:20px;"><span style="display:inline-block;width:4px;height:18px;background-color:#f5921e;vertical-align:middle;margin-right:8px;"></span><span style="color:#f5921e;font-size:16px;font-weight:600;">Info Pembayaran DP</span></div>
+          <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
+            <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran DP ke rekening berikut:</p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
+            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
+          </div>
+        </td>
+      </tr>
+      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;line-height:1.5;">Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.</p></td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>`;
+      return html;
+    }
+
+    function buildAdminNotificationHTML(data) {
+      const personsList = data.persons && data.persons.length > 1
+        ? data.persons.map(p => p.full_name).join('<br/>')
+        : data.participantName;
+      const timestamp = new Date().toLocaleString('id-ID');
+
+      const html = `<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><title>Booking Baru</title></head>
+<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
+      <tr>
+        <td style="background-color:#8ba5fd;padding:32px 20px;text-align:center;">
+          <div style="background-color:rgba(255,255,255,0.2);display:inline-block;padding:12px 24px;border-radius:50px;"><span style="color:white;font-size:20px;font-weight:bold;">🔔 Pesanan Baru</span></div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:40px 32px;">
+          <p style="color:#ffffff;font-size:16px;">Hi Admin Nejtrip,</p>
+          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Ada pesanan baru masuk dari <strong>${data.source === 'public_form' ? 'Website Booking' : 'Dashboard'}</strong>:</p>
+          <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Order Info</span></div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">Order Number</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Customer Name</td><td style="color:#ffffff;padding:8px 0;">${data.participantName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Phone</td><td style="color:#ffffff;padding:8px 0;">${data.phone || '-'}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Product Name</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Sales Option</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Quantity</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.totalPersons} Orang<br/><span style="color:#b9bbbe;font-size:13px;">(${personsList})</span></td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Timestamp</td><td style="color:#ffffff;padding:8px 0;">${timestamp}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Order Amount</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${Number(data.totalPrice).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</td></tr>
+          </table>
+          <div style="text-align:center;margin-top:40px;">
+            <a href="https://nejtrip-management.vercel.app" style="display:inline-block;background-color:#8ba5fd;color:#141517;font-weight:bold;font-size:15px;text-decoration:none;padding:14px 32px;border-radius:6px;">Lihat Detail di Dashboard</a>
+          </div>
+        </td>
+      </tr>
+      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;">Reminder: Segera hubungi peserta via WhatsApp untuk follow-up pembayaran DP.</p></td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>`;
+      return html;
+    }
+
+    // ── PACKAGE DATA ────────────────────────────────────────────────────
+    const PACKAGES = {
+      fastboat: {
+        label: '4D3N via Fastboat',
+        desc: '4 Hari 3 Malam',
+        icon: '<i data-lucide="sailboat" class="inline-icon"></i>',
+        options: [
+          { id: 'fb_executive', name: 'Executive', mepo: 'Ambon', price: 4200000 },
+          { id: 'fb_vip', name: 'VIP', mepo: 'Ambon', price: 4600000 },
+          { id: 'fb_premium', name: 'Premium', mepo: 'Ambon', price: 5100000 },
+        ]
+      },
+      pelni5d: {
+        label: '5D4N via Pelni',
+        desc: '5 Hari 4 Malam',
+        icon: '<i data-lucide="ship" class="inline-icon"></i>',
+        options: [
+          { id: 'p5_jakarta', name: 'Jakarta', mepo: 'Jakarta', price: 4700000 },
+          { id: 'p5_surabaya', name: 'Surabaya', mepo: 'Surabaya', price: 4500000 },
+          { id: 'p5_makassar', name: 'Makassar', mepo: 'Makassar', price: 3900000 },
+          { id: 'p5_baubau', name: 'Bau-Bau', mepo: 'Bau-Bau', price: 3500000 },
+          { id: 'p5_ambon', name: 'Ambon', mepo: 'Ambon', price: 3200000 },
+          { id: 'p5_banda', name: 'Banda', mepo: 'Banda', price: 2700000 },
+        ]
+      },
+      pelni4d: {
+        label: '4D3N via Pelni',
+        desc: '4 Hari 3 Malam',
+        icon: '<i data-lucide="anchor" class="inline-icon"></i>',
+        options: [
+          { id: 'p4_ambon', name: 'Ambon', mepo: 'Ambon', price: 3599000 },
+          { id: 'p4_banda', name: 'Banda Neira', mepo: 'Banda Neira', price: 2999000 },
+        ]
+      }
+    };
+
+    // ── PELNI 4D3N AVAILABLE DATES (fallback jika belum ada di DB) ──────
+    const MONTH_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+    const DAY_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    function buildDateCard(startStr, endStr, tripId = null) {
+      const s = new Date(startStr + 'T00:00:00');
+      const e = new Date(endStr + 'T00:00:00');
+      return {
+        id: tripId || `local_${startStr}`,
+        tripId: tripId,
+        startDate: startStr,
+        endDate: endStr,
+        month: MONTH_ID[s.getMonth()].toUpperCase(),
+        startNum: String(s.getDate()).padStart(2, '0'),
+        endNum: String(e.getDate()).padStart(2, '0'),
+        startDay: DAY_ID[s.getDay()],
+        endDay: DAY_ID[e.getDay()],
+        isPast: s < new Date(),
+      };
+    }
+
+    // Tanggal default (akan di-override jika ada data di DB)
+    const PELNI_4D_DATES_DEFAULT = [
+      buildDateCard('2026-08-05', '2026-08-08'),
+      buildDateCard('2026-08-10', '2026-08-13'),
+      buildDateCard('2026-08-19', '2026-08-22'),
+      buildDateCard('2026-08-24', '2026-08-27'),
+    ];
+
+    let pelni4dDates = [...PELNI_4D_DATES_DEFAULT]; // akan diisi dari DB
+    let calendarViewMonth = null; // { year, month } -- null = auto from first available date
+
+    const MAX_PERSONS = 10;
+
+    const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+    const fmt = (n) => IDR.format(n);
+
+    // ── STATE ───────────────────────────────────────────────────────────
+    let state = {
+      step: 1,
+      category: null,      // 'Open Trip' | 'Private Trip'
+      transport: null,     // 'Via Pelni' | 'Via Fastboat' | 'Via Pesawat' | 'Private'
+      duration: null,      // e.g. '4D3N'
+      selectedTrip: null,  // full trip object from Supabase
+      selectedMepo: null,  // chosen MEPO string
+      persons: [emptyPerson()],
+      submitting: false,
+      error: '',
+      bookingRef: '',
+    };
+
+    let sb = null;
+    let allTrips = []; // all trips from Supabase
+
+    // ── HELPERS ─────────────────────────────────────────────────────────
+    function emptyPerson() {
+      return { full_name: '', id_number: '', phone: '', city: '', emergency_contact: '', email: '' };
+    }
+
+    function getQueryParam(key) {
+      const url = new URL(window.location.href);
+      return url.searchParams.get(key);
+    }
+
+    function formatDate(d) {
+      if (!d) return '';
+      return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function el(id) { return document.getElementById(id); }
+
+    function render() {
+      const app = document.getElementById('app');
+      app.innerHTML = '';
+      app.className = 'page fade-in';
+
+      // Step bar
+      const steps = ['Pilih Trip', 'Data Peserta', 'Review', 'Selesai'];
+      const stepsHtml = `
+    <div class="steps-bar">
+      ${steps.map((s, i) => {
+        const num = i + 1;
+        const isDone = state.step > num;
+        const isActive = state.step === num;
+        const dotClass = isDone ? 'done' : isActive ? 'active' : '';
+        const lblClass = isDone ? 'done' : isActive ? 'active' : '';
+        return `
+          ${i > 0 ? `<div class="step-line ${isDone ? 'done' : ''}"></div>` : ''}
+          <div class="step-wrapper">
+            <div class="step-dot ${dotClass}"><span>${num}</span></div>
+            <div class="step-label ${lblClass}">${s}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+      app.insertAdjacentHTML('beforeend', stepsHtml);
+
+      if (state.step === 1) renderStep1(app);
+      else if (state.step === 2) renderStep2(app);
+      else if (state.step === 3) renderStep3(app);
+      else if (state.step === 4) renderStep4(app);
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    // ── CALENDAR HELPERS ──────────────────────────────────────────────────
+    const MONTH_NAMES_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function getCalViewMonth() {
+      if (calendarViewMonth) return calendarViewMonth;
+      if (pelni4dDates.length > 0) {
+        const d = new Date(pelni4dDates[0].startDate + 'T00:00:00');
+        return { year: d.getFullYear(), month: d.getMonth() };
+      }
+      const n = new Date();
+      return { year: n.getFullYear(), month: n.getMonth() };
+    }
+
+    function calNav(dir) {
+      const { year, month } = getCalViewMonth();
+      const nd = new Date(year, month + dir, 1);
+      calendarViewMonth = { year: nd.getFullYear(), month: nd.getMonth() };
+      render();
+    }
+
+    function renderCalendarGrid() {
+      const { year, month } = getCalViewMonth();
+      const DAY_HDRS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+      // First day of month (0=Sun..6=Sat) → convert to Mon-first offset
+      const firstDay = new Date(year, month, 1).getDay();
+      const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      // Map: date-number → trip
+      const tripByDate = {};
+      pelni4dDates.forEach(d => {
+        const s = new Date(d.startDate + 'T00:00:00');
+        if (s.getFullYear() === year && s.getMonth() === month) {
+          tripByDate[s.getDate()] = d;
+        }
+      });
+
+      // Selected range
+      const rangeSet = new Set();
+      let selStartDay = null, selEndDay = null;
+      if (state.selectedDate) {
+        const s = new Date(state.selectedDate.startDate + 'T00:00:00');
+        const e = new Date(state.selectedDate.endDate + 'T00:00:00');
+        if (s.getFullYear() === year && s.getMonth() === month) {
+          selStartDay = s.getDate();
+          selEndDay = e.getDate();
+          for (let d = selStartDay; d <= selEndDay; d++) rangeSet.add(d);
+        }
+      }
+
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+
+      // Nav buttons
+      const hasPrev = pelni4dDates.some(d => { const s = new Date(d.startDate + 'T00:00:00'); return s.getFullYear() < year || (s.getFullYear() === year && s.getMonth() < month); });
+      const hasNext = pelni4dDates.some(d => { const s = new Date(d.startDate + 'T00:00:00'); return s.getFullYear() > year || (s.getFullYear() === year && s.getMonth() > month); });
+
+      let html = `
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="calNav(-1)" ${hasPrev ? '' : 'disabled'}>&#8249;</button>
+      <div class="cal-month-label">${MONTH_NAMES_ID[month]} ${year}</div>
+      <button class="cal-nav-btn" onclick="calNav(1)"  ${hasNext ? '' : 'disabled'}>&#8250;</button>
+    </div>
+    <div class="cal-grid">
+  `;
+
+      // Day headers
+      DAY_HDRS.forEach(h => { html += `<div class="cal-day-hdr">${h}</div>`; });
+
+      // Empty leading cells
+      for (let i = 0; i < startOffset; i++) html += `<div class="cal-cell"></div>`;
+
+      // Day cells
+      for (let d = 1; d <= daysInMonth; d++) {
+        const date = new Date(year, month, d);
+        const isPast = date < today;
+        const isAvail = !!tripByDate[d] && !isPast;
+        const inRange = rangeSet.has(d);
+        const isStart = d === selStartDay;
+        const isEnd = d === selEndDay;
+        const showDot = isAvail && !inRange;
+
+        let cls = 'cal-cell';
+        if (isPast) cls += ' past';
+        if (isAvail) cls += ' available';
+        if (showDot) cls += ' avail-dot';
+        if (inRange) cls += ' in-range';
+        if (isStart) cls += ' range-start';
+        if (isEnd) cls += ' range-end';
+
+        const onclick = isAvail ? `onclick="selectDate('${tripByDate[d].id}')"` : '';
+        html += `<div class="${cls}" ${onclick}><span class="cal-cell-inner">${d}</span></div>`;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    // ── STEP 1: Pilih Trip ──────────────────────────────────────────────
+    function renderStep1(app) {
+      // Derive available categories
+      const categories = [...new Set(allTrips.map(t => t.trip_category).filter(Boolean))];
+      if (!categories.includes('Open Trip') && !categories.includes('Private Trip')) {
+        categories.push('Open Trip', 'Private Trip');
+      }
+
+      let html = `
+    <div class="section-title">Pilih Paket Trip</div>
+    <div class="section-sub">Pilih trip yang ingin Anda ikuti</div>
+  `;
+
+      // ── STEP 1A: Kategori Trip ──────────────────────────────────────────
+      html += `<div class="card">
+        <div class="card-title">Jenis Trip</div>
+        <div class="trip-grid">
+      `;
+      ['Open Trip', 'Private Trip'].forEach(cat => {
+        const sel = state.category === cat ? 'selected' : '';
+        const icon = cat === 'Open Trip' ? 'globe' : 'lock';
+        const desc = cat === 'Open Trip' ? 'Paket gabungan (Pelni, Fastboat, Pesawat)' : 'Trip khusus / rombongan';
+        html += `
+          <div class="trip-card ${sel}" onclick="selectCategory('${cat}')">
+            <div class="trip-icon"><i data-lucide="${icon}" class="inline-icon"></i></div>
+            <div class="trip-info">
+              <div class="trip-name">${cat}</div>
+              <div class="trip-meta">${desc}</div>
+            </div>
+            <div class="trip-check"></div>
+          </div>
+        `;
+      });
+      html += `</div></div>`;
+
+      if (state.category) {
+        // ── STEP 1B: Transportasi (Khusus Open Trip) ─────────────────────
+        let baseTrips = allTrips.filter(t => (t.trip_category || 'Open Trip') === state.category);
+        let readyForDuration = true;
+
+        if (state.category === 'Open Trip') {
+          const transports = [...new Set(baseTrips.filter(t => t.trip_type).map(t => t.trip_type))];
+          if (transports.length > 0) {
+            html += `<div class="card">
+              <div class="card-title">Transportasi</div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px">
+            `;
+            transports.forEach(tr => {
+              const sel = state.transport === tr ? 'selected' : '';
+              const icon = tr.includes('Pelni') ? 'ship' : tr.includes('Fastboat') ? 'sailboat' : 'plane';
+              html += `
+                <div class="trip-card ${sel}" onclick="selectTransport('${tr}')" style="flex:1;min-width:140px">
+                  <div class="trip-icon"><i data-lucide="${icon}" class="inline-icon"></i></div>
+                  <div class="trip-info"><div class="trip-name">${tr}</div></div>
+                  <div class="trip-check"></div>
+                </div>
+              `;
+            });
+            html += `</div></div>`;
+            
+            readyForDuration = !!state.transport;
+            if (state.transport && state.transport !== '__any__') {
+              baseTrips = baseTrips.filter(t => t.trip_type === state.transport);
+            }
+          } else {
+            if (!state.transport) state.transport = '__any__';
+          }
+        } else {
+          // Private Trip - no transport selection
+          if (!state.transport) state.transport = '__any__';
+        }
+
+        // ── STEP 1C: Durasi (jika ada) ────────────────────────────────────
+        if (readyForDuration) {
+          const durations = [...new Set(baseTrips.map(t => t.duration).filter(Boolean))];
+          
+          if (durations.length > 0) {
+            html += `<div class="card">
+              <div class="card-title">Durasi</div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px">
+            `;
+            durations.forEach(dur => {
+              const sel = state.duration === dur ? 'selected' : '';
+              html += `
+                <div class="trip-card ${sel}" onclick="selectDuration('${dur}')" style="flex:1;min-width:120px">
+                  <div class="trip-icon"><i data-lucide="clock" class="inline-icon"></i></div>
+                  <div class="trip-info"><div class="trip-name">${dur}</div></div>
+                  <div class="trip-check"></div>
+                </div>
+              `;
+            });
+            html += `</div></div>`;
+          } else {
+            if (!state.duration) state.duration = '__any__';
+          }
+
+          // ── STEP 1D: MEPO (jika ada) ──────────────────────────────────────
+          const readyForMepo = durations.length === 0 || state.duration;
+          let allMepos = new Set();
+          
+          if (readyForMepo) {
+            const durTrips = baseTrips.filter(t => state.duration === '__any__' || t.duration === state.duration);
+            durTrips.forEach(t => {
+              if (t.meeting_point) {
+                t.meeting_point.split(',').map(m => m.trim()).filter(Boolean).forEach(m => allMepos.add(m));
+              }
+            });
+            const mepos = [...allMepos];
+
+            if (mepos.length > 0) {
+              html += `<div class="card">
+                <div class="card-title">Meeting Point (MEPO)</div>
+                <div style="font-size:12px;color:var(--gray-400);margin-bottom:12px">Pilih titik kumpul yang Anda inginkan</div>
+                <div class="package-grid">
+              `;
+              mepos.forEach(mepo => {
+                const sel = state.selectedMepo === mepo ? 'selected' : '';
+                
+                let mepoName = mepo;
+                let badge = '';
+                const match = mepo.match(/^(.*)\s*\((.*)\)$/);
+                if (match) {
+                  mepoName = match[1].trim();
+                  badge = `<span style="background:var(--blue-light);color:var(--blue-dark);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;border:1px solid var(--blue-mid)">${match[2]}</span>`;
+                }
+
+                html += `
+                  <div class="pkg-card ${sel}" onclick="selectMepo('${mepo}')">
+                    <div class="pkg-left">
+                      <div class="pkg-radio"></div>
+                      <div>
+                        <div class="pkg-name">${mepoName}${badge}</div>
+                        <div class="pkg-mepo">Titik Kumpul</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center">
+                      <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--orange)"></i>
+                    </div>
+                  </div>
+                `;
+              });
+              html += `</div></div>`;
+            } else {
+              if (!state.selectedMepo) state.selectedMepo = '__any__';
+            }
+          }
+
+          // ── STEP 1E: Hasil Jadwal Trip ───────────────────────────────────
+          const readyForTrips = readyForMepo && (allMepos.size === 0 || state.selectedMepo);
+          
+          if (readyForTrips) {
+            let matchingTrips = baseTrips.filter(t => {
+              const durOk = state.duration === '__any__' || t.duration === state.duration;
+              const mepoOk = state.selectedMepo === '__any__' || (t.meeting_point && t.meeting_point.includes(state.selectedMepo));
+              return durOk && mepoOk;
+            });
+
+          if (matchingTrips.length === 0) {
+            html += `<div class="card"><div class="dates-empty"><i data-lucide="calendar" class="inline-icon"></i> Belum ada jadwal yang sesuai pilihan Anda.</div></div>`;
+          } else {
+            html += `<div class="card">
+              <div class="card-title">Jadwal Tersedia</div>
+              <div style="font-size:12px;color:var(--gray-400);margin-bottom:12px">Klik salah satu jadwal untuk memilih</div>
+              <div class="dates-scroll">
+            `;
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            matchingTrips.forEach(trip => {
+              const sel = state.selectedTrip && state.selectedTrip.id === trip.id ? 'selected' : '';
+              const sd = trip.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
+              const ed = trip.end_date   ? new Date(trip.end_date   + 'T00:00:00') : null;
+              
+              const isPast = sd && sd < today;
+              if (isPast) return;
+              
+              const rangeStr = sd && ed
+                ? `${sd.getDate()} ${MONTH_ID[sd.getMonth()]} — ${ed.getDate()} ${MONTH_ID[ed.getMonth()]} ${ed.getFullYear()}`
+                : 'Tanggal belum ditentukan';
+                
+              const quota = trip.quota ? `Sisa kuota: ${trip.quota} pax` : '';
+              const tripDetail = [trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ');
+              const basePrice = trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : null;
+              const priceStr = basePrice ? 'Rp ' + Number(basePrice).toLocaleString('id-ID') : '';
+
+              html += `
+                <div class="date-card ${sel}" onclick="selectTrip('${trip.id}')" style="margin-bottom:8px;min-width:200px;text-align:left">
+                  <div class="date-card-header" style="text-align:center">
+                    <div style="font-size:13px;font-weight:700;letter-spacing:.05em">${sd ? MONTH_ID[sd.getMonth()].toUpperCase() + ' ' + sd.getFullYear() : 'TANGGAL'}</div>
+                  </div>
+                  <div class="date-card-body" style="padding:12px">
+                    <div style="font-size:14px;color:var(--gray-900);font-weight:800;margin-bottom:2px">${trip.trip_name || 'Trip Reguler'}</div>
+                    <div style="font-size:11px;color:var(--gray-500);margin-bottom:12px">${tripDetail}</div>
+                    <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:10px;display:flex;align-items:center;gap:4px">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                      ${rangeStr}
+                    </div>
+                    ${quota ? `<div style="display:inline-flex;background:var(--orange-light);color:var(--orange-dark);font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px">${quota}</div>` : ''}
+                    ${priceStr ? `<div style="font-size:14px;font-weight:800;color:var(--blue);margin-top:8px">${priceStr}</div>` : ''}
+                  </div>
+                </div>
+              `;
+            });
+            html += `</div></div>`;
+          }
+        }
+      } // Closes if (readyForDuration)
+    } // Closes if (state.category)
+
+    if (state.error) html += `<div class="alert alert-error">${state.error}</div>`;
+      html += `<button class="btn-primary" onclick="goStep2()">Lanjut Isi Data →</button>`;
+      app.insertAdjacentHTML('beforeend', html);
+    }
+
+    // ── STEP 2: Data Peserta ────────────────────────────────────────────
+    function renderStep2(app) {
+      const trip = state.selectedTrip;
+      let badgeText = '';
+      if (trip) {
+        const rangeStr = trip.start_date && trip.end_date
+          ? `${formatDate(trip.start_date)} — ${formatDate(trip.end_date)}` : '';
+        badgeText = `<i data-lucide="ticket" class="inline-icon"></i> ${trip.trip_name}${rangeStr ? ' · ' + rangeStr : ''}${state.selectedMepo && state.selectedMepo !== '-' ? ' · MEPO: ' + state.selectedMepo : ''}`;
+      }
+
+      let html = `
+    <div class="section-title">Data Peserta</div>
+    <div class="section-sub">Isi data dengan benar sesuai KTP</div>
+    ${badgeText ? `<div class="trip-badge"><i data-lucide="ticket" class="inline-icon"></i> ${badgeText}</div>` : ''}
+    <div class="info-banner">
+      <span class="icon"><i data-lucide="lightbulb" class="inline-icon"></i></span>
+      <span>Bisa tambah peserta lebih dari 1 orang (max ${MAX_PERSONS} orang). Data digunakan untuk pembuatan tiket dan keperluan administrasi.</span>
+    </div>
+    <div id="persons-list">
+  `;
+
+      state.persons.forEach((p, i) => {
+        html += renderPersonBlock(p, i);
+      });
+
+      html += `</div>`;
+
+      if (state.persons.length < MAX_PERSONS) {
+        html += `<button class="btn-add-person" onclick="addPerson()">Tambah Peserta Lain</button>`;
+      } else {
+        html += `<div class="note-text">Maksimal ${MAX_PERSONS} peserta per form.</div>`;
+      }
+
+      if (state.error) html += `<div class="alert alert-error" style="margin-top:16px">${state.error}</div>`;
+
+      html += `
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn-secondary" style="margin-top:0;display:flex;align-items:center;justify-content:center;width:auto;padding:0 22px;white-space:nowrap;flex-shrink:0;height:52px" onclick="goBack(2)">← Kembali</button>
+      <button class="btn-primary" style="margin-top:0;flex:1;height:52px" onclick="goStep3()">Review Pesanan →</button>
+    </div>
+  `;
+
+      app.insertAdjacentHTML('beforeend', html);
+    }
+
+    function renderPersonBlock(p, i) {
+      const canRemove = i > 0;
+      return `
+    <div class="participant-block" id="person-block-${i}">
+      <div class="participant-header">
+        <div class="participant-num">
+          <div class="badge">${i + 1}</div>
+          Peserta ${i + 1}${i === 0 ? ' <span style="font-size:11px;color:var(--gray-400);font-weight:400">(Pemesan)</span>' : ''}
+        </div>
+        ${canRemove ? `<button class="btn-remove" onclick="removePerson(${i})"><i data-lucide="x" class="inline-icon"></i> Hapus</button>` : ''}
+      </div>
+      <div class="participant-body">
+        <div class="field-group">
+          <label class="field-label">Nama Lengkap <span class="req">*</span></label>
+          <input class="field-input" type="text" id="p${i}_full_name" value="${p.full_name}"
+            placeholder="Sesuai KTP" oninput="updatePerson(${i},'full_name',this.value)" />
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label">No. KTP / NIK <span class="req">*</span></label>
+            <input class="field-input" type="text" inputmode="numeric" id="p${i}_id_number" value="${p.id_number}"
+              placeholder="16 digit NIK" maxlength="16" oninput="updatePerson(${i},'id_number',this.value)" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">No. WhatsApp <span class="req">*</span></label>
+            <input class="field-input" type="tel" inputmode="tel" id="p${i}_phone" value="${p.phone}"
+              placeholder="08xx-xxxx-xxxx" oninput="updatePerson(${i},'phone',this.value)" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label">Kota Asal</label>
+            <input class="field-input" type="text" id="p${i}_city" value="${p.city}"
+              placeholder="Contoh: Jakarta" oninput="updatePerson(${i},'city',this.value)" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">Kontak Darurat</label>
+            <input class="field-input" type="text" id="p${i}_emergency_contact" value="${p.emergency_contact}"
+              placeholder="Nama & No. HP" oninput="updatePerson(${i},'emergency_contact',this.value)" />
+          </div>
+        </div>
+        ${i === 0 ? `
+          <div class="field-group">
+            <label class="field-label">Email <span class="req">*</span></label>
+            <input class="field-input" type="email" inputmode="email" id="p${i}_email" value="${p.email}"
+              placeholder="email@contoh.com" oninput="updatePerson(${i},'email',this.value)" />
+            <div style="font-size:11px;color:var(--gray-400);margin-top:4px">Konfirmasi booking dikirim ke email ini</div>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+    }
+
+    // ── STEP 3: Review ─────────────────────────────────────────────────
+    function renderStep3(app) {
+      const trip = state.selectedTrip;
+      const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
+      const total = basePrice ? basePrice * state.persons.length : 0;
+
+      let tripDisplay = '';
+      if (trip) {
+        tripDisplay = `
+      <div class="trip-info-header">
+        <div class="trip-label">Trip yang Dipilih</div>
+        <div class="trip-name">${trip.trip_name}</div>
+        <div class="trip-dates"><i data-lucide="calendar" class="inline-icon"></i> ${formatDate(trip.start_date)} — ${formatDate(trip.end_date)}</div>
+      </div>
+    `;
+      }
+
+      let html = `
+    <div class="section-title">Review Pesanan</div>
+    <div class="section-sub">Pastikan semua data sudah benar</div>
+    ${tripDisplay}
+    <div class="card">
+      <div class="card-title">Detail Trip</div>
+      <div style="font-size:14px;font-weight:700;color:var(--gray-900);margin-bottom:4px">
+        <i data-lucide="${state.category === 'Private Trip' ? 'lock' : 'globe'}" class="inline-icon"></i> ${state.category || ''}
+        ${state.transport ? ' · ' + state.transport : ''}
+        ${state.duration ? ' · ' + state.duration : ''}
+      </div>
+      ${state.selectedMepo && state.selectedMepo !== '-' ? `<div style="font-size:13px;color:var(--gray-500)">Meeting Point: ${state.selectedMepo}</div>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="card-title">Data Peserta (${state.persons.length} orang)</div>
+  `;
+
+      state.persons.forEach((p, i) => {
+        html += `
+      <div class="review-person">
+        <div class="review-person-name">${i + 1}. ${p.full_name}</div>
+        <div class="review-detail">
+          <div>NIK: <span>${p.id_number || '-'}</span></div>
+          <div>WA: <span>${p.phone || '-'}</span></div>
+          <div>Kota: <span>${p.city || '-'}</span></div>
+          <div>Kont. Darurat: <span>${p.emergency_contact || '-'}</span></div>
+          ${i === 0 ? `<div style="grid-column:1/-1">Email: <span>${p.email || '-'}</span></div>` : ''}
+        </div>
+      </div>
+    `;
+      });
+
+      html += `</div>
+
+    <div class="summary-box">
+      <div class="summary-row">
+        <div>Status</div>
+        <div style="font-weight:700;color:var(--gray-900)">Pending konfirmasi admin</div>
+      </div>
+      <div class="summary-row">
+        <div>Peserta</div>
+        <div style="font-weight:700;color:var(--gray-900)">${state.persons.length} orang</div>
+      </div>
+      ${total > 0 ? `
+      <div class="summary-row" style="border-top:1px dashed var(--gray-300);margin-top:8px;padding-top:12px">
+        <div>Total Harga</div>
+        <div style="font-weight:800;font-size:16px;color:var(--blue)">Rp ${Number(total).toLocaleString('id-ID')}</div>
+      </div>
+      ` : `
+      <div class="summary-row" style="border-top:1px solid var(--gray-200);margin-top:8px;padding-top:12px">
+        <div style="font-size:11px;color:var(--gray-400)">Harga akan dikonfirmasi admin via WhatsApp</div>
+      </div>
+      `}
+    </div>
+
+    <div class="info-banner">
+      <span class="icon"><i data-lucide="clipboard-list" class="inline-icon"></i></span>
+      <span>Setelah submit, tim Nejtrip akan menghubungi Anda via WhatsApp untuk konfirmasi dan informasi pembayaran DP.</span>
+    </div>
+  `;
+
+      if (state.error) html += `<div class="alert alert-error">${state.error}</div>`;
+
+      html += `
+    <div class="checkbox-group" style="margin-bottom:16px">
+      <input type="checkbox" id="agree-check" />
+      <label class="checkbox-label" for="agree-check">Saya menyatakan data yang saya isi sudah benar dan saya menyetujui <a href="javascript:void(0)" onclick="showTnc(event)" style="color:var(--blue);text-decoration:underline;font-weight:600">Syarat & Ketentuan</a> yang berlaku.</label>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn-secondary" style="margin-top:0;display:flex;align-items:center;justify-content:center;width:auto;padding:0 22px;white-space:nowrap;flex-shrink:0;height:52px" onclick="goBack(3)">← Kembali</button>
+      <button class="btn-primary" style="margin-top:0;flex:1;height:52px" onclick="submitBooking()" id="btn-submit" ${state.submitting ? 'disabled' : ''}>
+        ${state.submitting ? '<i data-lucide="loader-2" class="inline-icon"></i> Mengirim...' : '<i data-lucide="check" class="inline-icon"></i> Konfirmasi & Daftar'}
+      </button>
+    </div>
+    <p class="note-text">Dengan menekan tombol di atas, Anda menyetujui bahwa data yang diisi adalah benar dan bersedia mengikuti ketentuan yang berlaku.</p>
+  `;
+
+      app.insertAdjacentHTML('beforeend', html);
+    }
+
+    // ── STEP 4: Sukses ─────────────────────────────────────────────────
+    function renderStep4(app) {
+      const trip = state.selectedTrip;
+      const mainPerson = state.persons[0];
+      const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
+      const total = basePrice ? basePrice * state.persons.length : 0;
+
+      const waMsg = encodeURIComponent(
+        `Halo Nejtrip! Saya baru saja mendaftar trip via form online.\n\n` +
+        `📋 Nama: ${mainPerson.full_name}\n` +
+        `🎫 Trip: ${trip ? trip.trip_name : state.category || ''}\n` +
+        `📍 MEPO: ${state.selectedMepo || '-'}\n` +
+        `👥 Jumlah Peserta: ${state.persons.length} orang\n` +
+        (total > 0 ? `💰 Total Harga: Rp ${Number(total).toLocaleString('id-ID')}\n` : '') +
+        `🔖 Ref: ${state.bookingRef}\n\n` +
+        `Mohon konfirmasinya. Terima kasih! 🙏`
+      );
+      const waLink = `https://wa.me/628XXXXXXXXXX?text=${waMsg}`; // ganti dengan no WA admin
+
+      const html = `
+    <div class="success-hero">
+      <div class="success-icon"><i data-lucide="check-circle" style="color: white; width: 36px; height: 36px;"></i></div>
+      <div class="success-title">Pendaftaran Berhasil!</div>
+      <div class="success-sub">Halo, <strong>${mainPerson.full_name}</strong>!</div>
+      <div class="success-sub">Data Anda telah kami terima. Tim Nejtrip akan segera menghubungi Anda.</div>
+    </div>
+
+    <div class="card" style="text-align:center;background:var(--blue-light);border-color:var(--blue-mid)">
+      <div style="font-size:12px;color:var(--gray-500);margin-bottom:6px">Nomor Referensi Booking</div>
+      <div style="font-size:22px;font-weight:800;color:var(--blue);letter-spacing:2px">${state.bookingRef}</div>
+      <div style="font-size:12px;color:var(--gray-400);margin-top:4px">Simpan nomor ini untuk keperluan konfirmasi</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ringkasan Booking</div>
+      <div class="summary-row">
+        <div>Trip</div>
+        <div style="font-weight:700;color:var(--gray-900);text-align:right;font-size:13px">${trip ? trip.trip_name : (state.category || '-')}</div>
+      </div>
+      ${state.selectedMepo && state.selectedMepo !== '-' ? `
+      <div class="summary-row">
+        <div>Meeting Point</div>
+        <div style="font-weight:700;color:var(--gray-900)">${state.selectedMepo}</div>
+      </div>` : ''}
+      <div class="summary-row">
+        <div>Peserta</div>
+        <div style="font-weight:700;color:var(--gray-900)">${state.persons.length} orang</div>
+      </div>
+      ${total > 0 ? `
+      <div class="summary-row" style="border-top:1px dashed var(--gray-300);margin-top:8px;padding-top:12px">
+        <div>Total Harga</div>
+        <div style="font-weight:800;font-size:16px;color:var(--blue)">Rp ${Number(total).toLocaleString('id-ID')}</div>
+      </div>
+      ` : `
+      <div class="summary-row" style="border-top:1px solid var(--gray-200);margin-top:8px;padding-top:12px">
+        <div style="font-size:12px;color:var(--gray-400)">Harga akan dikonfirmasi admin via WhatsApp</div>
+      </div>
+      `}
+    </div>
+
+    <div class="rekening-card">
+      <div class="rekening-title"><i data-lucide="pin" class="inline-icon"></i> Info Pembayaran DP</div>
+      <div class="rekening-row">
+        <div class="rekening-key">Bank</div>
+        <div class="rekening-val">BRI</div>
+      </div>
+      <div class="rekening-row">
+        <div class="rekening-key">Atas Nama</div>
+        <div class="rekening-val">Fitra Baadilla</div>
+      </div>
+      <div class="rekening-row">
+        <div class="rekening-key">No. Rekening</div>
+        <div class="rekening-val number">4866-0102-3156-539</div>
+      </div>
+      <div style="margin-top:12px;padding:10px 12px;background:var(--orange-light);border-radius:8px;font-size:12px;color:var(--gray-700)">
+        <i data-lucide="lightbulb" class="inline-icon"></i> Silakan transfer <strong>uang muka (DP)</strong> ke rekening di atas. Kirimkan bukti transfer via WhatsApp ke admin kami.
+      </div>
+    </div>
+
+    <a href="${waLink}" target="_blank" class="btn-wa">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Chat Admin WhatsApp
+    </a>
+    <p class="note-text">Tim kami akan konfirmasi dalam 1×24 jam via WhatsApp</p>
+  `;
+
+      app.insertAdjacentHTML('beforeend', html);
+    }
+
+    // ── ACTIONS ─────────────────────────────────────────────────────────
+    function selectCategory(cat) {
+      state.category = cat;
+      state.transport = null;
+      state.duration = null;
+      state.selectedMepo = null;
+      state.selectedTrip = null;
+      render();
+    }
+
+    function selectTransport(tr) {
+      state.transport = tr;
+      state.duration = null;
+      state.selectedMepo = null;
+      state.selectedTrip = null;
+      render();
+    }
+
+    function selectDuration(dur) {
+      state.duration = dur;
+      state.selectedMepo = null;
+      state.selectedTrip = null;
+      render();
+    }
+
+    function selectMepo(mepo) {
+      state.selectedMepo = mepo;
+      state.selectedTrip = null;
+      render();
+    }
+
+    function selectTrip(tripId) {
+      state.selectedTrip = allTrips.find(t => t.id === tripId) || null;
+      render();
+    }
+
+    function goStep2() {
+      if (!state.selectedTrip) {
+        state.error = 'Pilih jadwal trip terlebih dahulu.';
+        render(); return;
+      }
+      state.error = '';
+      state.step = 2;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goStep3() {
+      // Validate all persons
+      const errors = [];
+      state.persons.forEach((p, i) => {
+        if (!p.full_name.trim()) errors.push(`Peserta ${i + 1}: Nama lengkap wajib diisi.`);
+        if (!p.id_number.trim()) errors.push(`Peserta ${i + 1}: NIK wajib diisi.`);
+        if (!p.phone.trim()) errors.push(`Peserta ${i + 1}: No. WhatsApp wajib diisi.`);
+        if (i === 0 && !p.email.trim()) errors.push('Email pemesan wajib diisi.');
+      });
+      if (errors.length > 0) {
+        state.error = errors[0];
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      state.error = '';
+      state.step = 3;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goBack(fromStep) {
+      state.step = fromStep - 1;
+      state.error = '';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function addPerson() {
+      if (state.persons.length >= MAX_PERSONS) return;
+      state.persons.push(emptyPerson());
+      render();
+      // Scroll to new person
+      setTimeout(() => {
+        const blocks = document.querySelectorAll('.participant-block');
+        if (blocks.length > 0) blocks[blocks.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+
+    function removePerson(i) {
+      if (state.persons.length <= 1) return;
+      state.persons.splice(i, 1);
+      render();
+    }
+
+    function updatePerson(i, field, value) {
+      state.persons[i][field] = value;
+      // Don't re-render on each keystroke — update state silently
+    }
+
+    async function submitBooking() {
+      const agreeCheck = document.getElementById('agree-check');
+      if (!agreeCheck || !agreeCheck.checked) {
+        state.error = 'Centang pernyataan persetujuan terlebih dahulu.';
+        render(); return;
+      }
+      if (!sb) {
+        state.error = 'Konfigurasi sistem belum siap. Hubungi admin.';
+        render(); return;
+      }
+
+      state.submitting = true;
+      state.error = '';
+      render();
+
+      try {
+        const groupId = crypto.randomUUID();
+        const groupName = state.persons.length > 1
+          ? `${state.persons[0].full_name} +${state.persons.length - 1}` : null;
+
+        const firstId = crypto.randomUUID();
+
+        const buildRows = (includeNewCols) => state.persons.map((p, i) => {
+          const base = {
+            id: i === 0 ? firstId : crypto.randomUUID(),
+            trip_id: state.selectedTrip ? state.selectedTrip.id : null,
+            full_name: p.full_name.trim(),
+            id_number: p.id_number.trim(),
+            phone: p.phone.trim(),
+            city: p.city.trim(),
+            emergency_contact: p.emergency_contact.trim(),
+            meeting_point: state.selectedMepo || null,
+            package_price: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : null,
+            participant_status: 'Isi formulir',
+            group_id: state.persons.length > 1 ? groupId : null,
+            group_name: groupName,
+          };
+          if (includeNewCols) {
+            base.email = i === 0 ? p.email.trim() : state.persons[0].email.trim();
+            base.booking_source = 'public_form';
+          }
+          return base;
+        });
+
+        let error;
+        ({ error } = await sb.from('participants').insert(buildRows(true)));
+
+        if (error && (error.message.includes('email') || error.message.includes('booking_source') || error.code === '42703')) {
+          console.warn('Migration belum dijalankan, submit tanpa kolom baru:', error.message);
+          ({ error } = await sb.from('participants').insert(buildRows(false)));
+        }
+
+        if (error) throw error;
+
+        state.bookingRef = 'NEJ-' + firstId.slice(0, 8).toUpperCase();
+
+        // ── Kirim email notifikasi (fire-and-forget) ─────────────────────
+        const mainPerson = state.persons[0];
+
+        const resolvedTripName = state.selectedTrip ? state.selectedTrip.trip_name : (state.category || '');
+
+        const emailPayload = {
+          participantEmail: (mainPerson.email || '').trim() || null,
+          participantName: mainPerson.full_name.trim(),
+          phone: mainPerson.phone.trim(),
+          tripName: resolvedTripName,
+          startDate: state.selectedTrip ? state.selectedTrip.start_date : null,
+          endDate: state.selectedTrip ? state.selectedTrip.end_date : null,
+          packageName: [state.category, state.transport, state.duration].filter(Boolean).join(' · '),
+          meetingPoint: state.selectedMepo || '-',
+          totalPersons: state.persons.length,
+          totalPrice: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] * state.persons.length : 0,
+          bookingRef: state.bookingRef,
+          persons: state.persons.map(function (p) { return { full_name: p.full_name.trim(), phone: p.phone.trim() }; }),
+          source: 'public_form',
+        };
+
+        if (EMAILJS_SERVICE_ID !== 'SERVICE_ID_ANDA') {
+          const adminHTML = buildAdminNotificationHTML(emailPayload);
+
+          // Kirim email admin
+          fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id: EMAILJS_SERVICE_ID,
+              template_id: EMAILJS_TEMPLATE_ID,
+              user_id: EMAILJS_PUBLIC_KEY,
+              template_params: {
+                to_email: 'nejtrip30@gmail.com',
+                subject: '🔔 [BOOKING BARU] ' + emailPayload.participantName + ' — ' + emailPayload.tripName,
+                html_content: adminHTML
+              }
+            }),
+          }).catch(function (e) { console.warn(e); });
+
+          // Kirim email peserta
+          if (emailPayload.participantEmail) {
+            const participantHTML = buildParticipantEmailHTML(emailPayload);
+            fetch('https://api.emailjs.com/api/v1.0/email/send', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                service_id: EMAILJS_SERVICE_ID,
+                template_id: EMAILJS_TEMPLATE_ID,
+                user_id: EMAILJS_PUBLIC_KEY,
+                template_params: {
+                  to_email: emailPayload.participantEmail,
+                  subject: '✅ Pendaftaran Trip Berhasil — ' + emailPayload.tripName,
+                  html_content: participantHTML
+                }
+              }),
+            }).catch(function (e) { console.warn(e); });
+          }
+        } else {
+          console.warn('EmailJS not configured yet.');
+        }
+
+        state.step = 4;
+        state.submitting = false;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        state.submitting = false;
+        state.error = 'Gagal mengirim data: ' + (err.message || 'Coba lagi beberapa saat.');
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    // ── INIT ─────────────────────────────────────────────────────────────
+    async function init() {
+      try {
+        if (SUPABASE_URL && !SUPABASE_URL.includes('PLACEHOLDER') && SUPABASE_ANON && !SUPABASE_ANON.includes('PLACEHOLDER')) {
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+        }
+      } catch (e) { console.warn('Supabase init error:', e); }
+
+      if (sb) {
+        try {
+          // Load all active/confirmed trips from Supabase
+          const { data: dbTrips } = await sb.from('trips')
+            .select('id, trip_name, trip_code, trip_category, trip_type, duration, meeting_point, start_date, end_date, quota, status, mepo_prices')
+            .in('status', ['Perencanaan', 'Terkonfirmasi'])
+            .order('start_date', { ascending: true });
+
+          if (dbTrips && dbTrips.length > 0) {
+            allTrips = dbTrips.filter(t => {
+              // Exclude past trips
+              if (t.end_date && new Date(t.end_date + 'T23:59:59') < new Date()) return false;
+              return true;
+            });
+          }
+        } catch (e) { console.warn('Error loading trips:', e); }
+      }
+
+      // Pre-select trip from URL param
+      const tripParam = getQueryParam('trip');
+      if (tripParam && allTrips.length > 0) {
+        const found = allTrips.find(t => t.trip_code === tripParam || t.id === tripParam);
+        if (found) {
+          state.category = found.trip_category || null;
+          state.transport = found.trip_type || null;
+          state.duration = found.duration || null;
+          state.selectedTrip = found;
+        }
+      }
+
+      render();
+    }
+
+    // ── TNC MODAL ────────────────────────────────────────────────────────
+    const TNC_PELNI = \`
+      <div style="font-weight:700;margin-bottom:12px;color:var(--gray-900);font-size:15px">Pemberitahuan Pembelian</div>
+      <ul style="padding-left:16px;margin:0;display:flex;flex-direction:column;gap:10px;text-align:justify">
+        <li>Diperlukan uang muka (DP) sebesar Rp 1.500.000/orang, dengan sisa saldo perjalanan jatuh tempo selambat-lambatnya pada saat kedatangan di titik pertemuan.</li>
+        <li>Jika terjadi pembatalan paket wisata, pengembalian uang muka tergantung pada waktu pemberitahuan pembatalan: 75% dikembalikan jika dikonfirmasi setidaknya 15 hari sebelum keberangkatan (H-15), dan 25% dikembalikan jika dikonfirmasi dalam waktu 15 hari keberangkatan. Pembatalan mengenai peningkatan fasilitas opsional (misalnya, hotel, kapal, dll.) tunduk pada syarat dan ketentuan dari masing-masing penyedia pihak ketiga.</li>
+        <li>Penundaan atau pembatalan transportasi antara Ambon dan Banda dapat terjadi karena faktor-faktor seperti bencana alam, kondisi cuaca, kerusuhan sipil, wabah penyakit, peraturan pemerintah, dll. Dalam kasus seperti itu, bantuan akan diberikan untuk menyesuaikan rencana perjalanan ke tujuan alternatif atau untuk memilih perahu atau jadwal penerbangan berikutnya yang tersedia; jika tidak ada pilihan yang sesuai, 85% dari total biaya perjalanan akan dikembalikan.</li>
+        <li>Peserta bertanggung jawab penuh atas keterlambatan yang mereka alami.</li>
+        <li>Itinerary dapat berubah berdasarkan kondisi di lapangan.</li>
+        <li>Diperlukan jumlah peserta minimal sesuai dengan ketentuan yang berlaku.</li>
+        <li>Fasilitas yang disediakan tunduk pada jadwal kapal atau penerbangan yang disepakati untuk perjalanan.</li>
+        <li>Akomodasi terdiri dari kamar untuk 2–3 orang; hunian tunggal dikenakan biaya tambahan kecuali ditentukan lain oleh agen perjalanan.</li>
+        <li>Membawa obat-obatan terlarang atau narkotika sangat dilarang.</li>
+        <li>Kegiatan wisata berlangsung dari pagi hingga sore hari; malam hari ditetapkan sebagai waktu luang atau waktu istirahat.</li>
+        <li>Peserta tidak boleh mengganggu peserta lain atau pemandu wisata, terutama pada waktu luang atau waktu istirahat.</li>
+        <li>Peserta bertanggung jawab atas keselamatan mereka sendiri dan harus terbuka dengan pemandu wisata mengenai kesehatan dan kondisi fisik mereka; pemandu wisata adalah pendamping Anda selama perjalanan, jadi harap ikuti kebijakan mereka untuk memastikan kenyamanan semua orang yang terlibat.</li>
+      </ul>
+    \`;
+
+    function showTnc(e) {
+      if (e) e.preventDefault();
+      const content = document.getElementById('tnc-content');
+      // For now, use the same TNC for all transports as requested
+      content.innerHTML = TNC_PELNI; 
+      document.getElementById('tnc-modal').style.display = 'flex';
+      lucide.createIcons();
+    }
+    
+    function closeTnc() {
+      document.getElementById('tnc-modal').style.display = 'none';
+    }
+
+    // Run
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+
+  <!-- Modal TNC Structure -->
+  <div id="tnc-modal" class="tnc-overlay" onclick="if(event.target===this) closeTnc()">
+    <div class="tnc-modal">
+      <div class="tnc-header">
+        <div>Syarat & Ketentuan</div>
+        <div class="tnc-close" onclick="closeTnc()">
+          <i data-lucide="x" style="width:20px;height:20px"></i>
+        </div>
+      </div>
+      <div class="tnc-body" id="tnc-content">
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

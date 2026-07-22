@@ -1,4 +1,5 @@
 import React from 'react';
+import { X } from 'lucide-react';
 import { Input } from './Input.jsx';
 import { money } from '../config.js';
 
@@ -113,7 +114,7 @@ export function Modal({
           <button style={s.closeBtn} onClick={onClose} type="button"
             onMouseEnter={e => e.currentTarget.style.background = '#e5e7eb'}
             onMouseLeave={e => e.currentTarget.style.background = '#f3f4f6'}>
-            ×
+            <X size={18} />
           </button>
         </div>
 

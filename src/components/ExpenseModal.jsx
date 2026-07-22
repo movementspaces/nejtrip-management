@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
 
 const BLUE   = '#1e9dbf';
 const ORANGE = '#f5921e';
@@ -342,7 +343,7 @@ export function ExpenseModal({
           </div>
           <button style={s.closeBtn} onClick={onClose} type="button"
             onMouseEnter={e => e.currentTarget.style.background = '#e5e7eb'}
-            onMouseLeave={e => e.currentTarget.style.background = '#f3f4f6'}>×</button>
+            onMouseLeave={e => e.currentTarget.style.background = '#f3f4f6'}><X size={18} /></button>
         </div>
 
         {/* Body */}
@@ -467,7 +468,7 @@ export function ExpenseModal({
                       />
                       <button style={{ ...s.deleteBtn, flexShrink: 0, opacity: vendorRows.length === 1 ? .4 : 1 }}
                         type="button" onClick={() => setVendorRows(r => r.filter(x => x.id !== row.id))}
-                        disabled={vendorRows.length === 1}>×</button>
+                        disabled={vendorRows.length === 1}><X size={16} /></button>
                     </div>
                     <input style={s.input} type="text" placeholder="Keterangan..."
                       value={row.notes} onChange={e => updateVendor(row.id, 'notes', e.target.value)} />
@@ -510,7 +511,7 @@ export function ExpenseModal({
 
                   <button style={{ ...s.deleteBtn, opacity: vendorRows.length === 1 ? .4 : 1 }}
                     type="button" onClick={() => setVendorRows(r => r.filter(x => x.id !== row.id))}
-                    disabled={vendorRows.length === 1}>×</button>
+                    disabled={vendorRows.length === 1}><X size={16} /></button>
                 </div>
               );
             })}
@@ -564,7 +565,7 @@ export function ExpenseModal({
                         onChange={e => updateCustom(row.id, 'amount', e.target.value.replace(/\D/g, ''))} />
                       <button style={{ ...s.deleteBtn, flexShrink: 0, opacity: customRows.length === 1 ? .4 : 1 }}
                         type="button" onClick={() => setCustomRows(r => r.filter(x => x.id !== row.id))}
-                        disabled={customRows.length === 1}>×</button>
+                        disabled={customRows.length === 1}><X size={16} /></button>
                     </div>
                   </div>
                 </div>
@@ -582,7 +583,7 @@ export function ExpenseModal({
                     onChange={e => updateCustom(row.id, 'amount', e.target.value.replace(/\D/g, ''))} />
                   <button style={{ ...s.deleteBtn, opacity: customRows.length === 1 ? .4 : 1 }}
                     type="button" onClick={() => setCustomRows(r => r.filter(x => x.id !== row.id))}
-                    disabled={customRows.length === 1}>×</button>
+                    disabled={customRows.length === 1}><X size={16} /></button>
                 </div>
               )
             ))}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Download } from 'lucide-react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
 // Color mapping for trip tags
@@ -152,6 +153,9 @@ const s = {
     padding: '0 14px',
     transition: 'background .15s',
     whiteSpace: 'nowrap',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
   },
   emptyRow: {
     color: '#9ca3af',
@@ -203,7 +207,7 @@ export function TablePanel({
             type="button"
             title={`Export ${active.label} ke CSV`}
           >
-            ↓ Export
+            <Download size={16} /> Export
           </button>
         </div>
       </div>

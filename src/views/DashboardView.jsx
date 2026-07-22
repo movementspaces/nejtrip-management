@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { Rocket, Wallet, MapPin, Users } from 'lucide-react';
 import { money } from '../config.js';
 import { getUniqueExpenses } from '../utils.js';
 
@@ -582,8 +583,8 @@ export function DashboardView({ records, stats }) {
         {/* Trip Hari Ini */}
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
           <div className="mb-4">
-            <h3 className="text-lg font-bold text-gray-900 mb-1">
-              🚀 Trip Hari Ini
+            <h3 className="text-lg font-bold text-gray-900 mb-1 flex items-center gap-2">
+              <Rocket size={20} className="text-orange-500" /> Trip Hari Ini
             </h3>
             <p className="text-gray-600 text-xs">
               {(() => {
@@ -704,8 +705,8 @@ export function DashboardView({ records, stats }) {
 
         {/* Status Pembayaran */}
         <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex flex-col gap-3">
-          <h3 className="text-base font-bold text-gray-900">
-            💰 Status Pembayaran
+          <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+            <Wallet size={18} className="text-emerald-500" /> Status Pembayaran
           </h3>
           <div className="flex flex-col gap-2 flex-1">
             {payItems.map((item) => {
@@ -734,8 +735,8 @@ export function DashboardView({ records, stats }) {
 
         {/* Recent trips */}
         <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-          <h3 className="text-base font-bold text-gray-900 mb-3">
-            📍 Trip Terbaru
+          <h3 className="text-base font-bold text-gray-900 mb-3 flex items-center gap-2">
+            <MapPin size={18} className="text-red-500" /> Trip Terbaru
           </h3>
           <div className="space-y-2">
             {(records.trips || []).slice(0, 3).map(trip => {
@@ -767,8 +768,8 @@ export function DashboardView({ records, stats }) {
 
         {/* Recent participants */}
         <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-          <h3 className="text-base font-bold text-gray-900 mb-3">
-            👥 Peserta Terbaru
+          <h3 className="text-base font-bold text-gray-900 mb-3 flex items-center gap-2">
+            <Users size={18} className="text-blue-500" /> Peserta Terbaru
           </h3>
           <div className="space-y-2">
             {(records.participants || []).slice(0, 5).map(p => {

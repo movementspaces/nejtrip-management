@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, Package, User } from 'lucide-react';
+import { Plus, Trash2, Package, User, Check } from 'lucide-react';
 import { CustomSelect } from './CustomSelect.jsx';
 import { TripSelectionModal } from './TripSelectionModal.jsx';
 
@@ -607,7 +607,7 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
               disabled={loading}
               type="button"
             >
-              {loading ? 'Menyimpan...' : '✓ Simpan Pengeluaran'}
+              {loading ? 'Menyimpan...' : <><Check size={16} /> Simpan Pengeluaran</>}
             </button>
           </div>
         </>

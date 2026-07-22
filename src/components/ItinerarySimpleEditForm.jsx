@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { TripSelectionModal } from './TripSelectionModal.jsx';
+import { Lightbulb, Check } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
 
@@ -164,8 +165,9 @@ export function ItinerarySimpleEditForm({ trip, existingItineraries = [], loadin
           onFocus={e => e.target.style.borderColor = BLUE}
           onBlur={e => e.target.style.borderColor = '#e5e7eb'}
         />
-        <div style={s.hint}>
-          💡 Tips: Gunakan Enter untuk baris baru, •/- untuk bullet points. Anda bisa menambahkan waktu (08:00), aktivitas, catatan apapun dalam format bebas.
+        <div style={s.hint} className="flex gap-2">
+          <Lightbulb size={16} className="shrink-0 mt-0.5" />
+          <span>Tips: Gunakan Enter untuk baris baru, •/- untuk bullet points. Anda bisa menambahkan waktu (08:00), aktivitas, catatan apapun dalam format bebas.</span>
         </div>
       </div>
 
@@ -185,7 +187,7 @@ export function ItinerarySimpleEditForm({ trip, existingItineraries = [], loadin
           disabled={loading}
           type="button"
         >
-          {loading ? 'Menyimpan...' : '✓ Simpan Perubahan'}
+          {loading ? 'Menyimpan...' : <><Check size={16} /> Simpan Perubahan</>}
         </button>
       </div>
     </div>

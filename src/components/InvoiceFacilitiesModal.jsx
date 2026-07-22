@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, FileText, Download } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
 
@@ -177,7 +177,7 @@ export function InvoiceFacilitiesModal({
       <div style={s.modal} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div style={s.header}>
-          <h2 style={s.title}>📄 Generate Invoice {isGroup ? '- Grup' : ''}</h2>
+          <h2 style={s.title} className="flex items-center gap-2"><FileText size={20} /> Generate Invoice {isGroup ? '- Grup' : ''}</h2>
           <button style={s.closeBtn} onClick={onClose} type="button">
             <X size={20} />
           </button>
@@ -275,7 +275,7 @@ export function InvoiceFacilitiesModal({
             disabled={loading || !facilities.trim()}
             type="button"
           >
-            {loading ? 'Generating...' : '📥 Generate PDF'}
+            {loading ? 'Generating...' : <><Download size={16} /> Generate PDF</>}
           </button>
         </div>
       </div>

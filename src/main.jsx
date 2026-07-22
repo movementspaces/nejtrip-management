@@ -31,6 +31,7 @@ import { EvaluationsPanel } from './components/EvaluationsPanel.jsx';
 import ParticipantGroupForm from './components/ParticipantGroupForm.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
 import { ParticipantsPanel } from './components/ParticipantsPanel.jsx';
+import { TripModal }    from './components/TripModal.jsx';
 import { DashboardView, RealtimeClock } from './views/DashboardView.jsx';
 
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
@@ -255,6 +256,8 @@ function App() {
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [profileForm, setProfileForm] = useState({ full_name: '', username: '', editMode: null });
   const [editingTrip, setEditingTrip] = useState(null); // For itinerary edit mode
+  const [showTripModal, setShowTripModal] = useState(false);
+  const [editingTripData, setEditingTripData] = useState(null);
   
   // Participant group form state
   const [showParticipantGroupForm, setShowParticipantGroupForm] = useState(false);
@@ -395,7 +398,6 @@ function App() {
     
     // For participants, show ParticipantGroupForm instead
     if (active.key === 'participants') {
-      // Find first trip to pre-select (optional)
       const firstTrip = (records.trips || [])[0];
       setParticipantFormTrip(firstTrip || null);
       setShowParticipantGroupForm(true);
@@ -407,14 +409,16 @@ function App() {
       setIsModalOpen(true);
       return;
     }
+
+    // For trips, use the new cascading TripModal
+    if (active.key === 'trips') {
+      setEditingTripData(null);
+      setShowTripModal(true);
+      return;
+    }
     
     const newForm = defaultForm(active);
-    if (active.key === 'trips') {
-      // kode akan di-generate saat user pilih trip_type
-      newForm.trip_code = '';
-    }
     if (active.key === 'itineraries') {
-      // Itinerary modal butuh trip_id untuk disave nanti
       newForm.trip_id = '';
     }
     setForm(newForm);
@@ -953,10 +957,42 @@ function App() {
   }
 
   function startEdit(row) {
+    // For trips, use the new cascading TripModal
+    if (active.key === 'trips') {
+      setEditingTripData(row);
+      setShowTripModal(true);
+      return;
+    }
     setEditing(row);
     setModalMode('edit');
     setForm(active.columns.reduce((acc, col) => ({ ...acc, [col.name]: inputValue(col, row[col.name]) }), {}));
     setIsModalOpen(true);
+  }
+
+  async function handleTripSubmit(payload) {
+    if (!supabase || !session) return;
+    setLoading(true);
+    try {
+      const req = editingTripData
+        ? supabase.from('trips').update(payload).eq('id', editingTripData.id).select().single()
+        : supabase.from('trips').insert(payload).select().single();
+      const { data, error } = await req;
+      if (error) throw error;
+      setRecords(prev => ({
+        ...prev,
+        trips: editingTripData
+          ? prev.trips.map(t => t.id === editingTripData.id ? data : t)
+          : [data, ...(prev.trips || [])]
+      }));
+      setShowTripModal(false);
+      setEditingTripData(null);
+      showToast('success', editingTripData ? 'Trip Diperbarui' : 'Trip Ditambahkan',
+        `${payload.trip_name} berhasil ${editingTripData ? 'diperbarui' : 'ditambahkan'}.`);
+    } catch (e) {
+      showToast('error', 'Gagal Menyimpan', e.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const showToast = (type, title, message = '') => {
@@ -1752,6 +1788,16 @@ function App() {
         )}
 
       </section>
+
+      {/* Trip Modal — cascading form sesuai hierarki diagram */}
+      <TripModal
+        isOpen={showTripModal}
+        onClose={() => { setShowTripModal(false); setEditingTripData(null); }}
+        onSubmit={handleTripSubmit}
+        loading={loading}
+        existingTrips={records.trips || []}
+        editingData={editingTripData}
+      />
 
       {/* Password Change Modal (all users) */}
       {showPasswordModal && (
