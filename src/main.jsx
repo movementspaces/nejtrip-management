@@ -255,6 +255,8 @@ async function sendInvoiceEmail(payload, type) {
   try {
     const html = buildInvoiceEmailHTML(payload, type);
     const subject = type === 'LUNAS' ? `✅ Tanda Terima Lunas — ${payload.tripName}` : `📄 Invoice Sisa Pembayaran — ${payload.tripName}`;
+    
+    // Kirim ke Peserta
     await fetch('https://api.emailjs.com/api/v1.0/email/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -270,6 +272,23 @@ async function sendInvoiceEmail(payload, type) {
       }),
     });
     console.log(`Invoice ${type} sent to ${payload.participantEmail}`);
+
+    // Kirim copy ke Admin
+    await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: {
+          to_email: 'nejtrip30@gmail.com',
+          subject: `[COPY] ${subject} (${payload.participantName})`,
+          html_content: html
+        }
+      }),
+    }).catch(e => console.warn('Copy ke admin gagal', e));
+
   } catch (err) {
     console.warn(`Invoice ${type} failed:`, err.message);
   }

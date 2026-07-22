@@ -1244,7 +1244,93 @@
     /* ── Responsive ─────────────────────────────────────────────── */
     @media (max-width: 480px) {
       .page {
-        function buildParticipantEmailHTML(data) {
+        padding: 20px 16px 60px;
+      }
+
+      .section-title {
+        font-size: 20px;
+      }
+
+      .card {
+        padding: 18px 16px;
+      }
+
+      .trip-info-header {
+        padding: 16px 18px;
+      }
+
+      .trip-info-header .trip-name {
+        font-size: 18px;
+      }
+
+      .date-card-range {
+        font-size: 22px;
+      }
+    }
+    /* ── Modal S&K ────────────────────────────────────────────── */
+    .tnc-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5); z-index: 999;
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .tnc-modal {
+      background: white; border-radius: var(--radius-lg);
+      width: 100%; max-width: 550px; max-height: 85vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .tnc-header {
+      padding: 18px 24px; border-bottom: 1px solid var(--gray-200);
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 16px;
+    }
+    .tnc-body {
+      padding: 24px; overflow-y: auto; font-size: 13.5px; line-height: 1.6;
+      color: var(--gray-700);
+    }
+    .tnc-close { cursor: pointer; color: var(--gray-500); padding: 4px; }
+    .tnc-close:hover { color: var(--gray-900); }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <img src="/logo.svg" alt="Nejtrip" class="header-logo" />
+      <div class="header-tagline">Form Pendaftaran<br>Peserta Trip</div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="page" id="app">
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <div>Memuat...</div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div><img src="/logo.svg" alt="Nejtrip" /></div>
+    <div>© 2025 Nejtrip — Liburan Asyik, Proses Mudah</div>
+  </footer>
+
+  <script>
+    // ── CONFIG ─────────────────────────────────────────────────────────
+    const SUPABASE_URL = 'https://britgszpwwesssulmpta.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyaXRnc3pwd3dlc3NzdWxtcHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MzczMDksImV4cCI6MjA5NjQxMzMwOX0.nrYy0BLVfUJBabvoWVw6b5iRzp16DVg68Gksq37nozE';
+
+    // ── EmailJS Configuration ──────────────────────────────────────────────
+    // Ganti dengan kredensial EmailJS Anda
+    const EMAILJS_SERVICE_ID = 'service_uz7y5pr';
+    const EMAILJS_TEMPLATE_ID = 'template_34bryze';
+    const EMAILJS_PUBLIC_KEY = 'aYp90qMg0Zc8i3csC';
+
+    function buildParticipantEmailHTML(data) {
       const personsList = data.persons && data.persons.length > 1
         ? data.persons.map(p => p.full_name).join('<br/>')
         : data.participantName;
@@ -1281,31 +1367,6 @@
           <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
             <p style="color:#ffffff;font-size:16px;margin:0 0 12px;">Total yang harus ditransfer: <strong style="color:#8ba5fd;font-size:18px">${Number(tagihanAmount).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</strong></p>
             <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran ke rekening berikut:</p>
-            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
-            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
-            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
-          </div>
-        </td>
-      </tr>
-      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;line-height:1.5;">Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.</p></td></tr>
-    </table>
-  </td></tr></table>
-</body>`;     <tr>
-        <td style="padding:40px 32px;">
-          <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
-          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Pendaftaran Anda berhasil! Berikut adalah detail booking Anda:</p>
-          <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Info Booking</span></div>
-          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
-            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">No. Referensi</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Nama Trip</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Paket</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}<br/>Mepo: ${data.meetingPoint}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Peserta (${data.totalPersons}x)</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${personsList}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Tanggal</td><td style="color:#ffffff;padding:8px 0;">${data.startDate} – ${data.endDate}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Total Biaya</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${Number(data.totalPrice).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</td></tr>
-          </table>
-          <div style="margin-top:32px;margin-bottom:20px;"><span style="display:inline-block;width:4px;height:18px;background-color:#f5921e;vertical-align:middle;margin-right:8px;"></span><span style="color:#f5921e;font-size:16px;font-weight:600;">Info Pembayaran DP</span></div>
-          <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
-            <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran DP ke rekening berikut:</p>
             <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
             <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
             <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
