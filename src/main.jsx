@@ -194,6 +194,87 @@ async function sendEmailNotification(payload) {
   }
 }
 
+// ── Invoice Email Helper ───────────────────────────────────────────────
+function buildInvoiceEmailHTML(data, type) {
+  const isLunas = type === 'LUNAS';
+  const title = isLunas ? 'Bukti Pelunasan' : 'Invoice Sisa Pembayaran';
+  const headerColor = isLunas ? '#22c55e' : '#f5921e';
+  const tagihanBox = isLunas ? `
+    <div style="background-color:#2f3136;border-radius:6px;padding:16px;text-align:center;">
+      <p style="color:#ffffff;font-size:18px;margin:0 0 8px;font-weight:bold;">Telah Dibayar Lunas</p>
+      <p style="color:#22c55e;font-size:24px;font-weight:bold;margin:0;">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</p>
+    </div>
+  ` : `
+    <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
+      <p style="color:#ffffff;font-size:15px;margin:0 0 12px;">Sisa yang harus ditransfer: <strong style="color:#f5921e;font-size:18px">Rp ${Number(data.remainingAmount).toLocaleString('id-ID')}</strong></p>
+      <p style="color:#b9bbbe;font-size:13px;margin:0 0 12px;">Silakan selesaikan pembayaran ke rekening berikut:</p>
+      <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
+      <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
+      <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
+    </div>
+  `;
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><title>${title}</title></head>
+<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
+      <tr>
+        <td style="background-color:${headerColor};padding:30px 20px;text-align:center;">
+          <h1 style="color:white;margin:0;font-size:24px;">${title}</h1>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:40px 32px;">
+          <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
+          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:24px;">
+            ${isLunas 
+              ? 'Terima kasih! Pembayaran trip Anda telah kami terima secara lunas. Berikut adalah tanda terima resminya:'
+              : 'Terima kasih, pembayaran DP Anda telah kami terima! Berikut rincian pembayaran dan sisa tagihan Anda:'}
+          </p>
+          
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;background-color:rgba(255,255,255,0.05);padding:16px;border-radius:6px;margin-bottom:24px;">
+            <tr><td style="color:#8e9297;padding:6px 0;width:40%;">Nama Trip</td><td style="color:#ffffff;padding:6px 0;text-align:right;">${data.tripName}</td></tr>
+            <tr><td style="color:#8e9297;padding:6px 0;">Total Biaya Trip</td><td style="color:#ffffff;padding:6px 0;text-align:right;">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</td></tr>
+            ${!isLunas ? `<tr><td style="color:#8e9297;padding:6px 0;">DP Dibayarkan</td><td style="color:#22c55e;padding:6px 0;text-align:right;">- Rp ${Number(data.amountPaid).toLocaleString('id-ID')}</td></tr>` : ''}
+          </table>
+          
+          ${tagihanBox}
+        </td>
+      </tr>
+      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;line-height:1.5;">${isLunas ? 'Jika ada pertanyaan, silakan hubungi admin Nejtrip.' : 'Segera konfirmasikan ke admin jika Anda sudah melakukan pelunasan.'}<br/>Tim Nejtrip</p></td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>`;
+}
+
+async function sendInvoiceEmail(payload, type) {
+  if (EMAILJS_SERVICE_ID === 'SERVICE_ID_ANDA') return;
+  try {
+    const html = buildInvoiceEmailHTML(payload, type);
+    const subject = type === 'LUNAS' ? `✅ Tanda Terima Lunas — ${payload.tripName}` : `📄 Invoice Sisa Pembayaran — ${payload.tripName}`;
+    await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: {
+          to_email: payload.participantEmail,
+          subject: subject,
+          html_content: html
+        }
+      }),
+    });
+    console.log(`Invoice ${type} sent to ${payload.participantEmail}`);
+  } catch (err) {
+    console.warn(`Invoice ${type} failed:`, err.message);
+  }
+}
+
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
@@ -631,6 +712,35 @@ function App() {
               };
               await supabase.from('payments').insert(pp);
               console.log('Created payment:', pp);
+            }
+            
+            // >>> INVOICE EMAIL LOGIC <<<
+            if (data.email) {
+              try {
+                const trip = trips.find(t => t.id === data.trip_id);
+                const tripName = trip ? trip.trip_name : 'Trip Nejtrip';
+                const remaining = Number(packagePrice) - Number(amount);
+                const payload = {
+                  participantEmail: data.email,
+                  participantName: data.full_name,
+                  tripName: tripName,
+                  amountPaid: amount,
+                  remainingAmount: remaining > 0 ? remaining : 0,
+                  totalAmount: packagePrice,
+                };
+                
+                // Only send if the status ACTUALLY changed
+                const oldStatus = editing ? String(editing.participant_status || '').toLowerCase().trim() : '';
+                if (oldStatus !== ps) {
+                  if (ps === 'dp') {
+                    sendInvoiceEmail(payload, 'SISA');
+                  } else if (ps === 'lunas') {
+                    sendInvoiceEmail(payload, 'LUNAS');
+                  }
+                }
+              } catch (err) {
+                console.warn('Gagal kirim email invoice otomatis', err);
+              }
             }
           } else {
             console.log('No package price, skipping payment creation');

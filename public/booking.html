@@ -1244,100 +1244,17 @@
     /* ── Responsive ─────────────────────────────────────────────── */
     @media (max-width: 480px) {
       .page {
-        padding: 20px 16px 60px;
-      }
-
-      .section-title {
-        font-size: 20px;
-      }
-
-      .card {
-        padding: 18px 16px;
-      }
-
-      .trip-info-header {
-        padding: 16px 18px;
-      }
-
-      .trip-info-header .trip-name {
-        font-size: 18px;
-      }
-
-      .date-card-range {
-        font-size: 22px;
-      }
-    }
-    /* ── Modal S&K ────────────────────────────────────────────── */
-    .tnc-overlay {
-      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.5); z-index: 999;
-      display: none; align-items: center; justify-content: center;
-      padding: 20px;
-    }
-    .tnc-modal {
-      background: white; border-radius: var(--radius-lg);
-      width: 100%; max-width: 550px; max-height: 85vh;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: var(--shadow-lg);
-    }
-    .tnc-header {
-      padding: 18px 24px; border-bottom: 1px solid var(--gray-200);
-      display: flex; justify-content: space-between; align-items: center;
-      font-weight: 700; font-size: 16px;
-    }
-    .tnc-body {
-      padding: 24px; overflow-y: auto; font-size: 13.5px; line-height: 1.6;
-      color: var(--gray-700);
-    }
-    .tnc-close { cursor: pointer; color: var(--gray-500); padding: 4px; }
-    .tnc-close:hover { color: var(--gray-900); }
-
-  </style>
-</head>
-
-<body>
-
-  <!-- Header -->
-  <header class="header">
-    <div class="header-inner">
-      <img src="/logo.svg" alt="Nejtrip" class="header-logo" />
-      <div class="header-tagline">Form Pendaftaran<br>Peserta Trip</div>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="page" id="app">
-    <div class="loading-screen">
-      <div class="spinner"></div>
-      <div>Memuat...</div>
-    </div>
-  </main>
-
-  <!-- Footer -->
-  <footer class="footer">
-    <div><img src="/logo.svg" alt="Nejtrip" /></div>
-    <div>© 2025 Nejtrip — Liburan Asyik, Proses Mudah</div>
-  </footer>
-
-  <script>
-    // ── CONFIG ─────────────────────────────────────────────────────────
-    const SUPABASE_URL = 'https://britgszpwwesssulmpta.supabase.co';
-    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyaXRnc3pwd3dlc3NzdWxtcHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MzczMDksImV4cCI6MjA5NjQxMzMwOX0.nrYy0BLVfUJBabvoWVw6b5iRzp16DVg68Gksq37nozE';
-
-    // ── EmailJS Configuration ──────────────────────────────────────────────
-    // Ganti dengan kredensial EmailJS Anda
-    const EMAILJS_SERVICE_ID = 'service_uz7y5pr';
-    const EMAILJS_TEMPLATE_ID = 'template_34bryze';
-    const EMAILJS_PUBLIC_KEY = 'aYp90qMg0Zc8i3csC';
-
-    function buildParticipantEmailHTML(data) {
+        function buildParticipantEmailHTML(data) {
       const personsList = data.persons && data.persons.length > 1
         ? data.persons.map(p => p.full_name).join('<br/>')
         : data.participantName;
+        
+      const tagihanAmount = data.paymentPreference === 'DP' ? data.dpAmount : data.totalPrice;
+      const tagihanText = data.paymentPreference === 'DP' ? 'Info Pembayaran (DP)' : 'Info Pembayaran (Lunas)';
 
       const html = `<!DOCTYPE html>
 <html lang="id">
-<head><meta charset="UTF-8"><title>Konfirmasi Booking</title></head>
+<head><meta charset="UTF-8"><title>Invoice Tagihan</title></head>
 <body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
     <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
@@ -1348,6 +1265,32 @@
         </td>
       </tr>
       <tr>
+        <td style="padding:40px 32px;">
+          <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
+          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Pendaftaran Anda berhasil! Berikut adalah Invoice Tagihan untuk booking Anda:</p>
+          <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Info Booking</span></div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">No. Referensi</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Nama Trip</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Paket</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}<br/>Mepo: ${data.meetingPoint}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Peserta (${data.totalPersons}x)</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${personsList}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Tanggal</td><td style="color:#ffffff;padding:8px 0;">${data.startDate} – ${data.endDate}</td></tr>
+            <tr><td style="color:#8e9297;padding:8px 0;">Total Biaya Trip</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${Number(data.totalPrice).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</td></tr>
+          </table>
+          <div style="margin-top:32px;margin-bottom:20px;"><span style="display:inline-block;width:4px;height:18px;background-color:#f5921e;vertical-align:middle;margin-right:8px;"></span><span style="color:#f5921e;font-size:16px;font-weight:600;">${tagihanText}</span></div>
+          <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
+            <p style="color:#ffffff;font-size:16px;margin:0 0 12px;">Total yang harus ditransfer: <strong style="color:#8ba5fd;font-size:18px">${Number(tagihanAmount).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</strong></p>
+            <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran ke rekening berikut:</p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
+            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
+          </div>
+        </td>
+      </tr>
+      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;line-height:1.5;">Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.</p></td></tr>
+    </table>
+  </td></tr></table>
+</body>`;     <tr>
         <td style="padding:40px 32px;">
           <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
           <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Pendaftaran Anda berhasil! Berikut adalah detail booking Anda:</p>
@@ -1504,6 +1447,7 @@
       selectedTrip: null,  // full trip object from Supabase
       selectedMepo: null,  // chosen MEPO string
       persons: [emptyPerson()],
+      paymentPreference: 'DP', // 'DP' | 'Lunas'
       submitting: false,
       error: '',
       bookingRef: '',
@@ -1528,6 +1472,11 @@
     }
 
     function el(id) { return document.getElementById(id); }
+
+    function selectPayment(pref) {
+      state.paymentPreference = pref;
+      render();
+    }
 
     function render() {
       const app = document.getElementById('app');
@@ -1983,6 +1932,13 @@
       const trip = state.selectedTrip;
       const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
       const total = basePrice ? basePrice * state.persons.length : 0;
+      
+      let dpAmount = 0;
+      if (state.transport === 'Via Pelni') {
+        dpAmount = 1500000 * state.persons.length;
+      } else {
+        dpAmount = total * 0.3;
+      }
 
       let tripDisplay = '';
       if (trip) {
@@ -2030,6 +1986,30 @@
 
       html += `</div>
 
+    <div class="card" style="margin-top:16px">
+      <div class="card-title" style="margin-bottom:12px">Metode Pembayaran</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <label class="pkg-card ${state.paymentPreference === 'Lunas' ? 'selected' : ''}" style="cursor:pointer;margin:0" onclick="selectPayment('Lunas')">
+          <div class="pkg-left">
+            <div class="pkg-radio"></div>
+            <div>
+              <div class="pkg-name">Bayar Lunas</div>
+              <div class="pkg-mepo">Bayar penuh sesuai total harga</div>
+            </div>
+          </div>
+        </label>
+        <label class="pkg-card ${state.paymentPreference === 'DP' ? 'selected' : ''}" style="cursor:pointer;margin:0" onclick="selectPayment('DP')">
+          <div class="pkg-left">
+            <div class="pkg-radio"></div>
+            <div>
+              <div class="pkg-name">Down Payment (DP)</div>
+              <div class="pkg-mepo">Mulai dari ${state.transport === 'Via Pelni' ? 'Rp 1.500.000/orang' : '30% dari total'}</div>
+            </div>
+          </div>
+        </label>
+      </div>
+    </div>
+
     <div class="summary-box">
       <div class="summary-row">
         <div>Status</div>
@@ -2040,9 +2020,13 @@
         <div style="font-weight:700;color:var(--gray-900)">${state.persons.length} orang</div>
       </div>
       ${total > 0 ? `
-      <div class="summary-row" style="border-top:1px dashed var(--gray-300);margin-top:8px;padding-top:12px">
-        <div>Total Harga</div>
-        <div style="font-weight:800;font-size:16px;color:var(--blue)">Rp ${Number(total).toLocaleString('id-ID')}</div>
+      <div class="summary-row" style="margin-top:8px;padding-top:12px;border-top:1px dashed var(--gray-300)">
+        <div>Total Harga Trip</div>
+        <div style="font-weight:700;font-size:14px;color:var(--gray-900)">Rp ${Number(total).toLocaleString('id-ID')}</div>
+      </div>
+      <div class="summary-row" style="margin-top:8px;padding-top:12px;border-top:1px dashed var(--gray-300)">
+        <div>Total Tagihan Saat Ini ${state.paymentPreference === 'DP' ? '(DP)' : '(Lunas)'}</div>
+        <div style="font-weight:800;font-size:16px;color:var(--blue)">Rp ${Number(state.paymentPreference === 'DP' ? dpAmount : total).toLocaleString('id-ID')}</div>
       </div>
       ` : `
       <div class="summary-row" style="border-top:1px solid var(--gray-200);margin-top:8px;padding-top:12px">
@@ -2082,6 +2066,13 @@
       const mainPerson = state.persons[0];
       const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
       const total = basePrice ? basePrice * state.persons.length : 0;
+      
+      let dpAmount = 0;
+      if (state.transport === 'Via Pelni') {
+        dpAmount = 1500000 * state.persons.length;
+      } else {
+        dpAmount = total * 0.3;
+      }
 
       const waMsg = encodeURIComponent(
         `Halo Nejtrip! Saya baru saja mendaftar trip via form online.\n\n` +
@@ -2090,6 +2081,7 @@
         `📍 MEPO: ${state.selectedMepo || '-'}\n` +
         `👥 Jumlah Peserta: ${state.persons.length} orang\n` +
         (total > 0 ? `💰 Total Harga: Rp ${Number(total).toLocaleString('id-ID')}\n` : '') +
+        (total > 0 ? `💳 Pembayaran: ${state.paymentPreference === 'DP' ? 'Down Payment (Rp ' + Number(dpAmount).toLocaleString('id-ID') + ')' : 'Lunas (Rp ' + Number(total).toLocaleString('id-ID') + ')'}\n` : '') +
         `🔖 Ref: ${state.bookingRef}\n\n` +
         `Mohon konfirmasinya. Terima kasih! 🙏`
       );
@@ -2151,7 +2143,7 @@
         <div class="rekening-val number">4866-0102-3156-539</div>
       </div>
       <div style="margin-top:12px;padding:10px 12px;background:var(--orange-light);border-radius:8px;font-size:12px;color:var(--gray-700)">
-        <i data-lucide="lightbulb" class="inline-icon"></i> Silakan transfer <strong>uang muka (DP)</strong> ke rekening di atas. Kirimkan bukti transfer via WhatsApp ke admin kami.
+        <i data-lucide="lightbulb" class="inline-icon"></i> Silakan transfer <strong>${state.paymentPreference === 'DP' ? 'uang muka (DP)' : 'pembayaran Lunas'}</strong> ke rekening di atas. Kirimkan bukti transfer via WhatsApp ke admin kami.
       </div>
     </div>
 
@@ -2283,6 +2275,15 @@
           ? `${state.persons[0].full_name} +${state.persons.length - 1}` : null;
 
         const firstId = crypto.randomUUID();
+        
+        const basePrice = state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : 0;
+        const total = basePrice ? basePrice * state.persons.length : 0;
+        let dpAmount = 0;
+        if (state.transport === 'Via Pelni') {
+          dpAmount = 1500000 * state.persons.length;
+        } else {
+          dpAmount = total * 0.3;
+        }
 
         const buildRows = (includeNewCols) => state.persons.map((p, i) => {
           const base = {
@@ -2335,6 +2336,8 @@
           totalPersons: state.persons.length,
           totalPrice: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] * state.persons.length : 0,
           bookingRef: state.bookingRef,
+          paymentPreference: state.paymentPreference,
+          dpAmount: dpAmount,
           persons: state.persons.map(function (p) { return { full_name: p.full_name.trim(), phone: p.phone.trim() }; }),
           source: 'public_form',
         };

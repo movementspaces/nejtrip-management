@@ -81,6 +81,7 @@ export const tables = [
       field('meeting_point', 'Meeting Point', 'select', false, ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda', 'Banda Neira']),
       field('participant_status', 'Status Peserta', 'select', false, ['Isi formulir', 'DP', 'Lunas']),
       field('booking_source', 'Sumber', 'select', false, ['admin', 'public_form']),
+      field('payment_preference', 'Niat Bayar', 'select', false, ['DP', 'Lunas']),
       field('dp_amount', 'Nominal DP', 'currency'),
       field('additional_charges', 'Biaya Tambahan', 'text'),
       { name: 'addons_total', label: 'Harga Add Ons', type: 'currency', computed: true },
