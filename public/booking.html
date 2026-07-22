@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js" defer></script>
 
   <style>
     /* ── Reset & Base ─────────────────────────────────────────── */
@@ -2393,32 +2393,7 @@
     }
 
     // ── INIT ─────────────────────────────────────────────────────────────
-    async function init() {
-      try {
-        if (SUPABASE_URL && !SUPABASE_URL.includes('PLACEHOLDER') && SUPABASE_ANON && !SUPABASE_ANON.includes('PLACEHOLDER')) {
-          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
-        }
-      } catch (e) { console.warn('Supabase init error:', e); }
-
-      if (sb) {
-        try {
-          // Load all active/confirmed trips from Supabase
-          const { data: dbTrips } = await sb.from('trips')
-            .select('id, trip_name, trip_code, trip_category, trip_type, duration, meeting_point, start_date, end_date, quota, status, mepo_prices')
-            .in('status', ['Perencanaan', 'Terkonfirmasi'])
-            .order('start_date', { ascending: true });
-
-          if (dbTrips && dbTrips.length > 0) {
-            allTrips = dbTrips.filter(t => {
-              // Exclude past trips
-              if (t.end_date && new Date(t.end_date + 'T23:59:59') < new Date()) return false;
-              return true;
-            });
-          }
-        } catch (e) { console.warn('Error loading trips:', e); }
-      }
-
-      // Pre-select trip from URL param
+    function processUrlParams() {
       const tripParam = getQueryParam('trip');
       if (tripParam && allTrips.length > 0) {
         const found = allTrips.find(t => t.trip_code === tripParam || t.id === tripParam);
@@ -2429,12 +2404,58 @@
           state.selectedTrip = found;
         }
       }
+    }
 
-      render();
+    async function init() {
+      // 1. Tampilkan data dari Cache Lokal (jika ada) agar instan
+      const cached = localStorage.getItem('nejtrip_public_trips');
+      if (cached) {
+        try {
+          allTrips = JSON.parse(cached);
+          processUrlParams();
+          render();
+        } catch (e) {}
+      }
+
+      // 2. Fetch data terbaru dari Supabase di background
+      try {
+        if (SUPABASE_URL && !SUPABASE_URL.includes('PLACEHOLDER') && SUPABASE_ANON && !SUPABASE_ANON.includes('PLACEHOLDER')) {
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+        }
+      } catch (e) { console.warn('Supabase init error:', e); }
+
+      if (sb) {
+        try {
+          const { data: dbTrips } = await sb.from('trips')
+            .select('id, trip_name, trip_code, trip_category, trip_type, duration, meeting_point, start_date, end_date, quota, status, mepo_prices')
+            .in('status', ['Perencanaan', 'Terkonfirmasi'])
+            .order('start_date', { ascending: true });
+
+          if (dbTrips && dbTrips.length > 0) {
+            const validTrips = dbTrips.filter(t => {
+              if (t.end_date && new Date(t.end_date + 'T23:59:59') < new Date()) return false;
+              return true;
+            });
+            allTrips = validTrips;
+            // Simpan ke cache
+            localStorage.setItem('nejtrip_public_trips', JSON.stringify(validTrips));
+            
+            // Render ulang dengan data terbaru
+            processUrlParams();
+            render();
+          }
+        } catch (e) { console.warn('Error loading trips:', e); }
+      }
+      
+      // Jika tidak ada cache, pastikan kita tetap render (hilangkan loading screen)
+      if (!cached) {
+        processUrlParams();
+        render();
+      }
     }
 
     // ── TNC MODAL ────────────────────────────────────────────────────────
-    const TNC_PELNI = \`
+    const TNC_PELNI = `
       <div style="font-weight:700;margin-bottom:12px;color:var(--gray-900);font-size:15px">Pemberitahuan Pembelian</div>
       <ul style="padding-left:16px;margin:0;display:flex;flex-direction:column;gap:10px;text-align:justify">
         <li>Diperlukan uang muka (DP) sebesar Rp 1.500.000/orang, dengan sisa saldo perjalanan jatuh tempo selambat-lambatnya pada saat kedatangan di titik pertemuan.</li>
@@ -2450,7 +2471,7 @@
         <li>Peserta tidak boleh mengganggu peserta lain atau pemandu wisata, terutama pada waktu luang atau waktu istirahat.</li>
         <li>Peserta bertanggung jawab atas keselamatan mereka sendiri dan harus terbuka dengan pemandu wisata mengenai kesehatan dan kondisi fisik mereka; pemandu wisata adalah pendamping Anda selama perjalanan, jadi harap ikuti kebijakan mereka untuk memastikan kenyamanan semua orang yang terlibat.</li>
       </ul>
-    \`;
+    `;
 
     function showTnc(e) {
       if (e) e.preventDefault();
