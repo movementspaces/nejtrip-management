@@ -3,14 +3,13 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daftar Trip — Nejtrip</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nejtrip - Form Booking & Checkout</title>
   <meta name="description"
     content="Daftarkan diri Anda untuk trip bersama Nejtrip. Isi data peserta dan dapatkan konfirmasi booking langsung." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js" defer></script>
 
@@ -55,7 +54,7 @@
     }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Product Sans', 'Google Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--gray-50);
       color: var(--gray-900);
       line-height: 1.6;
@@ -1523,7 +1522,7 @@
 
     // ── HELPERS ─────────────────────────────────────────────────────────
     function emptyPerson() {
-      return { full_name: '', id_number: '', phone: '', city: '', emergency_contact: '', email: '' };
+      return { full_name: '', id_number: '', phone: '', city: '', emergency_contact: '', email: '', medical_history: '' };
     }
 
     function getQueryParam(key) {
@@ -1979,6 +1978,11 @@
               placeholder="Nama & No. HP" oninput="updatePerson(${i},'emergency_contact',this.value)" />
           </div>
         </div>
+        <div class="field-group">
+          <label class="field-label">Riwayat Penyakit <span style="font-weight:400;color:var(--gray-400)">(Opsional)</span></label>
+          <input class="field-input" type="text" id="p${i}_medical_history" value="${p.medical_history || ''}"
+            placeholder="Contoh: Asma, Alergi Udang, dll." oninput="updatePerson(${i},'medical_history',this.value)" />
+        </div>
         ${i === 0 ? `
           <div class="field-group">
             <label class="field-label">Email <span class="req">*</span></label>
@@ -2359,6 +2363,7 @@
             phone: p.phone.trim(),
             city: p.city.trim(),
             emergency_contact: p.emergency_contact.trim(),
+            medical_history: p.medical_history.trim(),
             meeting_point: state.selectedMepo || null,
             package_price: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : null,
             participant_status: 'Isi formulir',
