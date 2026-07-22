@@ -199,6 +199,14 @@ function buildInvoiceEmailHTML(data, type) {
   const isLunas = type === 'LUNAS';
   const title = isLunas ? 'Bukti Pelunasan' : 'Invoice Sisa Pembayaran';
   const headerColor = isLunas ? '#22c55e' : '#f5921e';
+  
+  // Format Date (DD MMM YYYY)
+  let formattedDate = '-';
+  if (data.startDate) {
+    const d = new Date(data.startDate);
+    formattedDate = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
   const tagihanBox = isLunas ? `
     <div style="background-color:#2f3136;border-radius:6px;padding:16px;text-align:center;">
       <p style="color:#ffffff;font-size:18px;margin:0 0 8px;font-weight:bold;">Telah Dibayar Lunas</p>
@@ -207,6 +215,10 @@ function buildInvoiceEmailHTML(data, type) {
   ` : `
     <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
       <p style="color:#ffffff;font-size:15px;margin:0 0 12px;">Sisa yang harus ditransfer: <strong style="color:#f5921e;font-size:18px">Rp ${Number(data.remainingAmount).toLocaleString('id-ID')}</strong></p>
+      <div style="background-color:rgba(245,146,30,0.1);border-left:3px solid #f5921e;padding:8px 12px;margin-bottom:12px;">
+        <p style="color:#f5921e;font-size:13px;margin:0;font-weight:bold;">⏰ Tenggat Pelunasan:</p>
+        <p style="color:#ffffff;font-size:13px;margin:2px 0 0;">Selambat-lambatnya pada saat kedatangan di titik kumpul (H-0: <strong>${formattedDate}</strong>).</p>
+      </div>
       <p style="color:#b9bbbe;font-size:13px;margin:0 0 12px;">Silakan selesaikan pembayaran ke rekening berikut:</p>
       <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
       <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
@@ -743,6 +755,7 @@ function App() {
                   participantEmail: data.email,
                   participantName: data.full_name,
                   tripName: tripName,
+                  startDate: trip ? trip.start_date : null,
                   amountPaid: amount,
                   remainingAmount: remaining > 0 ? remaining : 0,
                   totalAmount: packagePrice,
