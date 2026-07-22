@@ -198,7 +198,8 @@ async function sendEmailNotification(payload) {
 function buildInvoiceEmailHTML(data, type) {
   const isLunas = type === 'LUNAS';
   const title = isLunas ? 'Bukti Pelunasan' : 'Invoice Sisa Pembayaran';
-  const headerColor = isLunas ? '#22c55e' : '#f5921e';
+  const headerColor = isLunas ? '#10b981' : '#f5921e';
+  const logoUrl = 'https://raw.githubusercontent.com/movementspaces/nejtrip-management/main/public/logo.png';
   
   // Format Date (DD MMM YYYY)
   let formattedDate = '-';
@@ -208,55 +209,90 @@ function buildInvoiceEmailHTML(data, type) {
   }
 
   const tagihanBox = isLunas ? `
-    <div style="background-color:#2f3136;border-radius:6px;padding:16px;text-align:center;">
-      <p style="color:#ffffff;font-size:18px;margin:0 0 8px;font-weight:bold;">Telah Dibayar Lunas</p>
-      <p style="color:#22c55e;font-size:24px;font-weight:bold;margin:0;">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</p>
+    <div style="background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:20px;text-align:center;margin-top:24px;">
+      <p style="color:#065f46;font-size:16px;margin:0 0 8px;font-weight:600;">Telah Dibayar Lunas</p>
+      <p style="color:#10b981;font-size:28px;font-weight:800;margin:0;letter-spacing:-0.5px;">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</p>
     </div>
   ` : `
-    <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
-      <p style="color:#ffffff;font-size:15px;margin:0 0 12px;">Sisa yang harus ditransfer: <strong style="color:#f5921e;font-size:18px">Rp ${Number(data.remainingAmount).toLocaleString('id-ID')}</strong></p>
-      <div style="background-color:rgba(245,146,30,0.1);border-left:3px solid #f5921e;padding:8px 12px;margin-bottom:12px;">
-        <p style="color:#f5921e;font-size:13px;margin:0;font-weight:bold;">⏰ Tenggat Pelunasan:</p>
-        <p style="color:#ffffff;font-size:13px;margin:2px 0 0;">Selambat-lambatnya pada saat kedatangan di titik kumpul (H-0: <strong>${formattedDate}</strong>).</p>
+    <div style="background-color:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:20px;margin-top:24px;">
+      <p style="color:#431407;font-size:15px;margin:0 0 12px;font-weight:500;">Sisa yang harus ditransfer:</p>
+      <p style="color:#ea580c;font-size:24px;font-weight:800;margin:0 0 16px;letter-spacing:-0.5px;">Rp ${Number(data.remainingAmount).toLocaleString('id-ID')}</p>
+      
+      <div style="background-color:#ffffff;border-left:4px solid #f97316;padding:12px;margin-bottom:16px;border-radius:0 4px 4px 0;box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+        <p style="color:#c2410c;font-size:13px;margin:0 0 4px;font-weight:700;">⏰ Tenggat Pelunasan</p>
+        <p style="color:#4b5563;font-size:13px;margin:0;line-height:1.5;">Selambat-lambatnya pada saat kedatangan di titik kumpul (H-0: <strong>${formattedDate}</strong>).</p>
       </div>
-      <p style="color:#b9bbbe;font-size:13px;margin:0 0 12px;">Silakan selesaikan pembayaran ke rekening berikut:</p>
-      <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
-      <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
-      <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
+      
+      <p style="color:#6b7280;font-size:13px;margin:0 0 12px;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">Informasi Rekening Pembayaran</p>
+      <div style="background-color:#ffffff;padding:16px;border-radius:6px;border:1px solid #e5e7eb;">
+        <p style="color:#374151;font-size:14px;margin:0 0 8px;">Bank: <strong>BRI</strong></p>
+        <p style="color:#374151;font-size:14px;margin:0 0 8px;">Atas Nama: <strong>Fitra Baadilla</strong></p>
+        <p style="color:#2563eb;font-size:18px;font-weight:700;margin:0;">4866-0102-3156-539</p>
+      </div>
     </div>
   `;
 
   return `<!DOCTYPE html>
 <html lang="id">
-<head><meta charset="UTF-8"><title>${title}</title></head>
-<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
-    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
+<head>
+  <meta charset="UTF-8">
+  <title>${title}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f9fafb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;padding:40px 20px;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -1px rgba(0,0,0,0.06);overflow:hidden;">
+      
+      <!-- Header with Logo -->
       <tr>
-        <td style="background-color:${headerColor};padding:30px 20px;text-align:center;">
-          <h1 style="color:white;margin:0;font-size:24px;">${title}</h1>
+        <td style="background-color:#ffffff;padding:32px 32px 24px;text-align:center;border-bottom:1px solid #f3f4f6;">
+          <img src="${logoUrl}" alt="Nejtrip Logo" height="40" style="display:block;margin:0 auto 16px;max-width:200px;height:auto;" />
+          <h1 style="color:${headerColor};margin:0;font-size:22px;font-weight:700;letter-spacing:-0.5px;">${title}</h1>
         </td>
       </tr>
+      
+      <!-- Body Content -->
       <tr>
-        <td style="padding:40px 32px;">
-          <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
-          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:24px;">
+        <td style="padding:32px;">
+          <p style="color:#1f2937;font-size:16px;margin:0 0 16px;font-weight:600;">Halo ${data.participantName},</p>
+          <p style="color:#4b5563;font-size:15px;line-height:1.6;margin:0 0 24px;">
             ${isLunas 
               ? 'Terima kasih! Pembayaran trip Anda telah kami terima secara lunas. Berikut adalah tanda terima resminya:'
-              : 'Terima kasih, pembayaran DP Anda telah kami terima! Berikut rincian pembayaran dan sisa tagihan Anda:'}
+              : 'Terima kasih, pembayaran DP Anda telah kami terima! Berikut rincian pembayaran dan sisa tagihan Anda yang perlu diselesaikan:'}
           </p>
           
-          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;background-color:rgba(255,255,255,0.05);padding:16px;border-radius:6px;margin-bottom:24px;">
-            <tr><td style="color:#8e9297;padding:6px 0;width:40%;">Nama Trip</td><td style="color:#ffffff;padding:6px 0;text-align:right;">${data.tripName}</td></tr>
-            <tr><td style="color:#8e9297;padding:6px 0;">Total Biaya Trip</td><td style="color:#ffffff;padding:6px 0;text-align:right;">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</td></tr>
-            ${!isLunas ? `<tr><td style="color:#8e9297;padding:6px 0;">DP Dibayarkan</td><td style="color:#22c55e;padding:6px 0;text-align:right;">- Rp ${Number(data.amountPaid).toLocaleString('id-ID')}</td></tr>` : ''}
+          <!-- Summary Table -->
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;width:40%;">Nama Trip</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">${data.tripName}</td>
+            </tr>
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:${isLunas ? 'none' : '1px solid #e5e7eb'};">Total Biaya Trip</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:${isLunas ? 'none' : '1px solid #e5e7eb'};">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</td>
+            </tr>
+            ${!isLunas ? `
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;">DP Dibayarkan</td>
+              <td style="padding:12px 16px;color:#059669;font-weight:600;text-align:right;">- Rp ${Number(data.amountPaid).toLocaleString('id-ID')}</td>
+            </tr>` : ''}
           </table>
           
           ${tagihanBox}
         </td>
       </tr>
-      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;line-height:1.5;">${isLunas ? 'Jika ada pertanyaan, silakan hubungi admin Nejtrip.' : 'Segera konfirmasikan ke admin jika Anda sudah melakukan pelunasan.'}<br/>Tim Nejtrip</p></td></tr>
+      
+      <!-- Footer -->
+      <tr>
+        <td style="background-color:#f9fafb;padding:24px 32px;text-align:center;border-top:1px solid #f3f4f6;">
+          <p style="color:#6b7280;font-size:13px;line-height:1.5;margin:0;">
+            ${isLunas ? 'Jika ada pertanyaan, silakan hubungi admin Nejtrip melalui WhatsApp.' : 'Segera konfirmasikan ke admin via WhatsApp jika Anda sudah melakukan pelunasan.'}<br/>
+            <strong>Tim Nejtrip</strong>
+          </p>
+        </td>
+      </tr>
     </table>
+    
+    <p style="color:#9ca3af;font-size:12px;margin-top:24px;text-align:center;">&copy; ${new Date().getFullYear()} Nejtrip. All rights reserved.</p>
   </td></tr></table>
 </body>
 </html>`;
