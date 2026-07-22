@@ -2425,25 +2425,6 @@
               }
             }),
           }).catch(function (e) { console.warn(e); });
-
-          // Kirim email peserta
-          if (emailPayload.participantEmail) {
-            const participantHTML = buildParticipantEmailHTML(emailPayload);
-            fetch('https://api.emailjs.com/api/v1.0/email/send', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                service_id: EMAILJS_SERVICE_ID,
-                template_id: EMAILJS_TEMPLATE_ID,
-                user_id: EMAILJS_PUBLIC_KEY,
-                template_params: {
-                  to_email: emailPayload.participantEmail,
-                  subject: '✅ Pendaftaran Trip Berhasil — ' + emailPayload.tripName,
-                  html_content: participantHTML
-                }
-              }),
-            }).catch(function (e) { console.warn(e); });
-          }
         } else {
           console.warn('EmailJS not configured yet.');
         }
