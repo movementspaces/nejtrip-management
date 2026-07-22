@@ -748,7 +748,7 @@ function App() {
             // >>> INVOICE EMAIL LOGIC <<<
             if (data.email) {
               try {
-                const trip = trips.find(t => t.id === data.trip_id);
+                const trip = (records.trips || []).find(t => t.id === data.trip_id);
                 const tripName = trip ? trip.trip_name : 'Trip Nejtrip';
                 const remaining = Number(packagePrice) - Number(amount);
                 const payload = {
