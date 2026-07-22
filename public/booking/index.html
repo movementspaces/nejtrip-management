@@ -1366,6 +1366,10 @@
           <div style="margin-top:32px;margin-bottom:20px;"><span style="display:inline-block;width:4px;height:18px;background-color:#f5921e;vertical-align:middle;margin-right:8px;"></span><span style="color:#f5921e;font-size:16px;font-weight:600;">${tagihanText}</span></div>
           <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
             <p style="color:#ffffff;font-size:16px;margin:0 0 12px;">Total yang harus ditransfer: <strong style="color:#8ba5fd;font-size:18px">${Number(tagihanAmount).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</strong></p>
+            <div style="background-color:rgba(245,146,30,0.1);border-left:3px solid #f5921e;padding:8px 12px;margin-bottom:12px;">
+              <p style="color:#f5921e;font-size:13px;margin:0;font-weight:bold;">⏰ Batas Waktu Pembayaran: 90 Menit</p>
+              <p style="color:#ffffff;font-size:13px;margin:2px 0 0;">Harap transfer dan kirimkan bukti ke WhatsApp admin agar booking Anda tidak hangus.</p>
+            </div>
             <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran ke rekening berikut:</p>
             <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
             <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
@@ -2204,7 +2208,7 @@
         <div class="rekening-val number">4866-0102-3156-539</div>
       </div>
       <div style="margin-top:12px;padding:10px 12px;background:var(--orange-light);border-radius:8px;font-size:12px;color:var(--gray-700)">
-        <i data-lucide="lightbulb" class="inline-icon"></i> Silakan transfer <strong>${state.paymentPreference === 'DP' ? 'uang muka (DP)' : 'pembayaran Lunas'}</strong> ke rekening di atas. Kirimkan bukti transfer via WhatsApp ke admin kami.
+        <i data-lucide="lightbulb" class="inline-icon"></i> Silakan transfer <strong>${state.paymentPreference === 'DP' ? 'uang muka (DP)' : 'pembayaran Lunas'}</strong> ke rekening di atas dalam waktu <strong>90 menit</strong>. Kirimkan bukti transfer via WhatsApp ke admin kami.
       </div>
     </div>
 
