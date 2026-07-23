@@ -78,6 +78,7 @@ export const tables = [
       field('email', 'Email', 'email'),
       field('city', 'Kota'),
       field('medical_history', 'Riwayat Penyakit', 'text'),
+      field('instagram', 'Instagram', 'text'),
       field('package_price', 'Harga Paket', 'currency'),
       field('meeting_point', 'Meeting Point', 'select', false, ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda', 'Banda Neira']),
       field('participant_status', 'Status Peserta', 'select', false, ['Isi formulir', 'DP', 'Lunas']),
