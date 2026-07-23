@@ -2506,16 +2506,17 @@
             // Simpan ke cache
             localStorage.setItem('nejtrip_public_trips', JSON.stringify(validTrips));
 
-            // Fetch jumlah peserta per trip untuk ditampilkan di card
+            // Fetch jumlah peserta per trip (dari view publik)
             try {
-              const { data: pData, error: pErr } = await sb.from('participants')
-                .select('trip_id');
-              if (pErr) {
-                console.warn('[Nejtrip] Participant count fetch blocked:', pErr.message);
-              } else if (pData) {
+              const { data: countData, error: countErr } = await sb
+                .from('trip_participant_counts')
+                .select('trip_id, booked_count');
+              if (countErr) {
+                console.warn('[Nejtrip] Count fetch error:', countErr.message);
+              } else if (countData) {
                 participantCounts = {};
-                pData.forEach(p => {
-                  if (p.trip_id) participantCounts[p.trip_id] = (participantCounts[p.trip_id] || 0) + 1;
+                countData.forEach(row => {
+                  if (row.trip_id) participantCounts[row.trip_id] = row.booked_count;
                 });
                 console.log('[Nejtrip] Participant counts:', participantCounts);
               }
