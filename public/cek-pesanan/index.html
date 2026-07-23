@@ -141,8 +141,8 @@
   </div>
 
   <script>
-    const SUPABASE_URL = localStorage.getItem('nejtrip_public_sb_url') || '';
-    const SUPABASE_ANON_KEY = localStorage.getItem('nejtrip_public_sb_key') || '';
+    const SUPABASE_URL = 'https://britgszpwwesssulmpta.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyaXRnc3pwd3dlc3NzdWxtcHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MzczMDksImV4cCI6MjA5NjQxMzMwOX0.nrYy0BLVfUJBabvoWVw6b5iRzp16DVg68Gksq37nozE';
     let sb = null;
     if (SUPABASE_URL && SUPABASE_ANON_KEY) {
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
