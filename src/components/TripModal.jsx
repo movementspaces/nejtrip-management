@@ -252,8 +252,8 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
   }, [editingData, isOpen]);
 
   // Auto-reset cascade when higher-level selection changes
-  useEffect(() => { setTransport(''); setDuration(''); }, [category]);
-  useEffect(() => { setDuration(''); }, [transport]);
+  useEffect(() => { if (isEdit) return; setTransport(''); setDuration(''); }, [category, isEdit]);
+  useEffect(() => { if (isEdit) return; setDuration(''); }, [transport, isEdit]);
 
   // Auto-fill default MEPO prices when transport and duration change (add mode only)
   useEffect(() => {

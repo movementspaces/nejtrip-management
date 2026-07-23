@@ -1860,7 +1860,7 @@
                 : 'Tanggal belum ditentukan';
                 
               const booked = participantCounts[trip.id] || 0;
-              const quotaBadge = booked > 0 ? `${booked} booked` : '';
+              const quotaBadge = booked > 0 ? `${booked} booked` : (trip.quota ? `${trip.quota} kuota` : '');
               const tripDetail = [trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ');
               const basePrice = trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : null;
               const priceStr = basePrice ? 'Rp ' + Number(basePrice).toLocaleString('id-ID') : '';
@@ -2508,16 +2508,15 @@
 
             // Fetch jumlah peserta per trip untuk ditampilkan di card
             try {
-              const { data: pData } = await sb.from('participants')
-                .select('trip_id')
-                .not('participant_status', 'eq', 'Batal');
-              if (pData) {
+              const { data: pData, error: pErr } = await sb.from('participants')
+                .select('trip_id');
+              if (!pErr && pData) {
                 participantCounts = {};
                 pData.forEach(p => {
                   if (p.trip_id) participantCounts[p.trip_id] = (participantCounts[p.trip_id] || 0) + 1;
                 });
               }
-            } catch(e) { /* silent */ }
+            } catch(e) { /* silent - will fallback to quota display */ }
             
             // Render ulang dengan data terbaru
             processUrlParams();
