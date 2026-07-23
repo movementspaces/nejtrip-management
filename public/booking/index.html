@@ -1511,6 +1511,7 @@
       selectedTrip: null,  // full trip object from Supabase
       selectedMepo: null,  // chosen MEPO string
       persons: [emptyPerson()],
+      groupName: '',        // nama grup (wajib diisi jika lebih dari 1 peserta)
       paymentPreference: 'DP', // 'DP' | 'Lunas'
       submitting: false,
       error: '',
@@ -1921,6 +1922,22 @@
 
       html += `</div>`;
 
+      // Tampilkan input nama grup jika lebih dari 1 peserta
+      if (state.persons.length > 1) {
+        html += `
+        <div class="card" style="margin-top:16px;border:2px solid var(--blue);">
+          <div class="field-group" style="margin:0">
+            <label class="field-label">Nama Grup <span class="req">*</span></label>
+            <input class="field-input" type="text" id="group_name_input"
+              value="${state.groupName || ''}"
+              placeholder="Contoh: Keluarga Budi, Squad Bandung, dll."
+              oninput="state.groupName = this.value" />
+            <div style="font-size:11px;color:var(--gray-400);margin-top:4px">Nama grup untuk mengidentifikasi rombongan Anda</div>
+          </div>
+        </div>
+        `;
+      }
+
       if (state.persons.length < MAX_PERSONS) {
         html += `<button class="btn-add-person" onclick="addPerson()">Tambah Peserta Lain</button>`;
       } else {
@@ -2293,6 +2310,9 @@
         if (!p.phone.trim()) errors.push(`Peserta ${i + 1}: No. WhatsApp wajib diisi.`);
         if (i === 0 && !p.email.trim()) errors.push('Email pemesan wajib diisi.');
       });
+      if (state.persons.length > 1 && (!state.groupName || !state.groupName.trim())) {
+        errors.push('Nama Grup wajib diisi jika mendaftar lebih dari 1 peserta.');
+      }
       if (errors.length > 0) {
         state.error = errors[0];
         render();
@@ -2352,7 +2372,7 @@
       try {
         const groupId = crypto.randomUUID();
         const groupName = state.persons.length > 1
-          ? `${state.persons[0].full_name} +${state.persons.length - 1}` : null;
+          ? (state.groupName && state.groupName.trim() ? state.groupName.trim() : `${state.persons[0].full_name} +${state.persons.length - 1}`) : null;
 
         const firstId = crypto.randomUUID();
         
