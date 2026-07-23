@@ -87,7 +87,7 @@
   <!-- HEADER -->
   <header class="header">
     <div class="header-inner">
-      <a href="https://nejtrip-management.vercel.app/"><img src="https://nejtrip-management.vercel.app/logo-dark.png" alt="Nejtrip Logo" class="header-logo" onerror="this.src='https://placehold.co/120x40/1e9dbf/ffffff?text=NEJTRIP'"></a>
+      <a href="/"><img src="/logo.svg" alt="Nejtrip Logo" class="header-logo" onerror="this.src='https://placehold.co/120x40/1e9dbf/ffffff?text=NEJTRIP'"></a>
       <div class="header-tagline">Cek Pesanan & Refund</div>
     </div>
   </header>
@@ -144,9 +144,6 @@
     const SUPABASE_URL = 'https://britgszpwwesssulmpta.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyaXRnc3pwd3dlc3NzdWxtcHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MzczMDksImV4cCI6MjA5NjQxMzMwOX0.nrYy0BLVfUJBabvoWVw6b5iRzp16DVg68Gksq37nozE';
     let sb = null;
-    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
 
     const app = document.getElementById('app');
     const loading = document.getElementById('loading');
@@ -370,12 +367,12 @@
       loading.classList.remove('show');
     }
 
-    // Init fetch config if available (Supabase init usually needs API keys but we load from localStorage cache)
-    if (!sb) {
-      setTimeout(() => render(), 100); // let UI paint
-    } else {
+    window.addEventListener('load', () => {
+      if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
       render();
-    }
+    });
   </script>
 </body>
 </html>
