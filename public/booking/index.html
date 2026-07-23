@@ -2510,13 +2510,16 @@
             try {
               const { data: pData, error: pErr } = await sb.from('participants')
                 .select('trip_id');
-              if (!pErr && pData) {
+              if (pErr) {
+                console.warn('[Nejtrip] Participant count fetch blocked:', pErr.message);
+              } else if (pData) {
                 participantCounts = {};
                 pData.forEach(p => {
                   if (p.trip_id) participantCounts[p.trip_id] = (participantCounts[p.trip_id] || 0) + 1;
                 });
+                console.log('[Nejtrip] Participant counts:', participantCounts);
               }
-            } catch(e) { /* silent - will fallback to quota display */ }
+            } catch(e) { console.warn('[Nejtrip] Participant count error:', e); }
             
             // Render ulang dengan data terbaru
             processUrlParams();
