@@ -1860,7 +1860,7 @@
                 : 'Tanggal belum ditentukan';
                 
               const booked = participantCounts[trip.id] || 0;
-              const quotaBadge = booked > 0 ? `${booked} booked` : (trip.quota ? `${trip.quota} kuota` : '');
+              const quotaBadge = booked > 0 ? `Booking masuk: ${booked}` : (trip.quota ? `Kuota: ${trip.quota}` : '');
               const tripDetail = [trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ');
               const basePrice = trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : null;
               const priceStr = basePrice ? 'Rp ' + Number(basePrice).toLocaleString('id-ID') : '';
