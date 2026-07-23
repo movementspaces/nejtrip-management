@@ -332,7 +332,17 @@ export function ParticipantsPanel({
   // Render detail view if a trip is selected
   if (selectedTripId) {
     const trip = trips.find(t => t.id === selectedTripId);
-    const pList = grouped[selectedTripId]?.participants || [];
+    let pList = grouped[selectedTripId]?.participants || [];
+    
+    // Sort by booking_ref so that reservations are grouped together
+    pList.sort((a, b) => {
+      const refA = a.booking_ref || 'Z';
+      const refB = b.booking_ref || 'Z';
+      if (refA < refB) return -1;
+      if (refA > refB) return 1;
+      return 0;
+    });
+
     const allSelected = pList.length > 0 && pList.every(p => selectedIds.has(p.id));
     const someSelected = pList.some(p => selectedIds.has(p.id));
 
@@ -384,8 +394,16 @@ export function ParticipantsPanel({
                     Belum ada peserta untuk trip ini.
                   </td>
                 </tr>
-              ) : pList.map((row, idx) => (
-                <tr key={row.id} style={{ background: idx % 2 === 0 ? '#fff' : '#fefbf5' }}>
+              ) : (() => {
+                let currentRef = null;
+                let groupIdx = -1;
+                return pList.map((row) => {
+                  if (row.booking_ref !== currentRef) {
+                    currentRef = row.booking_ref;
+                    groupIdx++;
+                  }
+                  return (
+                <tr key={row.id} style={{ background: groupIdx % 2 === 0 ? '#fff' : '#f0f9ff' }}>
                   <td style={{...s.td, ...s.checkboxCell}}>
                     <input 
                       type="checkbox" 
@@ -448,7 +466,9 @@ export function ParticipantsPanel({
                     </div>
                   </td>
                 </tr>
-              ))}
+                  );
+                });
+              })()}
             </tbody>
           </table>
         </div>

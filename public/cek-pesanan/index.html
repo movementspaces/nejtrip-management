@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nejtrip - Cek Pesanan & Refund</title>
+  <meta name="description" content="Cek status pesanan Nejtrip Anda atau ajukan refund (pengembalian dana)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #1e9dbf; --blue-light: #e8f6fb; --blue-mid: #b3e3f0; --blue-dark: #167d99;
+      --orange: #f5921e; --orange-light: #fff4e8; --orange-dark: #d97a10;
+      --red: #ef4444; --red-light: #fef2f2;
+      --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb; --gray-300: #d1d5db;
+      --gray-400: #9ca3af; --gray-500: #6b7280; --gray-700: #374151; --gray-900: #111827;
+      --white: #ffffff;
+      --radius-sm: 8px; --radius: 12px; --radius-lg: 16px; --radius-xl: 24px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--gray-50); color: var(--gray-900); line-height: 1.6; min-height: 100vh;
+    }
+    .header { background: var(--white); border-bottom: 1px solid var(--gray-200); position: sticky; top: 0; z-index: 100; }
+    .header-inner { max-width: 680px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+    .header-logo { height: 38px; width: auto; }
+    .header-tagline { font-size: 12px; color: var(--gray-400); border-left: 1.5px solid var(--gray-200); padding-left: 12px; }
+    .page { max-width: 680px; margin: 0 auto; padding: 24px 16px 60px; }
+    
+    .section-title { font-size: 20px; font-weight: 800; color: var(--gray-900); margin-bottom: 8px; }
+    .section-sub { font-size: 14px; color: var(--gray-500); margin-bottom: 24px; }
+    
+    .card { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .card-title::before { content: ''; display: block; width: 3px; height: 14px; background: var(--blue); border-radius: 2px; }
+    
+    .field-group { margin-bottom: 16px; }
+    .field-label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 6px; }
+    .field-input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); font-family: inherit; font-size: 15px; outline: none; transition: border-color 0.2s; background: var(--gray-50); }
+    .field-input:focus { border-color: var(--blue); background: var(--white); }
+    
+    .btn-primary { width: 100%; padding: 14px 20px; background: var(--blue); color: var(--white); border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-danger { background: var(--red); color: white; width: 100%; padding: 12px 20px; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-secondary { background: var(--gray-100); color: var(--gray-700); width: 100%; padding: 12px 20px; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+    
+    .status-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .status-lunas { background: #dcfce7; color: #166534; }
+    .status-dp { background: var(--orange-light); color: var(--orange-dark); }
+    .status-batal { background: var(--red-light); color: var(--red); }
+    .status-refund { background: var(--gray-200); color: var(--gray-700); }
+
+    .inline-icon { width: 16px; height: 16px; }
+    
+    .summary-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px dashed var(--gray-200); font-size: 14px; }
+    .summary-row:last-child { border-bottom: none; }
+    
+    .alert { padding: 12px 16px; border-radius: var(--radius-sm); font-size: 14px; display: flex; gap: 8px; margin-bottom: 16px; }
+    .alert-error { background: var(--red-light); color: var(--red); border: 1px solid #fecaca; }
+    
+    .loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.8); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.3s; }
+    .loading-overlay.show { opacity: 1; pointer-events: auto; }
+    .spinner { width: 32px; height: 32px; border: 3px solid var(--gray-200); border-top-color: var(--blue); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 16px; opacity: 0; pointer-events: none; transition: 0.3s; }
+    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal-content { background: var(--white); border-radius: var(--radius-lg); padding: 24px; width: 100%; max-width: 400px; transform: translateY(20px); transition: 0.3s; max-height: 90vh; overflow-y: auto; }
+    .modal-overlay.show .modal-content { transform: translateY(0); }
+    
+    .terms-box { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 12px; font-size: 12px; color: var(--gray-700); margin-bottom: 16px; }
+    .terms-box ul { margin-left: 20px; margin-top: 8px; }
+  </style>
+</head>
+
+<body>
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="https://nejtrip-management.vercel.app/"><img src="https://nejtrip-management.vercel.app/logo-dark.png" alt="Nejtrip Logo" class="header-logo" onerror="this.src='https://placehold.co/120x40/1e9dbf/ffffff?text=NEJTRIP'"></a>
+      <div class="header-tagline">Cek Pesanan & Refund</div>
+    </div>
+  </header>
+
+  <div class="page" id="app">
+    <!-- Rendered by JS -->
+  </div>
+
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <div style="margin-top:16px;font-weight:600;color:var(--gray-700)">Memuat...</div>
+  </div>
+
+  <!-- Refund Modal -->
+  <div class="modal-overlay" id="refundModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:8px">Pengajuan Pembatalan / Refund</h3>
+      <p style="font-size:13px;color:var(--gray-500);margin-bottom:16px">Silakan baca syarat dan lengkapi data rekening pengembalian dana.</p>
+      
+      <div class="terms-box">
+        <strong>Syarat & Ketentuan Refund Pelni/Fastboat:</strong>
+        <ul>
+          <li>Pembatalan sebelum H-14: DP dikembalikan 100%</li>
+          <li>Pembatalan H-14 s/d H-7: DP dikembalikan 50%</li>
+          <li>Pembatalan kurang dari H-7: Hangus (Non-refundable)</li>
+          <li>Refund diproses maks 3x24 jam hari kerja.</li>
+        </ul>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Nama Bank</label>
+        <input type="text" class="field-input" id="rf_bank" placeholder="Contoh: BCA, Mandiri, BNI" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Nomor Rekening</label>
+        <input type="text" inputmode="numeric" class="field-input" id="rf_account" placeholder="1234567890" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Atas Nama (Pemilik Rekening)</label>
+        <input type="text" class="field-input" id="rf_name" placeholder="Sesuai buku tabungan" />
+      </div>
+
+      <div style="font-size:12px;color:var(--gray-500);margin-bottom:16px;display:flex;gap:8px">
+        <input type="checkbox" id="rf_agree" style="margin-top:2px" />
+        <label for="rf_agree">Saya setuju dengan syarat pembatalan dan membatalkan pesanan ini secara permanen.</label>
+      </div>
+
+      <button class="btn-danger" onclick="submitRefund()">Kirim Pengajuan Refund</button>
+      <button class="btn-secondary" onclick="closeRefundModal()">Batal</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = localStorage.getItem('nejtrip_public_sb_url') || '';
+    const SUPABASE_ANON_KEY = localStorage.getItem('nejtrip_public_sb_key') || '';
+    let sb = null;
+    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    const app = document.getElementById('app');
+    const loading = document.getElementById('loading');
+    
+    let state = {
+      step: 1, // 1: Search, 2: Result
+      bookingRef: '',
+      phone: '',
+      error: '',
+      data: null // group of participants
+    };
+
+    function render() {
+      if (!sb) {
+        app.innerHTML = `<div class="alert alert-error">Koneksi sistem gagal. Silakan buka dari website utama Nejtrip.</div>`;
+        return;
+      }
+
+      if (state.step === 1) {
+        app.innerHTML = `
+          <div class="section-title">Cek Status Pesanan</div>
+          <div class="section-sub">Masukkan rincian booking Anda di bawah ini</div>
+          
+          ${state.error ? `<div class="alert alert-error"><i data-lucide="alert-circle" class="inline-icon"></i> ${state.error}</div>` : ''}
+          
+          <div class="card">
+            <div class="field-group">
+              <label class="field-label">Kode Booking</label>
+              <input type="text" class="field-input" id="in_bookingRef" value="${state.bookingRef}" placeholder="Contoh: NEJ-ABCDEF12" style="text-transform:uppercase" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Nomor WhatsApp Pemesan</label>
+              <input type="tel" inputmode="tel" class="field-input" id="in_phone" value="${state.phone}" placeholder="08xx-xxxx-xxxx" />
+            </div>
+            <button class="btn-primary" style="margin-top:24px" onclick="searchBooking()">
+              <i data-lucide="search" class="inline-icon"></i> Cari Pesanan
+            </button>
+          </div>
+        `;
+      } else if (state.step === 2) {
+        const p1 = state.data[0];
+        const status = p1.participant_status || 'Isi formulir';
+        
+        let badgeClass = 'status-refund';
+        if (status === 'Lunas') badgeClass = 'status-lunas';
+        if (status === 'DP') badgeClass = 'status-dp';
+        if (status === 'Batal' || status === 'Batal & Refunded') badgeClass = 'status-batal';
+        
+        const isCancellable = (status === 'DP' || status === 'Lunas');
+        
+        const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+        let totalPrice = 0;
+        state.data.forEach(p => totalPrice += (p.package_price || 0));
+
+        app.innerHTML = `
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+            <button onclick="state.step=1;state.error='';render()" style="background:transparent;border:none;cursor:pointer;color:var(--gray-500);display:flex;align-items:center"><i data-lucide="arrow-left" class="inline-icon"></i></button>
+            <div class="section-title" style="margin:0">Rincian Pesanan</div>
+          </div>
+          
+          ${state.error ? `<div class="alert alert-error"><i data-lucide="alert-circle" class="inline-icon"></i> ${state.error}</div>` : ''}
+          
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+              <div>
+                <div style="font-size:12px;color:var(--gray-400)">Kode Booking</div>
+                <div style="font-size:20px;font-weight:800;color:var(--blue);letter-spacing:1px">${p1.booking_ref}</div>
+              </div>
+              <div class="status-badge ${badgeClass}">${status}</div>
+            </div>
+            
+            <div class="summary-row">
+              <span style="color:var(--gray-500)">Nama Pemesan</span>
+              <span style="font-weight:600;text-align:right">${p1.full_name}</span>
+            </div>
+            <div class="summary-row">
+              <span style="color:var(--gray-500)">No WhatsApp</span>
+              <span style="font-weight:600;text-align:right">${p1.phone}</span>
+            </div>
+            <div class="summary-row">
+              <span style="color:var(--gray-500)">Nama Grup</span>
+              <span style="font-weight:600;text-align:right">${p1.group_name || '-'}</span>
+            </div>
+            <div class="summary-row">
+              <span style="color:var(--gray-500)">Jumlah Peserta</span>
+              <span style="font-weight:600;text-align:right">${state.data.length} Orang</span>
+            </div>
+            <div class="summary-row">
+              <span style="color:var(--gray-500)">Total Biaya Trip</span>
+              <span style="font-weight:700;color:var(--blue);text-align:right">${IDR.format(totalPrice)}</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Daftar Peserta</div>
+            ${state.data.map((p, i) => `
+              <div style="padding:10px 0;border-bottom:1px solid var(--gray-200);${i===state.data.length-1?'border-bottom:none':''}">
+                <div style="font-weight:600;font-size:14px">${i+1}. ${p.full_name}</div>
+                <div style="font-size:12px;color:var(--gray-500)">NIK: ${p.id_number}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${isCancellable ? `
+            <div class="card" style="border-color:var(--red-light);background:var(--red-light)">
+              <div style="font-weight:600;color:var(--red);margin-bottom:4px;font-size:14px"><i data-lucide="alert-triangle" class="inline-icon"></i> Butuh membatalkan trip?</div>
+              <p style="font-size:12px;color:var(--red);margin-bottom:16px;opacity:0.8">Anda dapat mengajukan refund sesuai syarat dan ketentuan yang berlaku.</p>
+              <button class="btn-danger" style="margin:0" onclick="openRefundModal()">Ajukan Pembatalan / Refund</button>
+            </div>
+          ` : ''}
+          ${status === 'Menunggu Refund' ? `
+            <div class="alert" style="background:var(--orange-light);color:var(--orange-dark);border:1px solid #fed7aa">
+              <i data-lucide="clock" class="inline-icon"></i> 
+              <div>Pengajuan refund sedang diproses oleh admin (Maks 3x24 jam).</div>
+            </div>
+          ` : ''}
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    async function searchBooking() {
+      const ref = document.getElementById('in_bookingRef').value.trim().toUpperCase();
+      const ph = document.getElementById('in_phone').value.trim();
+      
+      if (!ref || !ph) {
+        state.error = 'Kode Booking dan Nomor WhatsApp wajib diisi.';
+        render();
+        return;
+      }
+      
+      loading.classList.add('show');
+      state.error = '';
+      
+      try {
+        // Query participants by booking_ref
+        const { data, error } = await sb
+          .from('participants')
+          .select('*')
+          .eq('booking_ref', ref);
+          
+        if (error) throw error;
+        
+        if (!data || data.length === 0) {
+          state.error = 'Pesanan tidak ditemukan. Pastikan Kode Booking benar.';
+        } else {
+          // Verify phone number exists in any of the group members
+          const validPhone = data.some(p => p.phone.replace(/[^0-9]/g, '') === ph.replace(/[^0-9]/g, ''));
+          if (!validPhone) {
+            state.error = 'Nomor WhatsApp tidak cocok dengan pesanan ini.';
+          } else {
+            state.bookingRef = ref;
+            state.phone = ph;
+            state.data = data;
+            state.step = 2;
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        state.error = 'Terjadi kesalahan sistem.';
+      }
+      
+      loading.classList.remove('show');
+      render();
+    }
+
+    function openRefundModal() {
+      document.getElementById('refundModal').classList.add('show');
+      document.getElementById('rf_agree').checked = false;
+    }
+    
+    function closeRefundModal() {
+      document.getElementById('refundModal').classList.remove('show');
+    }
+
+    async function submitRefund() {
+      const bank = document.getElementById('rf_bank').value.trim();
+      const account = document.getElementById('rf_account').value.trim();
+      const name = document.getElementById('rf_name').value.trim();
+      const agree = document.getElementById('rf_agree').checked;
+
+      if (!bank || !account || !name) {
+        alert('Lengkapi data bank untuk proses refund.');
+        return;
+      }
+      if (!agree) {
+        alert('Anda harus menyetujui syarat pembatalan.');
+        return;
+      }
+
+      loading.classList.add('show');
+      closeRefundModal();
+
+      try {
+        const ids = state.data.map(p => p.id);
+        const { error } = await sb
+          .from('participants')
+          .update({
+            participant_status: 'Menunggu Refund',
+            refund_bank: bank,
+            refund_account: account,
+            refund_name: name
+          })
+          .in('id', ids);
+
+        if (error) throw error;
+        
+        // Update local state and re-render
+        state.data.forEach(p => {
+          p.participant_status = 'Menunggu Refund';
+        });
+        
+        alert('Pengajuan refund berhasil dikirim.');
+        render();
+      } catch (err) {
+        console.error(err);
+        state.error = 'Gagal mengajukan refund. Silakan coba lagi.';
+        render();
+      }
+      
+      loading.classList.remove('show');
+    }
+
+    // Init fetch config if available (Supabase init usually needs API keys but we load from localStorage cache)
+    if (!sb) {
+      setTimeout(() => render(), 100); // let UI paint
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>

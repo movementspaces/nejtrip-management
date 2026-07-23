@@ -2405,6 +2405,7 @@
           if (includeNewCols) {
             base.email = i === 0 ? p.email.trim() : state.persons[0].email.trim();
             base.booking_source = 'public_form';
+            base.booking_ref = state.bookingRef;
           }
           return base;
         });
