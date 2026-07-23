@@ -2375,6 +2375,7 @@
           ? (state.groupName && state.groupName.trim() ? state.groupName.trim() : `${state.persons[0].full_name} +${state.persons.length - 1}`) : null;
 
         const firstId = crypto.randomUUID();
+        state.bookingRef = 'NEJ-' + firstId.slice(0, 8).toUpperCase();
         
         const basePrice = state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : 0;
         const total = basePrice ? basePrice * state.persons.length : 0;
@@ -2419,8 +2420,6 @@
         }
 
         if (error) throw error;
-
-        state.bookingRef = 'NEJ-' + firstId.slice(0, 8).toUpperCase();
 
         // ── Kirim email notifikasi (fire-and-forget) ─────────────────────
         const mainPerson = state.persons[0];
