@@ -49,19 +49,19 @@ export const tables = [
     title: 'Manajemen Trip',
     description: 'Kelola paket perjalanan, kuota, tanggal, dan ringkasan omset, biaya, serta profit per trip.',
     columns: [
-      field('trip_type', 'Jenis Trip', 'select', true, ['Open Trip', 'Via Pelni', 'Via Fastboat']),
-      field('trip_category', 'Kategori Trip', 'select', true, ['Open Trip', 'Private Trip']),
-      field('duration', 'Durasi', 'text'),
-      field('meeting_point', 'MEPO', 'text'),
       field('trip_code', 'Kode Trip', 'text', false),
       field('trip_name', 'Nama Trip', 'text', true),
+      field('trip_type', 'Jenis Trip', 'select', true, ['Open Trip', 'Via Pelni', 'Via Fastboat']),
+      field('trip_category', 'Kategori Trip', 'select', true, ['Open Trip', 'Private Trip']),
       field('start_date', 'Mulai', 'date'),
       field('end_date', 'Selesai', 'date'),
+      field('status', 'Status', 'select', false, ['Perencanaan', 'Terkonfirmasi', 'Dalam Perjalanan', 'Selesai', 'Batal']),
+      field('duration', 'Durasi', 'text'),
+      field('meeting_point', 'MEPO', 'text'),
       field('quota', 'Kuota Peserta', 'number'),
       field('transport_included', 'Termasuk Transport', 'boolean'),
-      field('wa_group_link', 'Link Grup WA', 'url'),
-      field('status', 'Status', 'select', false, ['Perencanaan', 'Terkonfirmasi', 'Dalam Perjalanan', 'Selesai', 'Batal']),
-      field('color_tag', 'Warna Tag', 'select', false, ['Biru', 'Orange', 'Hijau', 'Merah', 'Ungu', 'Pink', 'Kuning', 'Abu'])
+      field('color_tag', 'Warna Tag', 'select', false, ['Biru', 'Orange', 'Hijau', 'Merah', 'Ungu', 'Pink', 'Kuning', 'Abu']),
+      field('wa_group_link', 'Link Grup WA', 'url')
     ]
   },
   {
