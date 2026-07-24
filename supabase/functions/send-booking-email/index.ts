@@ -1,4 +1,8 @@
+// @ts-ignore
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
+
+// @ts-ignore
+declare const Deno: any;
 
 // ── CORS Headers ──────────────────────────────────────────────────────
 const corsHeaders = {
@@ -47,6 +51,7 @@ function buildParticipantEmailHTML(data: {
   totalPersons: number;
   totalPrice: number;
   bookingRef: string;
+  transport?: string;
   persons?: Array<{ full_name: string }>;
 }): string {
   const personsList = data.persons && data.persons.length > 1
@@ -123,9 +128,9 @@ function buildParticipantEmailHTML(data: {
               </div>
               <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
                 <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran DP ke rekening berikut:</p>
-                <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
-                <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
-                <p style="color:#8ba5fd;font-size:16px;font-weight:700;margin:8px 0 0;letter-spacing:1px;">4866-0102-3156-539</p>
+                <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? 'Jago' : 'BRI'}</strong></p>
+                <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? 'Moch Robby Iskandar' : 'Fitra Baadilla'}</strong></p>
+                <p style="color:#8ba5fd;font-size:16px;font-weight:700;margin:8px 0 0;letter-spacing:1px;">${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? '100418646434' : '4866-0102-3156-539'}</p>
               </div>
 
             </td>

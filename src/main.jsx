@@ -87,9 +87,9 @@ function buildParticipantEmailHTML(data) {
           <div style="margin-top:32px;margin-bottom:20px;"><span style="display:inline-block;width:4px;height:18px;background-color:#f5921e;vertical-align:middle;margin-right:8px;"></span><span style="color:#f5921e;font-size:16px;font-weight:600;">Info Pembayaran DP</span></div>
           <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
             <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran DP ke rekening berikut:</p>
-            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
-            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
-            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? 'Jago' : 'BRI'}</strong></p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? 'Moch Robby Iskandar' : 'Fitra Baadilla'}</strong></p>
+            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? '100418646434' : '4866-0102-3156-539'}</p>
           </div>
         </td>
       </tr>
@@ -1840,7 +1840,7 @@ function App() {
             onDelete={handleDelete}
             onDeleteMany={handleDeleteMany}
             onEdit={startEdit}
-            activeColumns={active.columns.slice(0, 10)}
+            activeColumns={active.columns.slice(0, 12)}
             relationOptions={relationOptions}
             onShowChatPreview={(chatData) => {
               setChatPreviewModal({

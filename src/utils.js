@@ -1585,9 +1585,15 @@ export function formatInvoiceMessage(participant, trip, invoiceNumber, invoiceDa
   const paymentStatusText = remainingPayment > 0
     ? `Sisa pembayaran: ${formatPrice(remainingPayment)}`
     : 'Status pembayaran: LUNAS';
+  const isPelni = (trip.trip_type && trip.trip_type.includes('Pelni')) || (trip.trip_name && trip.trip_name.includes('Pelni'));
+  const bankName = isPelni ? 'Jago' : 'BRI';
+  const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
+  const accountNumber = isPelni ? '1004 1864 6434' : '4866 0102 3156 539';
+
   const paymentNote = remainingPayment > 0
-    ? `Mohon melakukan pelunasan sebesar *${formatPrice(remainingPayment)}* sesuai detail rekening di bawah.`
-    : 'Terima kasih, pembayaran Anda sudah tercatat lunas.';
+    ? `Semoga persiapan perjalanannya lancar. Mohon melakukan pelunasan sebesar *${formatPrice(remainingPayment)}* sesuai detail rekening di bawah.\nSilakan hubungi kami jika ada pertanyaan atau jika pelunasan sudah dilakukan.`
+    : `Terima kasih, pembayaran Anda sudah tercatat LUNAS.\nKami tunggu kedatangannya di Banda Neira!`;
+
   const message = `
 *INVOICE NEJTRIP*
 Halo ${participant.full_name || 'Peserta'},
@@ -1610,15 +1616,15 @@ ${dpText}
 ━━━━━━━━━━━━━━━━━━━━━━━
 *STATUS PEMBAYARAN*
 ${paymentStatusText}
+
 ${paymentNote}
 ━━━━━━━━━━━━━━━━━━━━━━━
 *DETAIL REKENING*
-Nama: Fitra Baadilla
-Bank: BRI
-No. Rekening: 4866 0102 3156 539
+Nama: ${accountName}
+Bank: ${bankName}
+No. Rekening: ${accountNumber}
 ━━━━━━━━━━━━━━━━━━━━━━━
 Invoice PDF terlampir/akan dikirimkan melalui chat ini.
-Silakan hubungi kami jika ada pertanyaan atau jika pembayaran sudah dilakukan.
 Terima kasih telah memilih Nejtrip!
   `.trim();
   return encodeURIComponent(message);

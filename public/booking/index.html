@@ -2182,19 +2182,24 @@
         `🔖 Ref: ${state.bookingRef}\n\n` +
         `Mohon konfirmasinya. Terima kasih! 🙏`
       );
-      const waLink = `https://wa.me/628XXXXXXXXXX?text=${waMsg}`; // ganti dengan no WA admin
+      const waNumber = state.transport === 'Via Pelni' ? '6289669780850' : '6281264427001';
+      const waLink = `https://wa.me/${waNumber}?text=${waMsg}`;
+
+      const isPelni = state.transport === 'Via Pelni';
+      const bankName = isPelni ? 'Jago' : 'BRI';
+      const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
+      const accountNumber = isPelni ? '100418646434' : '4866-0102-3156-539';
 
       const html = `
-    <div class="success-hero">
-      <div class="success-icon"><i data-lucide="check-circle" style="color: white; width: 36px; height: 36px;"></i></div>
-      <div class="success-title">Pendaftaran Berhasil!</div>
-      <div class="success-sub">Halo, <strong>${mainPerson.full_name}</strong>!</div>
-      <div class="success-sub">Data Anda telah kami terima. Tim Nejtrip akan segera menghubungi Anda.</div>
+    <div class="success-hero" style="background:var(--blue-light); border: 1px solid var(--blue-mid); padding: 24px; border-radius: 12px; margin-bottom: 24px;">
+      <div style="font-size:14px;color:var(--gray-700);margin-bottom:8px">Selesaikan Pembayaran Dalam:</div>
+      <div id="countdown-timer" style="font-size:32px;font-weight:800;color:var(--blue);letter-spacing:2px">90:00</div>
+      <div style="font-size:13px;color:var(--gray-500);margin-top:8px">Waktu Anda untuk mengamankan seat ini</div>
     </div>
 
-    <div class="card" style="text-align:center;background:var(--blue-light);border-color:var(--blue-mid)">
+    <div class="card" style="text-align:center;background:var(--white);border-color:var(--gray-200)">
       <div style="font-size:12px;color:var(--gray-500);margin-bottom:6px">Nomor Referensi Booking</div>
-      <div style="font-size:22px;font-weight:800;color:var(--blue);letter-spacing:2px">${state.bookingRef}</div>
+      <div style="font-size:22px;font-weight:800;color:var(--gray-900);letter-spacing:2px">${state.bookingRef}</div>
       <div style="font-size:12px;color:var(--gray-400);margin-top:4px">Simpan nomor ini untuk keperluan konfirmasi</div>
     </div>
 
@@ -2226,21 +2231,22 @@
     </div>
 
     <div class="rekening-card">
-      <div class="rekening-title"><i data-lucide="pin" class="inline-icon"></i> Info Pembayaran DP</div>
+      <div class="rekening-title"><i data-lucide="pin" class="inline-icon"></i> Info Pembayaran</div>
       <div class="rekening-row">
         <div class="rekening-key">Bank</div>
-        <div class="rekening-val">BRI</div>
+        <div class="rekening-val">${bankName}</div>
       </div>
       <div class="rekening-row">
         <div class="rekening-key">Atas Nama</div>
-        <div class="rekening-val">Fitra Baadilla</div>
+        <div class="rekening-val">${accountName}</div>
       </div>
       <div class="rekening-row">
         <div class="rekening-key">No. Rekening</div>
-        <div class="rekening-val number">4866-0102-3156-539</div>
+        <div class="rekening-val number">${accountNumber}</div>
       </div>
-      <div style="margin-top:12px;padding:10px 12px;background:var(--orange-light);border-radius:8px;font-size:12px;color:var(--gray-700)">
-        <i data-lucide="lightbulb" class="inline-icon"></i> Silakan transfer <strong>${state.paymentPreference === 'DP' ? 'uang muka (DP)' : 'pembayaran Lunas'}</strong> ke rekening di atas dalam waktu <strong>90 menit</strong>. Kirimkan bukti transfer via WhatsApp ke admin kami.
+      <div style="margin-top:16px;padding:12px;background:var(--orange-light);border-radius:8px;font-size:13px;color:var(--gray-700);line-height:1.5;">
+        <i data-lucide="info" class="inline-icon" style="color:var(--orange)"></i> Silakan transfer <strong>${state.paymentPreference === 'DP' ? 'uang muka (DP)' : 'pembayaran Lunas'}</strong> ke rekening di atas.
+        <br><br>Setelah transfer, <strong>kirimkan bukti pembayaran</strong> melalui WhatsApp Admin. Status Anda akan dikonfirmasi oleh admin menjadi DP/Lunas.
       </div>
     </div>
 
@@ -2252,6 +2258,29 @@
   `;
 
       app.insertAdjacentHTML('beforeend', html);
+
+      // Start Countdown Timer
+      let duration = 90 * 60; // 90 minutes in seconds
+      const timerDisplay = document.getElementById('countdown-timer');
+      const timerInterval = setInterval(() => {
+        let minutes = parseInt(duration / 60, 10);
+        let seconds = parseInt(duration % 60, 10);
+
+        minutes = minutes < 10 ? "0" + minutes : minutes;
+        seconds = seconds < 10 ? "0" + seconds : seconds;
+
+        if (timerDisplay) {
+          timerDisplay.textContent = minutes + ":" + seconds;
+        }
+
+        if (--duration < 0) {
+          clearInterval(timerInterval);
+          if (timerDisplay) {
+            timerDisplay.textContent = "WAKTU HABIS";
+            timerDisplay.style.color = "var(--red, #ef4444)";
+          }
+        }
+      }, 1000);
     }
 
     // ── ACTIONS ─────────────────────────────────────────────────────────
@@ -2442,6 +2471,7 @@
           dpAmount: dpAmount,
           persons: state.persons.map(function (p) { return { full_name: p.full_name.trim(), phone: p.phone.trim() }; }),
           source: 'public_form',
+          transport: state.transport,
         };
 
         if (EMAILJS_SERVICE_ID !== 'SERVICE_ID_ANDA') {
