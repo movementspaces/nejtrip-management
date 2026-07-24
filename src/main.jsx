@@ -113,6 +113,17 @@ function buildParticipantEmailHTML(data) {
               <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">Tanggal</td>
               <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">${formatDateId(data.startDate)} – ${formatDateId(data.endDate)}</td>
             </tr>
+            ${data.additionalCharges && data.additionalCharges.length > 0 ? `
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">Biaya Paket Dasar</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">Rp ${Number(data.basePackagePrice).toLocaleString('id-ID')}</td>
+            </tr>
+            ${data.additionalCharges.map(c => `
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">+ ${c.description || 'Tambahan'}</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">Rp ${Number(c.amount).toLocaleString('id-ID')}</td>
+            </tr>`).join('')}
+            ` : ''}
             <tr>
               <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;">Total Biaya</td>
               <td style="padding:12px 16px;color:#111827;font-weight:700;text-align:right;">${formatRupiah(data.totalPrice)}</td>
@@ -325,9 +336,20 @@ function buildInvoiceEmailHTML(data, type) {
               <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;width:40%;">Nama Trip</td>
               <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">${data.tripName}</td>
             </tr>
+            ${data.additionalCharges && data.additionalCharges.length > 0 ? `
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">Biaya Paket Dasar</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">Rp ${Number(data.basePackagePrice).toLocaleString('id-ID')}</td>
+            </tr>
+            ${data.additionalCharges.map(c => `
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">+ ${c.description || 'Tambahan'}</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">Rp ${Number(c.amount).toLocaleString('id-ID')}</td>
+            </tr>`).join('')}
+            ` : ''}
             <tr>
               <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:${isLunas ? 'none' : '1px solid #e5e7eb'};">Total Biaya Trip</td>
-              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:${isLunas ? 'none' : '1px solid #e5e7eb'};">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:bold;text-align:right;border-bottom:${isLunas ? 'none' : '1px solid #e5e7eb'};">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</td>
             </tr>
             ${!isLunas ? `
             <tr>
@@ -799,11 +821,13 @@ function App() {
         else if (ps === 'lunas' || ps === 'dp') {
           console.log('Creating/updating payment for status:', ps);
           
-          // Use package_price directly from participant form
-          const packagePrice = Number(form.package_price || 0);
-          console.log('Package price from form:', packagePrice);
+          const basePackagePrice = Number(form.package_price || 0);
+          const addCharges = form.additional_charges || [];
+          const addTotal = addCharges.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+          const grandTotal = basePackagePrice + addTotal;
+          console.log('Grand total calc:', { basePackagePrice, addTotal, grandTotal });
           
-          if (packagePrice > 0) {
+          if (grandTotal > 0) {
             const isDeposit = ps === 'dp';
             let amount;
             
@@ -812,10 +836,10 @@ function App() {
               amount = Number(form.dp_amount);
             } else if (isDeposit) {
               // Default to 50% if no manual amount (backward compatibility)
-              amount = packagePrice / 2;
+              amount = grandTotal / 2;
             } else {
               // Lunas - full amount
-              amount = packagePrice;
+              amount = grandTotal;
             }
             
             const payment_type = isDeposit ? 'DP' : 'Lunas';
@@ -845,7 +869,7 @@ function App() {
               try {
                 const trip = (records.trips || []).find(t => t.id === data.trip_id);
                 const tripName = trip ? trip.trip_name : 'Trip Nejtrip';
-                const remaining = Number(packagePrice) - Number(amount);
+                const remaining = grandTotal - Number(amount);
                 const payload = {
                   participantEmail: data.email,
                   participantName: data.full_name,
@@ -853,7 +877,9 @@ function App() {
                   startDate: trip ? trip.start_date : null,
                   amountPaid: amount,
                   remainingAmount: remaining > 0 ? remaining : 0,
-                  totalAmount: packagePrice,
+                  totalAmount: grandTotal,
+                  basePackagePrice: basePackagePrice,
+                  additionalCharges: addCharges
                 };
                 
                 // Only send if the status ACTUALLY changed
@@ -1055,7 +1081,22 @@ function App() {
       // ── Kirim email notifikasi ke peserta & admin (fire-and-forget) ──
       const firstParticipant = insertedParticipants[0];
       if (firstParticipant) {
-        const totalPrice = insertedParticipants.reduce((sum, p) => sum + Number(p.package_price || 0), 0);
+        const basePriceTotal = insertedParticipants.reduce((sum, p) => sum + Number(p.package_price || 0), 0);
+        let allAddCharges = [];
+        insertedParticipants.forEach(p => {
+          if (Array.isArray(p.additional_charges)) {
+            p.additional_charges.forEach(c => {
+              allAddCharges.push({
+                description: (insertedParticipants.length > 1 ? `[${p.full_name}] ` : '') + (c.description || 'Tambahan'),
+                amount: c.amount
+              });
+            });
+          }
+        });
+        const addChargesTotal = allAddCharges.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+        const totalPrice = basePriceTotal + addChargesTotal;
+        const dpAmount = Number(firstParticipant.dp_amount || 0) * insertedParticipants.length;
+        
         const bookingRef = firstParticipant.booking_ref || `NEJ-${firstParticipant.id.slice(0, 8).toUpperCase()}`;
         sendEmailNotification({
           participantEmail: firstParticipant.email || null,
@@ -1068,6 +1109,9 @@ function App() {
           meetingPoint:     firstParticipant.meeting_point || '-',
           totalPersons:     insertedParticipants.length,
           totalPrice,
+          basePackagePrice: basePriceTotal,
+          additionalCharges: allAddCharges,
+          dpAmount:         dpAmount,
           bookingRef,
           transport:        trip ? trip.trip_type : null,
           persons:          insertedParticipants.map(p => ({ full_name: p.full_name, phone: p.phone || '' })),
