@@ -267,7 +267,7 @@ function buildInvoiceEmailHTML(data, type) {
     formattedDate = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  const isPelni = data.tripName && data.tripName.includes('Pelni');
+  const isPelni = data.transport === 'Via Pelni' || (data.tripName && data.tripName.includes('Pelni'));
   const bankName = isPelni ? 'Jago' : 'BRI';
   const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
   const accountNumber = isPelni ? '100418646434' : '4866-0102-3156-539';
@@ -885,7 +885,8 @@ function App() {
                   remainingAmount: remaining > 0 ? remaining : 0,
                   totalAmount: grandTotal,
                   basePackagePrice: basePackagePrice,
-                  additionalCharges: addCharges
+                  additionalCharges: addCharges,
+                  transport: trip ? trip.trip_type : null
                 };
                 
                 // Only send if the status ACTUALLY changed
