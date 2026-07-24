@@ -1024,6 +1024,7 @@ function App() {
           totalPersons:     insertedParticipants.length,
           totalPrice,
           bookingRef,
+          transport:        trip ? trip.trip_type : null,
           persons:          insertedParticipants.map(p => ({ full_name: p.full_name, phone: p.phone || '' })),
           source:           'admin',
         });

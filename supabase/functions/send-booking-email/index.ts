@@ -305,6 +305,7 @@ serve(async (req: Request) => {
       persons,           // array semua peserta
       phone,
       source = 'public_form',
+      transport,
     } = body;
 
     if (!RESEND_API_KEY) {
@@ -333,6 +334,7 @@ serve(async (req: Request) => {
         totalPrice,
         bookingRef,
         persons,
+        transport,
       });
 
       const participantRes = await fetch('https://api.resend.com/emails', {
@@ -373,6 +375,7 @@ serve(async (req: Request) => {
       persons,
       source,
       timestamp,
+      transport,
     });
 
     const adminRes = await fetch('https://api.resend.com/emails', {
