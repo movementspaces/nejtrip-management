@@ -1974,6 +1974,24 @@ function App() {
                 whatsappLink: chatData.whatsappLink,
               });
             }}
+
+            onProcessRefund={async (participant) => {
+              if (!confirm('Tandai refund selesai untuk ' + participant.full_name + '? Status akan menjadi "Batal & Refunded".')) return;
+              try {
+                setLoading(true);
+                const { error } = await supabase
+                  .from('participants')
+                  .update({ participant_status: 'Batal & Refunded' })
+                  .eq('id', participant.id);
+                if (error) throw error;
+                showToast('success', 'Berhasil', 'Status refund diselesaikan');
+                fetchData();
+              } catch (err) {
+                showToast('error', 'Gagal', err.message);
+              } finally {
+                setLoading(false);
+              }
+            }}
             onSendInvoice={async (participant) => {
               const trip = (records.trips || []).find(t => t.id === participant.trip_id);
               if (!trip) {
