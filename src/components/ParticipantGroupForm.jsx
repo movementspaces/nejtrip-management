@@ -97,53 +97,37 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     overlay: {
       position: 'fixed',
       inset: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      backgroundColor: 'rgba(0,0,0,0.45)',
+      backdropFilter: 'blur(4px)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      zIndex: 1000,
-      padding: '20px'
+      zIndex: 50,
+      padding: '24px'
     },
     container: {
-      backgroundColor: 'white',
-      borderRadius: '12px',
+      backgroundColor: '#fff',
+      borderRadius: '20px',
       width: '100%',
       maxWidth: '900px',
-      maxHeight: '90vh',
+      maxHeight: '95vh',
       display: 'flex',
       flexDirection: 'column',
-      boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+      boxShadow: '0 24px 80px rgba(0,0,0,.2)',
       overflow: 'hidden'
     },
     header: {
-      padding: '24px 28px',
-      borderBottom: '1px solid #e5e7eb',
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      flexShrink: 0
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      padding: '18px 24px', borderBottom: '1.5px solid #f3f4f6', flexShrink: 0,
     },
-    title: {
-      fontSize: '20px',
-      fontWeight: '700',
-      color: '#1f2937'
-    },
+    title: { margin: 0, fontSize: '16px', fontWeight: '700', color: '#111827' },
     closeBtn: {
-      padding: '8px',
-      border: 'none',
-      background: 'none',
-      cursor: 'pointer',
-      color: '#6b7280',
-      borderRadius: '6px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center'
+      background: '#f3f4f6', border: 0, borderRadius: '8px', color: '#6b7280',
+      cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      width: '32px', height: '32px', transition: 'background .15s',
     },
     body: {
-      padding: '28px',
-      overflowY: 'auto',
-      flex: '1 1 auto',
-      minHeight: 0
+      flex: 1, overflowY: 'auto', padding: '20px 24px',
     },
     modeToggle: {
       display: 'flex',
@@ -271,30 +255,18 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       transition: 'all 0.2s'
     },
     footer: {
-      padding: '20px 28px',
-      borderTop: '1px solid #e5e7eb',
-      display: 'flex',
-      justifyContent: 'flex-end',
-      gap: '12px',
-      flexShrink: 0
+      display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
+      gap: '10px', padding: '14px 24px 20px', borderTop: '1.5px solid #f3f4f6', flexShrink: 0,
     },
     btnCancel: {
-      padding: '10px 20px',
-      border: '1px solid #d1d5db',
-      backgroundColor: 'white',
-      color: '#374151',
-      fontWeight: '600',
-      borderRadius: '6px',
-      cursor: 'pointer'
+      background: '#fff', border: '1.5px solid #e5e7eb', borderRadius: '9px',
+      color: '#374151', cursor: 'pointer', fontWeight: '600', minHeight: '40px', padding: '0 16px',
     },
     btnSubmit: {
-      padding: '10px 24px',
-      border: 'none',
-      backgroundColor: '#e67822',
-      color: 'white',
-      fontWeight: '600',
-      borderRadius: '6px',
-      cursor: 'pointer'
+      background: `linear-gradient(135deg,#0ea5e9,#27b5d8)`, // using standard BLUE gradient
+      border: 0, borderRadius: '9px', boxShadow: `0 2px 8px rgba(30,157,191,.25)`,
+      color: '#fff', cursor: 'pointer', fontWeight: '700', minHeight: '40px', padding: '0 20px',
+      transition: 'opacity .15s',
     }
   };
 
