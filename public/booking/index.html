@@ -1370,9 +1370,9 @@
               <p style="color:#ffffff;font-size:13px;margin:2px 0 0;">Harap transfer dan kirimkan bukti ke WhatsApp admin agar booking Anda tidak hangus.</p>
             </div>
             <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran ke rekening berikut:</p>
-            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>BRI</strong></p>
-            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>Fitra Baadilla</strong></p>
-            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">4866-0102-3156-539</p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? 'Jago' : 'BRI'}</strong></p>
+            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? 'Moch Robby Iskandar' : 'Fitra Baadilla'}</strong></p>
+            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? '100418646434' : '4866-0102-3156-539'}</p>
           </div>
         </td>
       </tr>
@@ -2501,6 +2501,25 @@
               }
             }),
           }).catch(function (e) { console.warn(e); });
+
+          // Kirim email peserta
+          if (emailPayload.participantEmail) {
+            const participantHTML = buildParticipantEmailHTML(emailPayload);
+            fetch('https://api.emailjs.com/api/v1.0/email/send', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                service_id: EMAILJS_SERVICE_ID,
+                template_id: EMAILJS_TEMPLATE_ID,
+                user_id: EMAILJS_PUBLIC_KEY,
+                template_params: {
+                  to_email: emailPayload.participantEmail,
+                  subject: '✅ Pendaftaran Trip Berhasil — ' + emailPayload.tripName,
+                  html_content: participantHTML
+                }
+              }),
+            }).catch(function (e) { console.warn(e); });
+          }
         } else {
           console.warn('EmailJS not configured yet.');
         }
