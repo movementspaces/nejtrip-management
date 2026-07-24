@@ -168,6 +168,7 @@ function buildAdminNotificationHTML(data: {
   persons?: Array<{ full_name: string; phone?: string }>;
   source: string;
   timestamp: string;
+  transport?: string;
 }): string {
   const personsList = data.persons && data.persons.length > 1
     ? data.persons.map(p => p.full_name).join('<br/>')
