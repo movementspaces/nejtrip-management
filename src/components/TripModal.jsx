@@ -219,7 +219,16 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
   useEffect(() => {
     if (editingData) {
       setCategory(editingData.trip_category || '');
-      setTransport(editingData.trip_type || '');
+      
+      let inferredTransport = editingData.trip_type || '';
+      if (!inferredTransport && editingData.trip_category === 'Open Trip') {
+        const nameStr = (editingData.trip_name || '').toLowerCase();
+        if (nameStr.includes('fastboat')) inferredTransport = 'Via Fastboat';
+        else if (nameStr.includes('pesawat')) inferredTransport = 'Via Pesawat';
+        else inferredTransport = 'Via Pelni';
+      }
+      setTransport(inferredTransport);
+      
       setDuration(editingData.duration || '');
       setMepo(editingData.meeting_point || '');
       setTripName(editingData.trip_name || '');
