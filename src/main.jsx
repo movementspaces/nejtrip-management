@@ -113,7 +113,7 @@ function buildParticipantEmailHTML(data) {
               <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">Tanggal</td>
               <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">${formatDateId(data.startDate)} – ${formatDateId(data.endDate)}</td>
             </tr>
-            ${data.additionalCharges && data.additionalCharges.length > 0 ? `
+            ${Array.isArray(data.additionalCharges) && data.additionalCharges.length > 0 ? `
             <tr>
               <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">Biaya Paket Dasar</td>
               <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">Rp ${Number(data.basePackagePrice).toLocaleString('id-ID')}</td>
@@ -336,7 +336,7 @@ function buildInvoiceEmailHTML(data, type) {
               <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;width:40%;">Nama Trip</td>
               <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">${data.tripName}</td>
             </tr>
-            ${data.additionalCharges && data.additionalCharges.length > 0 ? `
+            ${Array.isArray(data.additionalCharges) && data.additionalCharges.length > 0 ? `
             <tr>
               <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">Biaya Paket Dasar</td>
               <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">Rp ${Number(data.basePackagePrice).toLocaleString('id-ID')}</td>
@@ -822,7 +822,13 @@ function App() {
           console.log('Creating/updating payment for status:', ps);
           
           const basePackagePrice = Number(form.package_price || 0);
-          const addCharges = form.additional_charges || [];
+          
+          let addCharges = form.additional_charges;
+          if (typeof addCharges === 'string') {
+            try { addCharges = JSON.parse(addCharges); } catch (e) { addCharges = []; }
+          }
+          if (!Array.isArray(addCharges)) addCharges = [];
+          
           const addTotal = addCharges.reduce((sum, c) => sum + Number(c.amount || 0), 0);
           const grandTotal = basePackagePrice + addTotal;
           console.log('Grand total calc:', { basePackagePrice, addTotal, grandTotal });
