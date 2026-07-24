@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download } from 'lucide-react';
+import { Download, Pencil, Trash2, MessageCircle, FileText } from 'lucide-react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
 // Color mapping for trip tags
@@ -107,40 +107,37 @@ const s = {
     border: 0,
     borderRadius: 7,
     color: '#3b82f6',
-    fontSize: 12,
-    fontWeight: 600,
-    padding: '5px 10px',
+    padding: '6px',
     transition: 'background .15s',
+    display: 'flex', alignItems: 'center', justifyContent: 'center'
   },
   deleteBtn: {
     background: '#fef2f2',
     border: 0,
     borderRadius: 7,
     color: '#ef4444',
-    fontSize: 12,
-    fontWeight: 600,
-    padding: '5px 10px',
+    padding: '6px',
     transition: 'background .15s',
+    display: 'flex', alignItems: 'center', justifyContent: 'center'
   },
   waBtn: {
     background: '#f0fdf4',
     border: 0,
     borderRadius: 7,
     color: '#16a34a',
-    fontSize: 12,
-    fontWeight: 600,
-    padding: '5px 10px',
+    padding: '6px',
+    transition: 'background .15s',
+    display: 'flex', alignItems: 'center', justifyContent: 'center'
   },
   invoiceBtn: {
     background: '#fef3c7',
     border: 0,
     borderRadius: 7,
     color: '#92400e',
-    fontSize: 12,
-    fontWeight: 600,
-    padding: '5px 10px',
-    cursor: 'pointer',
+    padding: '6px',
     transition: 'background .15s',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    cursor: 'pointer',
   },
   exportBtn: {
     background: '#fff8f0',
@@ -209,8 +206,8 @@ export function TablePanel({
         <table style={s.table}>
           <thead>
             <tr>
-              {/* Show 10 columns for participants, 9 for others */}
-              {active.columns.slice(0, activeKey === 'participants' ? 10 : 9).map(col => (
+              {/* Show 8 columns for participants, 9 for others */}
+              {active.columns.slice(0, activeKey === 'participants' ? 8 : 9).map(col => (
                 <th key={col.name} style={s.th}>{col.label}</th>
               ))}
               <th style={s.th}>Aksi</th>
@@ -231,7 +228,7 @@ export function TablePanel({
                   onMouseEnter={e => e.currentTarget.style.background = hoverColor}
                   onMouseLeave={e => e.currentTarget.style.background = bgColor}
                 >
-                {active.columns.slice(0, activeKey === 'participants' ? 10 : 9).map(col => {
+                {active.columns.slice(0, activeKey === 'participants' ? 8 : 9).map(col => {
                   const value = displayValue(col, row[col.name], relationOptions, row);
                   
                   // Render badge for any status or color-related column
@@ -290,8 +287,8 @@ export function TablePanel({
                 })}
                 <td style={s.td}>
                   <div style={s.actionsCell}>
-                    <button style={s.editBtn} onClick={() => onEdit(row)} type="button">Edit</button>
-                    <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button">Hapus</button>
+                    <button style={s.editBtn} onClick={() => onEdit(row)} type="button" title="Edit"><Pencil size={14} /></button>
+                    <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button" title="Hapus"><Trash2 size={14} /></button>
                     {activeKey === 'participants' && row.phone && (
                       <button style={s.waBtn} type="button"
                         onClick={() => {
@@ -331,7 +328,7 @@ export function TablePanel({
                             alert('Informasi trip tidak ditemukan untuk peserta ini.');
                           }
                         }}>
-                        WA
+                        <MessageCircle size={14} />
                       </button>
                     )}
                     {activeKey === 'participants' && row.phone && row.participant_status && (row.participant_status === 'DP' || row.participant_status === 'Lunas') && (
@@ -341,7 +338,7 @@ export function TablePanel({
                             onSendInvoice(row);
                           }
                         }}>
-                        PDF
+                        <FileText size={14} />
                       </button>
                     )}
                   </div>
@@ -351,7 +348,7 @@ export function TablePanel({
             })}
             {!filteredRows.length && (
               <tr>
-                <td style={s.emptyRow} colSpan={(activeKey === 'participants' ? 10 : 6) + 1}>
+                <td style={s.emptyRow} colSpan={(activeKey === 'participants' ? 8 : 9) + 1}>
                   {loading ? 'Memuat data…' : 'Belum ada data.'}
                 </td>
               </tr>

@@ -397,13 +397,21 @@ export function ParticipantsPanel({
               ) : (() => {
                 let currentRef = null;
                 let groupIdx = -1;
-                return pList.map((row) => {
+                return pList.map((row, index) => {
                   if (row.booking_ref !== currentRef) {
                     currentRef = row.booking_ref;
                     groupIdx++;
                   }
+                  
+                  const bgColor = index % 2 === 0 ? '#ffffff' : '#fefbf5';
+                  const hoverColor = '#f3f4f6';
+
                   return (
-                <tr key={row.id} style={{ background: groupIdx % 2 === 0 ? '#fff' : '#f0f9ff' }}>
+                <tr key={row.id} 
+                  style={{ background: bgColor, transition: 'background .1s' }}
+                  onMouseEnter={e => e.currentTarget.style.background = hoverColor}
+                  onMouseLeave={e => e.currentTarget.style.background = bgColor}
+                >
                   <td style={{...s.td, ...s.checkboxCell}}>
                     <input 
                       type="checkbox" 
@@ -412,11 +420,43 @@ export function ParticipantsPanel({
                       onChange={e => toggleOne(row.id, e.target.checked)}
                     />
                   </td>
-                  {activeColumns.map(col => (
-                    <td key={col.name} style={s.td}>
-                      {displayValue(col, row[col.name], relationOptions || {}, row)}
-                    </td>
-                  ))}
+                  {activeColumns.map(col => {
+                    const value = displayValue(col, row[col.name], relationOptions || {}, row);
+                    
+                    if (col.name === 'participant_status') {
+                      let bg = '#f3f4f6', color = '#4b5563';
+                      if (value === 'Isi formulir') { bg = '#eff6ff'; color = '#2563eb'; }
+                      else if (value === 'DP') { bg = '#fff7ed'; color = '#ea580c'; }
+                      else if (value === 'Lunas') { bg = '#f0fdf4'; color = '#16a34a'; }
+                      else if (value === 'Menunggu Refund') { bg = '#fdf4ff'; color = '#c026d3'; }
+                      else if (value === 'Batal' || value === 'Cancelled') { bg = '#fef2f2'; color = '#dc2626'; }
+                      else if (value === 'Batal & Refunded') { bg = '#f1f5f9'; color = '#475569'; }
+
+                      return (
+                        <td key={col.name} style={s.td}>
+                          <span style={{
+                            backgroundColor: bg,
+                            color: color,
+                            padding: '4px 10px',
+                            borderRadius: '9999px',
+                            fontSize: '11px',
+                            fontWeight: '700',
+                            display: 'inline-block',
+                            whiteSpace: 'nowrap',
+                            border: `1px solid ${color}30`
+                          }}>
+                            {value || '-'}
+                          </span>
+                        </td>
+                      );
+                    }
+
+                    return (
+                      <td key={col.name} style={s.td}>
+                        {value}
+                      </td>
+                    );
+                  })}
                   <td style={s.td}>
                     <div style={s.actionsCell}>
                       <ActionButton 

@@ -1854,7 +1854,7 @@ function App() {
             onDelete={handleDelete}
             onDeleteMany={handleDeleteMany}
             onEdit={startEdit}
-            activeColumns={active.columns.slice(0, 12)}
+            activeColumns={active.columns.slice(0, 8)}
             relationOptions={relationOptions}
             onShowChatPreview={(chatData) => {
               setChatPreviewModal({
