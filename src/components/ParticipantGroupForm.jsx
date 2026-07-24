@@ -120,7 +120,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '18px 24px', borderBottom: '1.5px solid #f3f4f6', flexShrink: 0,
     },
-    title: { margin: 0, fontSize: '16px', fontWeight: '700', color: '#111827' },
+    title: { margin: 0, fontSize: '16px', fontWeight: '600', color: '#111827' },
     closeBtn: {
       background: '#f3f4f6', border: 0, borderRadius: '8px', color: '#6b7280',
       cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -143,7 +143,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       border: 'none',
       backgroundColor: active ? 'white' : 'transparent',
       color: active ? '#e67822' : '#6b7280',
-      fontWeight: active ? '600' : '500',
+      fontWeight: active ? '500' : '400',
       borderRadius: '6px',
       cursor: 'pointer',
       display: 'flex',
@@ -158,7 +158,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     },
     sectionTitle: {
       fontSize: '16px',
-      fontWeight: '600',
+      fontWeight: '500',
       color: '#374151',
       marginBottom: '16px',
       display: 'flex',
@@ -168,7 +168,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     label: {
       display: 'block',
       fontSize: '13px',
-      fontWeight: '600',
+      fontWeight: '500',
       color: '#374151',
       marginBottom: '6px'
     },
@@ -220,7 +220,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     },
     participantNumber: {
       fontSize: '15px',
-      fontWeight: '600',
+      fontWeight: '500',
       color: '#e67822'
     },
     removeBtn: {
@@ -245,7 +245,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       border: '2px dashed #d1d5db',
       backgroundColor: 'white',
       color: '#6b7280',
-      fontWeight: '600',
+      fontWeight: '500',
       borderRadius: '8px',
       cursor: 'pointer',
       display: 'flex',
@@ -260,12 +260,12 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     },
     btnCancel: {
       background: '#fff', border: '1.5px solid #e5e7eb', borderRadius: '9px',
-      color: '#374151', cursor: 'pointer', fontWeight: '600', minHeight: '40px', padding: '0 16px',
+      color: '#374151', cursor: 'pointer', fontWeight: '500', minHeight: '40px', padding: '0 16px',
     },
     btnSubmit: {
       background: `linear-gradient(135deg,#0ea5e9,#27b5d8)`, // using standard BLUE gradient
       border: 0, borderRadius: '9px', boxShadow: `0 2px 8px rgba(30,157,191,.25)`,
-      color: '#fff', cursor: 'pointer', fontWeight: '700', minHeight: '40px', padding: '0 20px',
+      color: '#fff', cursor: 'pointer', fontWeight: '600', minHeight: '40px', padding: '0 20px',
       transition: 'opacity .15s',
     }
   };
