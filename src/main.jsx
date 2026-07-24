@@ -59,44 +59,89 @@ function buildParticipantEmailHTML(data) {
     ? data.persons.map(p => p.full_name).join('<br/>')
     : data.participantName;
 
+  const logoUrl = 'https://raw.githubusercontent.com/movementspaces/nejtrip-management/main/public/logo.png';
+  const isPelni = data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni'));
+  const bankName = isPelni ? 'Jago' : 'BRI';
+  const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
+  const accountNumber = isPelni ? '100418646434' : '4866-0102-3156-539';
+
   return `<!DOCTYPE html>
 <html lang="id">
-<head><meta charset="UTF-8"><title>Konfirmasi Booking</title></head>
-<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
-    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
+<head>
+  <meta charset="UTF-8">
+  <title>Konfirmasi Booking</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f9fafb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;padding:40px 20px;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -1px rgba(0,0,0,0.06);overflow:hidden;">
+      
+      <!-- Header with Logo -->
       <tr>
-        <td style="background-color:#8ba5fd;padding:40px 20px;text-align:center;">
-          <h1 style="color:white;margin:0;font-size:28px;">NEJTRIP</h1>
-          <p style="color:rgba(255,255,255,0.9);margin:8px 0 0;font-size:14px;">Liburan Asyik, Proses Mudah</p>
+        <td style="background-color:#ffffff;padding:32px 32px 24px;text-align:center;border-bottom:1px solid #f3f4f6;">
+          <img src="${logoUrl}" alt="Nejtrip Logo" height="40" style="display:block;margin:0 auto 16px;max-width:120px;height:auto;" />
+          <h1 style="color:#2563eb;margin:0;font-size:22px;font-weight:700;letter-spacing:-0.5px;">Konfirmasi Booking</h1>
         </td>
       </tr>
+      
+      <!-- Body Content -->
       <tr>
-        <td style="padding:40px 32px;">
-          <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
-          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Pendaftaran Anda berhasil! Berikut adalah detail booking Anda:</p>
-          <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Info Booking</span></div>
-          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
-            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">No. Referensi</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Nama Trip</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Paket</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}<br/>Mepo: ${data.meetingPoint}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Peserta (${data.totalPersons}x)</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${personsList}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Tanggal</td><td style="color:#ffffff;padding:8px 0;">${formatDateId(data.startDate)} – ${formatDateId(data.endDate)}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Total Biaya</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${formatRupiah(data.totalPrice)}</td></tr>
+        <td style="padding:32px;">
+          <p style="color:#1f2937;font-size:16px;margin:0 0 16px;font-weight:600;">Halo ${data.participantName},</p>
+          <p style="color:#4b5563;font-size:15px;line-height:1.6;margin:0 0 24px;">
+            Pendaftaran Anda berhasil! Berikut adalah detail booking Anda:
+          </p>
+          
+          <!-- Summary Table -->
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:24px;">
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;width:40%;">No. Referensi</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">${data.bookingRef}</td>
+            </tr>
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">Nama Trip</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">${data.tripName}</td>
+            </tr>
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;vertical-align:top;">Paket</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;line-height:1.5;">${data.packageName}<br/>Mepo: ${data.meetingPoint}</td>
+            </tr>
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;vertical-align:top;">Peserta (${data.totalPersons}x)</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;line-height:1.5;">${personsList}</td>
+            </tr>
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;">Tanggal</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:500;text-align:right;border-bottom:1px solid #e5e7eb;">${formatDateId(data.startDate)} – ${formatDateId(data.endDate)}</td>
+            </tr>
+            <tr>
+              <td style="padding:12px 16px;color:#6b7280;background-color:#f9fafb;">Total Biaya</td>
+              <td style="padding:12px 16px;color:#111827;font-weight:700;text-align:right;">${formatRupiah(data.totalPrice)}</td>
+            </tr>
           </table>
-          <div style="margin-top:32px;margin-bottom:20px;"><span style="display:inline-block;width:4px;height:18px;background-color:#f5921e;vertical-align:middle;margin-right:8px;"></span><span style="color:#f5921e;font-size:16px;font-weight:600;">Info Pembayaran DP</span></div>
-          <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
-            <p style="color:#b9bbbe;font-size:14px;margin:0 0 12px;">Silakan lakukan pembayaran DP ke rekening berikut:</p>
-            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Bank: <strong>${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? 'Jago' : 'BRI'}</strong></p>
-            <p style="color:#ffffff;font-size:14px;margin:4px 0;">Atas Nama: <strong>${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? 'Moch Robby Iskandar' : 'Fitra Baadilla'}</strong></p>
-            <p style="color:#8ba5fd;font-size:16px;font-weight:bold;margin:8px 0 0;">${data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni')) ? '100418646434' : '4866-0102-3156-539'}</p>
+
+          <div style="background-color:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:20px;margin-top:24px;">
+            <p style="color:#431407;font-size:15px;margin:0 0 12px;font-weight:500;">Silakan lakukan pembayaran DP ke rekening berikut:</p>
+            <p style="color:#6b7280;font-size:13px;margin:0 0 12px;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">Informasi Rekening Pembayaran</p>
+            <div style="background-color:#ffffff;padding:16px;border-radius:6px;border:1px solid #e5e7eb;">
+              <p style="color:#374151;font-size:14px;margin:0 0 8px;">Bank: <strong>${bankName}</strong></p>
+              <p style="color:#374151;font-size:14px;margin:0 0 8px;">Atas Nama: <strong>${accountName}</strong></p>
+              <p style="color:#2563eb;font-size:18px;font-weight:700;margin:0;">${accountNumber}</p>
+            </div>
+            <p style="color:#4b5563;font-size:13px;margin:12px 0 0;line-height:1.5;">Harap transfer dan kirimkan bukti ke WhatsApp admin agar booking Anda tidak hangus.</p>
           </div>
         </td>
       </tr>
-      <tr><td style="padding:0 32px 40px;text-align:center;">
-        <p style="color:#ffffff;font-size:15px;line-height:1.6;margin-bottom:16px;">Semoga persiapan perjalanannya lancar. Silakan hubungi kami jika ada pertanyaan.</p>
-        <p style="color:#8e9297;font-size:13px;line-height:1.5;">Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.</p>
-      </td></tr>
+      
+      <!-- Footer -->
+      <tr>
+        <td style="background-color:#f9fafb;padding:24px 32px;text-align:center;border-top:1px solid #f3f4f6;">
+          <p style="color:#4b5563;font-size:14px;line-height:1.6;margin:0 0 8px;font-weight:500;">Semoga persiapan perjalanannya lancar. Silakan hubungi kami jika ada pertanyaan.</p>
+          <p style="color:#6b7280;font-size:13px;line-height:1.5;margin:0;">
+            Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>
+            Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.
+          </p>
+        </td>
+      </tr>
     </table>
   </td></tr></table>
 </body>

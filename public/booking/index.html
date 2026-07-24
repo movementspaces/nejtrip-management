@@ -1261,7 +1261,6 @@
       .trip-info-header .trip-name {
         font-size: 18px;
       }
-
       .date-card-range {
         font-size: 22px;
       }
@@ -1329,40 +1328,18 @@
     const EMAILJS_TEMPLATE_ID = 'template_34bryze';
     const EMAILJS_PUBLIC_KEY = 'aYp90qMg0Zc8i3csC';
 
+    function formatDateId(dateStr) {
+      return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    
+    function formatRupiah(num) {
+      return Number(num).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+    }
+
     function buildParticipantEmailHTML(data) {
       const personsList = data.persons && data.persons.length > 1
         ? data.persons.map(p => p.full_name).join('<br/>')
         : data.participantName;
-        
-      const tagihanAmount = data.paymentPreference === 'DP' ? data.dpAmount : data.totalPrice;
-      const tagihanText = data.paymentPreference === 'DP' ? 'Info Pembayaran (DP)' : 'Info Pembayaran (Lunas)';
-
-      const html = `<!DOCTYPE html>
-<html lang="id">
-<head><meta charset="UTF-8"><title>Invoice Tagihan</title></head>
-<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
-    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
-      <tr>
-        <td style="background-color:#8ba5fd;padding:40px 20px;text-align:center;">
-          <h1 style="color:white;margin:0;font-size:28px;">NEJTRIP</h1>
-          <p style="color:rgba(255,255,255,0.9);margin:8px 0 0;font-size:14px;">Liburan Asyik, Proses Mudah</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:40px 32px;">
-          <p style="color:#ffffff;font-size:16px;">Halo ${data.participantName},</p>
-          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Pendaftaran Anda berhasil! Berikut adalah Invoice Tagihan untuk booking Anda:</p>
-          <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Info Booking</span></div>
-          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
-            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">No. Referensi</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Nama Trip</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Paket</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}<br/>Mepo: ${data.meetingPoint}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Peserta (${data.totalPersons}x)</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${personsList}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Tanggal</td><td style="color:#ffffff;padding:8px 0;">${data.startDate} – ${data.endDate}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Total Biaya Trip</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${Number(data.totalPrice).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</td></tr>
-          </table>
-          <div style="margin-top:32px;margin-bottom:20px;"><span style="display:inline-block;width:4px;height:18px;background-color:#f5921e;vertical-align:middle;margin-right:8px;"></span><span style="color:#f5921e;font-size:16px;font-weight:600;">${tagihanText}</span></div>
           <div style="background-color:#2f3136;border-radius:6px;padding:16px;">
             <p style="color:#ffffff;font-size:16px;margin:0 0 12px;">Total yang harus ditransfer: <strong style="color:#8ba5fd;font-size:18px">${Number(tagihanAmount).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}</strong></p>
             <div style="background-color:rgba(245,146,30,0.1);border-left:3px solid #f5921e;padding:8px 12px;margin-bottom:12px;">
@@ -2408,8 +2385,9 @@
                            tripType === 'Via Fastboat' ? 'FAST' : 
                            state.selectedTrip?.trip_category === 'Private Trip' ? 'PRV' : 'OT';
 
-        const { count } = await sb.from('participants').select('*', { count: 'exact', head: true });
-        const seq = ((count || 0) + 1).toString().padStart(4, '0');
+        const { data: countData, error: rpcError } = await sb.rpc('get_participants_count');
+        const count = rpcError ? 0 : (countData || 0);
+        const seq = (count + 1).toString().padStart(4, '0');
         const firstPhone = state.persons[0].phone || '0000';
         const phoneDigits = firstPhone.replace(/\D/g, '').slice(-4).padStart(4, '0');
 
