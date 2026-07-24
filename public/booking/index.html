@@ -2403,8 +2403,17 @@
         const groupName = state.persons.length > 1
           ? (state.groupName && state.groupName.trim() ? state.groupName.trim() : `${state.persons[0].full_name} +${state.persons.length - 1}`) : null;
 
-        const firstId = crypto.randomUUID();
-        state.bookingRef = 'NEJ-' + firstId.slice(0, 8).toUpperCase();
+        const tripType = state.selectedTrip?.trip_type || '';
+        const tripPrefix = tripType === 'Via Pelni' ? 'PEL' : 
+                           tripType === 'Via Fastboat' ? 'FAST' : 
+                           state.selectedTrip?.trip_category === 'Private Trip' ? 'PRV' : 'OT';
+
+        const { count } = await sb.from('participants').select('*', { count: 'exact', head: true });
+        const seq = ((count || 0) + 1).toString().padStart(4, '0');
+        const firstPhone = state.persons[0].phone || '0000';
+        const phoneDigits = firstPhone.replace(/\D/g, '').slice(-4).padStart(4, '0');
+
+        state.bookingRef = `NEJ-${tripPrefix}-${seq}${phoneDigits}`;
         
         const basePrice = state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : 0;
         const total = basePrice ? basePrice * state.persons.length : 0;
@@ -2417,7 +2426,7 @@
 
         const buildRows = (includeNewCols) => state.persons.map((p, i) => {
           const base = {
-            id: i === 0 ? firstId : crypto.randomUUID(),
+            id: i === 0 ? crypto.randomUUID() : crypto.randomUUID(),
             trip_id: state.selectedTrip ? state.selectedTrip.id : null,
             full_name: p.full_name.trim(),
             id_number: p.id_number.trim(),

@@ -928,12 +928,26 @@ function App() {
 
     setLoading(true);
     try {
+      // Generate booking reference
+      const trip = (records.trips || []).find(t => t.id === data.trip_id);
+      const tripType = trip?.trip_type || '';
+      const tripPrefix = tripType === 'Via Pelni' ? 'PEL' : 
+                         tripType === 'Via Fastboat' ? 'FAST' : 
+                         trip?.trip_category === 'Private Trip' ? 'PRV' : 'OT';
+
+      const { count } = await supabase.from('participants').select('*', { count: 'exact', head: true });
+      const seq = ((count || 0) + 1).toString().padStart(4, '0');
+      const firstPhone = data.participants[0]?.phone || '0000';
+      const phoneDigits = firstPhone.replace(/\D/g, '').slice(-4).padStart(4, '0');
+      const newBookingRef = `NEJ-${tripPrefix}-${seq}${phoneDigits}`;
+
       // Insert all participants
       const { data: insertedParticipants, error: insertError } = await supabase
         .from('participants')
         .insert(data.participants.map(p => ({
           ...p,
-          trip_id: data.trip_id
+          trip_id: data.trip_id,
+          booking_ref: newBookingRef
         })))
         .select();
 
@@ -994,11 +1008,10 @@ function App() {
       showToast('success', 'Peserta Ditambahkan', successMsg);
 
       // ── Kirim email notifikasi ke peserta & admin (fire-and-forget) ──
-      const trip = (records.trips || []).find(t => t.id === data.trip_id);
       const firstParticipant = insertedParticipants[0];
       if (firstParticipant) {
         const totalPrice = insertedParticipants.reduce((sum, p) => sum + Number(p.package_price || 0), 0);
-        const bookingRef = 'NEJ-' + firstParticipant.id.slice(0, 8).toUpperCase();
+        const bookingRef = firstParticipant.booking_ref || `NEJ-${firstParticipant.id.slice(0, 8).toUpperCase()}`;
         sendEmailNotification({
           participantEmail: firstParticipant.email || null,
           participantName:  firstParticipant.full_name,
