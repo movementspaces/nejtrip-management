@@ -181,14 +181,14 @@ const s = {
     display: 'flex', gap: 6, alignItems: 'center',
   },
   actionBtn: {
-    background: 'none', border: 'none', cursor: 'pointer',
-    padding: '6px', borderRadius: '6px', display: 'flex', alignItems: 'center',
-    color: '#6b7280', transition: 'all 0.2s',
+    border: 0, cursor: 'pointer',
+    padding: '6px', borderRadius: '7px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    transition: 'background .15s',
   },
-  actionEdit: { hover: { background: '#f3f4f6', color: '#111827' } },
-  actionDelete: { hover: { background: '#fee2e2', color: '#dc2626' } },
-  actionWA: { hover: { background: '#dcfce7', color: '#16a34a' } },
-  actionInvoice: { hover: { background: '#ffedd5', color: '#ea580c' } },
+  actionEdit: { background: '#eff6ff', color: '#3b82f6' },
+  actionDelete: { background: '#fef2f2', color: '#ef4444' },
+  actionWA: { background: '#f0fdf4', color: '#22c55e' },
+  actionInvoice: { background: '#ffedd5', color: '#ea580c' },
 };
 
 function TripCard({ trip, count, onClick }) {
@@ -311,20 +311,17 @@ export function ParticipantsPanel({
   };
 
   const ActionButton = ({ icon: Icon, onClick, colorStyles, title }) => {
-    const [isHovered, setIsHovered] = useState(false);
     return (
       <button 
         style={{
           ...s.actionBtn,
-          ...(isHovered ? colorStyles.hover : {})
+          ...colorStyles
         }}
         onClick={onClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
         title={title}
         type="button"
       >
-        <Icon size={16} />
+        <Icon size={14} />
       </button>
     );
   };
