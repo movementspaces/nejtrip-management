@@ -93,7 +93,10 @@ function buildParticipantEmailHTML(data) {
           </div>
         </td>
       </tr>
-      <tr><td style="padding:0 32px 40px;text-align:center;"><p style="color:#8e9297;font-size:13px;line-height:1.5;">Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.</p></td></tr>
+      <tr><td style="padding:0 32px 40px;text-align:center;">
+        <p style="color:#ffffff;font-size:15px;line-height:1.6;margin-bottom:16px;">Semoga persiapan perjalanannya lancar. Silakan hubungi kami jika ada pertanyaan.</p>
+        <p style="color:#8e9297;font-size:13px;line-height:1.5;">Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.</p>
+      </td></tr>
     </table>
   </td></tr></table>
 </body>
@@ -109,9 +112,9 @@ function buildAdminNotificationHTML(data) {
   return `<!DOCTYPE html>
 <html lang="id">
 <head><meta charset="UTF-8"><title>Booking Baru</title></head>
-<body style="margin:0;padding:0;background-color:#141517;font-family:sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;"><tr><td align="center">
-    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;">
+<body style="margin:0;padding:0;background-color:#f9fafb;font-family:sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;padding:40px 0;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);overflow:hidden;">
       <tr>
         <td style="background-color:#8ba5fd;padding:32px 20px;text-align:center;">
           <div style="background-color:rgba(255,255,255,0.2);display:inline-block;padding:12px 24px;border-radius:50px;"><span style="color:white;font-size:20px;font-weight:bold;">🔔 Pesanan Baru</span></div>
@@ -119,21 +122,21 @@ function buildAdminNotificationHTML(data) {
       </tr>
       <tr>
         <td style="padding:40px 32px;">
-          <p style="color:#ffffff;font-size:16px;">Hi Admin Nejtrip,</p>
-          <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin-bottom:32px;">Ada pesanan baru masuk dari <strong>${data.source === 'public_form' ? 'Website Booking' : 'Dashboard'}</strong>:</p>
+          <p style="color:#111827;font-size:16px;">Hi Admin Nejtrip,</p>
+          <p style="color:#4b5563;font-size:15px;line-height:1.6;margin-bottom:32px;">Ada pesanan baru masuk dari <strong>${data.source === 'public_form' ? 'Website Booking' : 'Dashboard'}</strong>:</p>
           <div style="margin-bottom:24px;"><span style="display:inline-block;width:4px;height:18px;background-color:#8ba5fd;vertical-align:middle;margin-right:8px;"></span><span style="color:#8ba5fd;font-size:18px;font-weight:600;">Order Info</span></div>
           <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
-            <tr><td style="color:#8e9297;padding:8px 0;width:35%;">Order Number</td><td style="color:#ffffff;padding:8px 0;">${data.bookingRef}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Customer Name</td><td style="color:#ffffff;padding:8px 0;">${data.participantName}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Phone</td><td style="color:#ffffff;padding:8px 0;">${data.phone || '-'}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Product Name</td><td style="color:#ffffff;padding:8px 0;">${data.tripName}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Sales Option</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.packageName}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;vertical-align:top;">Quantity</td><td style="color:#ffffff;padding:8px 0;line-height:1.5;">${data.totalPersons} Orang<br/><span style="color:#b9bbbe;font-size:13px;">(${personsList})</span></td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Timestamp</td><td style="color:#ffffff;padding:8px 0;">${timestamp}</td></tr>
-            <tr><td style="color:#8e9297;padding:8px 0;">Order Amount</td><td style="color:#ffffff;padding:8px 0;font-weight:bold;">${formatRupiah(data.totalPrice)}</td></tr>
+            <tr><td style="color:#6b7280;padding:8px 0;width:35%;">Order Number</td><td style="color:#111827;padding:8px 0;font-weight:500;">${data.bookingRef}</td></tr>
+            <tr><td style="color:#6b7280;padding:8px 0;">Customer Name</td><td style="color:#111827;padding:8px 0;font-weight:500;">${data.participantName}</td></tr>
+            <tr><td style="color:#6b7280;padding:8px 0;">Phone</td><td style="color:#111827;padding:8px 0;font-weight:500;">${data.phone || '-'}</td></tr>
+            <tr><td style="color:#6b7280;padding:8px 0;">Product Name</td><td style="color:#111827;padding:8px 0;font-weight:500;">${data.tripName}</td></tr>
+            <tr><td style="color:#6b7280;padding:8px 0;vertical-align:top;">Sales Option</td><td style="color:#111827;padding:8px 0;line-height:1.5;font-weight:500;">${data.packageName}</td></tr>
+            <tr><td style="color:#6b7280;padding:8px 0;vertical-align:top;">Quantity</td><td style="color:#111827;padding:8px 0;line-height:1.5;font-weight:500;">${data.totalPersons} Orang<br/><span style="color:#6b7280;font-size:13px;font-weight:normal;">(${personsList})</span></td></tr>
+            <tr><td style="color:#6b7280;padding:8px 0;">Timestamp</td><td style="color:#111827;padding:8px 0;font-weight:500;">${timestamp}</td></tr>
+            <tr><td style="color:#6b7280;padding:8px 0;">Order Amount</td><td style="color:#111827;padding:8px 0;font-weight:bold;font-size:15px;">${formatRupiah(data.totalPrice)}</td></tr>
           </table>
           <div style="text-align:center;margin-top:40px;">
-            <a href="https://nejtrip-management.vercel.app" style="display:inline-block;background-color:#8ba5fd;color:#141517;font-weight:bold;font-size:15px;text-decoration:none;padding:14px 32px;border-radius:6px;">Lihat Detail di Dashboard</a>
+            <a href="https://nejtrip-management.vercel.app" style="display:inline-block;background-color:#8ba5fd;color:#ffffff;font-weight:bold;font-size:15px;text-decoration:none;padding:14px 32px;border-radius:6px;">Lihat Detail di Dashboard</a>
           </div>
         </td>
       </tr>
@@ -208,11 +211,19 @@ function buildInvoiceEmailHTML(data, type) {
     formattedDate = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
+  const isPelni = data.tripName && data.tripName.includes('Pelni');
+  const bankName = isPelni ? 'Jago' : 'BRI';
+  const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
+  const accountNumber = isPelni ? '100418646434' : '4866-0102-3156-539';
+
   const tagihanBox = isLunas ? `
     <div style="background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:20px;text-align:center;margin-top:24px;">
       <p style="color:#065f46;font-size:16px;margin:0 0 8px;font-weight:600;">Telah Dibayar Lunas</p>
       <p style="color:#10b981;font-size:28px;font-weight:800;margin:0;letter-spacing:-0.5px;">Rp ${Number(data.totalAmount).toLocaleString('id-ID')}</p>
     </div>
+    <p style="color:#4b5563;font-size:15px;line-height:1.6;margin-top:24px;text-align:center;">
+      Terima kasih, pembayaran Anda sudah tercatat LUNAS. Kami tunggu kedatangannya di Banda Neira!
+    </p>
   ` : `
     <div style="background-color:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:20px;margin-top:24px;">
       <p style="color:#431407;font-size:15px;margin:0 0 12px;font-weight:500;">Sisa yang harus ditransfer:</p>
@@ -225,11 +236,14 @@ function buildInvoiceEmailHTML(data, type) {
       
       <p style="color:#6b7280;font-size:13px;margin:0 0 12px;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">Informasi Rekening Pembayaran</p>
       <div style="background-color:#ffffff;padding:16px;border-radius:6px;border:1px solid #e5e7eb;">
-        <p style="color:#374151;font-size:14px;margin:0 0 8px;">Bank: <strong>BRI</strong></p>
-        <p style="color:#374151;font-size:14px;margin:0 0 8px;">Atas Nama: <strong>Fitra Baadilla</strong></p>
-        <p style="color:#2563eb;font-size:18px;font-weight:700;margin:0;">4866-0102-3156-539</p>
+        <p style="color:#374151;font-size:14px;margin:0 0 8px;">Bank: <strong>${bankName}</strong></p>
+        <p style="color:#374151;font-size:14px;margin:0 0 8px;">Atas Nama: <strong>${accountName}</strong></p>
+        <p style="color:#2563eb;font-size:18px;font-weight:700;margin:0;">${accountNumber}</p>
       </div>
     </div>
+    <p style="color:#4b5563;font-size:15px;line-height:1.6;margin-top:24px;">
+      Semoga persiapan perjalanannya lancar. Mohon melakukan pelunasan sesuai detail rekening di atas.
+    </p>
   `;
 
   return `<!DOCTYPE html>

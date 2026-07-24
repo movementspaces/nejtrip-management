@@ -139,6 +139,7 @@ function buildParticipantEmailHTML(data: {
           <!-- Footer -->
           <tr>
             <td style="padding:0 32px 40px;text-align:center;">
+              <p style="color:#ffffff;font-size:15px;line-height:1.6;margin-bottom:16px;">Semoga persiapan perjalanannya lancar. Silakan hubungi kami jika ada pertanyaan.</p>
               <p style="color:#8e9297;font-size:13px;line-height:1.5;">
                 Kirimkan bukti transfer via WhatsApp ke admin Nejtrip setelah melakukan pembayaran.<br/>
                 Tim Nejtrip akan menghubungi Anda dalam waktu 1x24 jam.
@@ -179,11 +180,11 @@ function buildAdminNotificationHTML(data: {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Booking Baru Masuk</title>
 </head>
-<body style="margin:0;padding:0;background-color:#141517;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#141517;padding:40px 0;">
+<body style="margin:0;padding:0;background-color:#f9fafb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;padding:40px 0;">
     <tr>
       <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#202225;border-radius:8px;overflow:hidden;">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);overflow:hidden;">
           
           <!-- Header Banner (The Blue Part) -->
           <tr>
@@ -197,8 +198,8 @@ function buildAdminNotificationHTML(data: {
           <!-- Content Body -->
           <tr>
             <td style="padding:40px 32px;">
-              <p style="color:#ffffff;font-size:16px;margin:0 0 16px;">Hi Admin Nejtrip,</p>
-              <p style="color:#b9bbbe;font-size:15px;line-height:1.6;margin:0 0 32px;">
+              <p style="color:#111827;font-size:16px;margin:0 0 16px;">Hi Admin Nejtrip,</p>
+              <p style="color:#4b5563;font-size:15px;line-height:1.6;margin:0 0 32px;">
                 Ada pesanan baru masuk dari <strong>${data.source === 'public_form' ? 'Website Booking' : 'Dashboard'}</strong>:
               </p>
 
@@ -211,44 +212,44 @@ function buildAdminNotificationHTML(data: {
               <!-- Details Table -->
               <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
                 <tr>
-                  <td style="color:#8e9297;padding:8px 0;width:35%;">Order Number</td>
-                  <td style="color:#ffffff;padding:8px 0;font-weight:500;">${data.bookingRef}</td>
+                  <td style="color:#6b7280;padding:8px 0;width:35%;">Order Number</td>
+                  <td style="color:#111827;padding:8px 0;font-weight:500;">${data.bookingRef}</td>
                 </tr>
                 <tr>
-                  <td style="color:#8e9297;padding:8px 0;">Customer Name</td>
-                  <td style="color:#ffffff;padding:8px 0;font-weight:500;">${data.participantName}</td>
+                  <td style="color:#6b7280;padding:8px 0;">Customer Name</td>
+                  <td style="color:#111827;padding:8px 0;font-weight:500;">${data.participantName}</td>
                 </tr>
                 <tr>
-                  <td style="color:#8e9297;padding:8px 0;">Phone</td>
-                  <td style="color:#ffffff;padding:8px 0;font-weight:500;">
-                    <a href="https://wa.me/${data.phone?.replace(/[^0-9]/g, '')}" style="color:#25D366;text-decoration:none;">${data.phone || '-'}</a>
+                  <td style="color:#6b7280;padding:8px 0;">Phone</td>
+                  <td style="color:#111827;padding:8px 0;font-weight:500;">
+                    <a href="https://wa.me/${data.phone?.replace(/[^0-9]/g, '')}" style="color:#2563eb;text-decoration:none;">${data.phone || '-'}</a>
                   </td>
                 </tr>
                 <tr>
-                  <td style="color:#8e9297;padding:8px 0;">Product Name</td>
-                  <td style="color:#ffffff;padding:8px 0;font-weight:500;">${data.tripName}</td>
+                  <td style="color:#6b7280;padding:8px 0;">Product Name</td>
+                  <td style="color:#111827;padding:8px 0;font-weight:500;">${data.tripName}</td>
                 </tr>
                 <tr>
-                  <td style="color:#8e9297;padding:8px 0;vertical-align:top;">Sales Option</td>
-                  <td style="color:#ffffff;padding:8px 0;font-weight:500;line-height:1.5;">${data.packageName}</td>
+                  <td style="color:#6b7280;padding:8px 0;vertical-align:top;">Sales Option</td>
+                  <td style="color:#111827;padding:8px 0;font-weight:500;line-height:1.5;">${data.packageName}</td>
                 </tr>
                 <tr>
-                  <td style="color:#8e9297;padding:8px 0;vertical-align:top;">Quantity</td>
-                  <td style="color:#ffffff;padding:8px 0;font-weight:500;line-height:1.5;">${data.totalPersons} Orang<br/><span style="color:#b9bbbe;font-size:13px;">(${personsList})</span></td>
+                  <td style="color:#6b7280;padding:8px 0;vertical-align:top;">Quantity</td>
+                  <td style="color:#111827;padding:8px 0;font-weight:500;line-height:1.5;">${data.totalPersons} Orang<br/><span style="color:#6b7280;font-size:13px;font-weight:normal;">(${personsList})</span></td>
                 </tr>
                 <tr>
-                  <td style="color:#8e9297;padding:8px 0;">Timestamp</td>
-                  <td style="color:#ffffff;padding:8px 0;font-weight:500;">${data.timestamp}</td>
+                  <td style="color:#6b7280;padding:8px 0;">Timestamp</td>
+                  <td style="color:#111827;padding:8px 0;font-weight:500;">${data.timestamp}</td>
                 </tr>
                 <tr>
-                  <td style="color:#8e9297;padding:8px 0;">Order Amount</td>
-                  <td style="color:#ffffff;padding:8px 0;font-weight:500;">${formatRupiah(data.totalPrice)}</td>
+                  <td style="color:#6b7280;padding:8px 0;">Order Amount</td>
+                  <td style="color:#111827;padding:8px 0;font-weight:bold;font-size:15px;">${formatRupiah(data.totalPrice)}</td>
                 </tr>
               </table>
 
               <!-- Button -->
               <div style="text-align:center;margin-top:40px;">
-                <a href="${VERCEL_URL}" style="display:inline-block;background-color:#8ba5fd;color:#141517;font-weight:600;font-size:15px;text-decoration:none;padding:14px 32px;border-radius:6px;">
+                <a href="${VERCEL_URL}" style="display:inline-block;background-color:#8ba5fd;color:#ffffff;font-weight:600;font-size:15px;text-decoration:none;padding:14px 32px;border-radius:6px;">
                   Lihat Detail di Dashboard
                 </a>
               </div>
