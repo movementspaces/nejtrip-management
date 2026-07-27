@@ -250,6 +250,7 @@ export function ParticipantsPanel({
   onEdit,
   onShowChatPreview,
   onSendInvoice,
+  onProcessRefund,
   activeColumns,
   relationOptions
 }) {
