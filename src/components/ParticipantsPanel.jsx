@@ -254,8 +254,18 @@ export function ParticipantsPanel({
   activeColumns,
   relationOptions
 }) {
-  const [selectedTripId, setSelectedTripId] = useState(null);
+  const [selectedTripId, setSelectedTripId] = useState(() => {
+    return localStorage.getItem('nejtrip_selectedTripId_participants') || null;
+  });
   const [selectedIds, setSelectedIds] = useState(new Set());
+
+  React.useEffect(() => {
+    if (selectedTripId) {
+      localStorage.setItem('nejtrip_selectedTripId_participants', selectedTripId);
+    } else {
+      localStorage.removeItem('nejtrip_selectedTripId_participants');
+    }
+  }, [selectedTripId]);
 
   // Filter participants globally by query first
   const filteredParticipants = useMemo(() => {
