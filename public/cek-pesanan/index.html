@@ -30,9 +30,11 @@
       background: var(--gray-50); color: var(--gray-900); line-height: 1.6; min-height: 100vh;
     }
     .header { background: var(--white); border-bottom: 1px solid var(--gray-200); position: sticky; top: 0; z-index: 100; }
-    .header-inner { max-width: 680px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+    .header-inner { max-width: 680px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .header-logo { height: 38px; width: auto; }
     .header-tagline { font-size: 12px; color: var(--gray-400); border-left: 1.5px solid var(--gray-200); padding-left: 12px; }
+    .btn-nav-booking { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: #e8f6fb; color: #167d99; border: 1px solid #b3e3f0; border-radius: 20px; font-size: 13px; font-weight: 700; text-decoration: none; transition: all 0.2s; white-space: nowrap; box-shadow: var(--shadow-sm); }
+    .btn-nav-booking:hover { background: var(--blue); color: var(--white); border-color: var(--blue); transform: translateY(-1px); }
     .page { max-width: 680px; margin: 0 auto; padding: 24px 16px 60px; }
     
     .section-title { font-size: 20px; font-weight: 800; color: var(--gray-900); margin-bottom: 8px; }
@@ -87,8 +89,13 @@
   <!-- HEADER -->
   <header class="header">
     <div class="header-inner">
-      <a href="/"><img src="/logo.svg" alt="Nejtrip Logo" class="header-logo" onerror="this.src='https://placehold.co/120x40/1e9dbf/ffffff?text=NEJTRIP'"></a>
-      <div class="header-tagline">Cek Pesanan & Refund</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <a href="/"><img src="/logo.svg" alt="Nejtrip Logo" class="header-logo" onerror="this.src='https://placehold.co/120x40/1e9dbf/ffffff?text=NEJTRIP'"></a>
+        <div class="header-tagline">Cek Pesanan & Refund</div>
+      </div>
+      <a href="/booking" class="btn-nav-booking" title="Form Pendaftaran Trip">
+        <i data-lucide="plus-circle" class="inline-icon"></i> Daftar Trip
+      </a>
     </div>
   </header>
 
@@ -172,8 +179,8 @@
           
           <div class="card">
             <div class="field-group">
-              <label class="field-label">Nomor WhatsApp Pemesan</label>
-              <input type="tel" inputmode="tel" class="field-input" id="in_phone" value="${state.phone}" placeholder="08xx-xxxx-xxxx" />
+              <label class="field-label">Kode Booking (misal: NEJ-XXXXX) atau No. WhatsApp</label>
+              <input type="text" class="field-input" id="in_search_query" value="${state.searchQuery || state.phone || ''}" placeholder="NEJ-XXXXX atau 08xx-xxxx-xxxx" />
             </div>
             <button class="btn-primary" style="margin-top:24px" onclick="searchBooking()">
               <i data-lucide="search" class="inline-icon"></i> Cari Pesanan
@@ -331,44 +338,98 @@
 
     
     async function searchBooking() {
-      const ph = document.getElementById('in_phone').value.trim();
+      const inputEl = document.getElementById('in_search_query') || document.getElementById('in_phone');
+      const inputVal = inputEl ? inputEl.value.trim() : '';
       
-      if (!ph) {
-        state.error = 'Nomor WhatsApp wajib diisi.';
+      if (!inputVal) {
+        state.error = 'Kode Booking atau Nomor WhatsApp wajib diisi.';
         render();
         return;
       }
       
-      const cleaned = ph.replace(/[^0-9]/g, '');
-      if (cleaned.length < 8) {
-        state.error = 'Nomor WhatsApp terlalu pendek.';
-        render();
-        return;
-      }
-      
+      state.searchQuery = inputVal;
       loading.classList.add('show');
       state.error = '';
       
       try {
-        const { data: refData, error: refError } = await sb
+        let matched = [];
+        
+        // 1. Prioritas Pertama: Cari berdasarkan Kode Booking (misal: NEJ-XXXXX)
+        const { data: refMatches, error: refError } = await sb
           .from('participants')
-          .select('booking_ref, phone, trip_name, created_at')
-          .ilike('phone', `%${cleaned.slice(-8)}%`);
+          .select('*')
+          .ilike('booking_ref', `%${inputVal}%`);
           
         if (refError) throw refError;
         
-        const validRefs = [...new Set(refData.filter(p => p.phone.replace(/[^0-9]/g, '').endsWith(cleaned.slice(-8))).map(p => p.booking_ref).filter(Boolean))];
-        
-        if (validRefs.length === 0) {
-          state.error = 'Pesanan tidak ditemukan.';
+        if (refMatches && refMatches.length > 0) {
+          matched = refMatches;
         } else {
-          const { data: allData, error: allDataError } = await sb
-            .from('participants')
-            .select('*')
-            .in('booking_ref', validRefs)
-            .order('created_at', { ascending: false });
+          // 2. Prioritas Kedua: Jika tidak ketemu by Kode Booking, coba cari berdasarkan Nomor WhatsApp (min. 8 digit)
+          const cleaned = inputVal.replace(/[^0-9]/g, '');
+          if (cleaned.length >= 8) {
+            const queryDigits = cleaned.slice(-8);
+            const { data: phoneMatches, error: phoneErr } = await sb
+              .from('participants')
+              .select('*')
+              .ilike('phone', `%${queryDigits}%`);
+              
+            if (phoneErr) throw phoneErr;
             
-          if (allDataError) throw allDataError;
+            matched = (phoneMatches || []).filter(p => {
+              const pDigits = (p.phone || '').replace(/[^0-9]/g, '');
+              return pDigits.includes(queryDigits) || (queryDigits.length >= 8 && queryDigits.includes(pDigits));
+            });
+          }
+        }
+        
+        if (matched.length === 0) {
+          state.error = 'Pesanan tidak ditemukan. Pastikan Kode Booking (misal: NEJ-XXXXX) atau Nomor WhatsApp sudah benar.';
+        } else {
+          // Beri fallback booking_ref apabila data lama di database bernilai null
+          matched.forEach(p => {
+            if (!p.booking_ref) {
+              p.booking_ref = 'NEJ-' + (p.id ? p.id.toString().slice(0, 6).toUpperCase() : 'MANUAL');
+            }
+          });
+
+          const refs = [...new Set(matched.map(p => p.booking_ref).filter(Boolean))];
+          let allData = [...matched];
+          
+          if (refs.length > 0) {
+            const { data: refMembers } = await sb
+              .from('participants')
+              .select('*')
+              .in('booking_ref', refs);
+              
+            if (refMembers && refMembers.length > 0) {
+              const existingIds = new Set(allData.map(p => p.id));
+              refMembers.forEach(m => {
+                if (!existingIds.has(m.id)) {
+                  if (!m.booking_ref) {
+                    m.booking_ref = 'NEJ-' + (m.id ? m.id.toString().slice(0, 6).toUpperCase() : 'MANUAL');
+                  }
+                  allData.push(m);
+                }
+              });
+            }
+          }
+
+          // Fetch nama trip dari tabel trips
+          const tripIds = [...new Set(allData.map(p => p.trip_id).filter(Boolean))];
+          let tripMap = {};
+          if (tripIds.length > 0) {
+            const { data: tripData } = await sb.from('trips').select('id, trip_name').in('id', tripIds);
+            if (tripData) {
+              tripData.forEach(t => { tripMap[t.id] = t.trip_name; });
+            }
+          }
+          allData.forEach(p => {
+            p.trip_name = tripMap[p.trip_id] || 'Trip Nejtrip';
+          });
+          
+          // Urutkan berdasarkan waktu buat (terbaru di atas)
+          allData.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
           
           const groupsMap = {};
           allData.forEach(p => {
@@ -381,7 +442,7 @@
             participants: groupsMap[ref]
           }));
           
-          state.phone = ph;
+          state.phone = inputVal;
           
           if (groupedData.length === 1) {
             state.bookingRef = groupedData[0].ref;

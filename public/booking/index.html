@@ -76,6 +76,7 @@
       padding: 10px 16px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
     }
 
@@ -92,6 +93,30 @@
       padding-left: 12px;
       margin-left: 2px;
       line-height: 1.3;
+    }
+
+    .btn-check-booking {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: var(--blue-light);
+      color: var(--blue-dark);
+      border: 1px solid var(--blue-mid);
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.2s;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-check-booking:hover {
+      background: var(--blue);
+      color: var(--white);
+      border-color: var(--blue);
+      transform: translateY(-1px);
     }
 
     /* ── Page Container ─────────────────────────────────────────── */
@@ -1298,8 +1323,13 @@
   <!-- Header -->
   <header class="header">
     <div class="header-inner">
-      <img src="/logo.svg" alt="Nejtrip" class="header-logo" />
-      <div class="header-tagline">Form Pendaftaran<br>Peserta Trip</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <img src="/logo.svg" alt="Nejtrip" class="header-logo" />
+        <div class="header-tagline">Form Pendaftaran<br>Peserta Trip</div>
+      </div>
+      <a href="/cek-pesanan" class="btn-check-booking" title="Cek Status Pesanan & Refund">
+        <i data-lucide="search" class="inline-icon"></i> Cek Pesanan
+      </a>
     </div>
   </header>
 
