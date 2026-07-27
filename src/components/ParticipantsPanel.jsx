@@ -530,7 +530,12 @@ export function ParticipantsPanel({
                             </button>
                           )}
                           <button 
-                            onClick={() => onProcessRefund && onProcessRefund(row)} 
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              if (onProcessRefund) onProcessRefund(row);
+                            }} 
                             style={{ padding: '6px 12px', background: '#d97706', border: 'none', borderRadius: '6px', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
                           >
                             Tandai Selesai (Refunded)

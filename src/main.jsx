@@ -423,6 +423,83 @@ async function sendInvoiceEmail(payload, type) {
   }
 }
 
+async function sendRefundCompletedEmail(participant, trip) {
+  if (EMAILJS_SERVICE_ID === 'SERVICE_ID_ANDA') return;
+  try {
+    const tripName = trip ? trip.name || trip.trip_name : 'Trip Nejtrip';
+    const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+    const dpVal = IDR.format(Number(participant.dp_amount) || 0);
+    const refBank = participant.refund_bank || '-';
+    const refAcc = participant.refund_account || '-';
+    const refName = participant.refund_name || '-';
+
+    const userHTML = `
+      <div style="font-family:sans-serif;max-width:550px;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
+        <h2 style="color:#16a34a;margin-top:0;">💸 Refund Dana Telah Ditransfer</h2>
+        <p>Halo <strong>${participant.full_name || ''}</strong>,</p>
+        <p>Dana pengembalian (refund) Anda untuk pesanan <strong>${participant.booking_ref || '-'}</strong> (Trip: <strong>${tripName}</strong>) telah berhasil ditransfer dan diselesaikan oleh tim Nejtrip:</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0;background:#f9fafb;padding:12px;border-radius:8px;">
+          <tr><td style="padding:6px 0;color:#6b7280;">Total Nominal DP:</td><td style="font-weight:700;color:#16a34a;">${dpVal}</td></tr>
+          <tr><td style="padding:6px 0;color:#6b7280;">Rekening Tujuan:</td><td style="font-weight:600;">${refBank} - ${refAcc} a.n ${refName}</td></tr>
+        </table>
+        <p>Dana sudah dikirimkan oleh tim keuangan Nejtrip. Terima kasih telah berkoordinasi dengan kami.</p>
+        <p style="margin-top:24px;font-size:13px;color:#6b7280;">Salam hangat,<br><strong>Tim Nejtrip</strong></p>
+      </div>
+    `;
+
+    // 1. Kirim email ke Peserta (jika ada email)
+    if (participant.email && participant.email.trim()) {
+      await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: EMAILJS_SERVICE_ID,
+          template_id: EMAILJS_TEMPLATE_ID,
+          user_id: EMAILJS_PUBLIC_KEY,
+          template_params: {
+            to_email: participant.email.trim(),
+            subject: '💸 [NEJTRIP] Refund Dana Berhasil Ditransfer — ' + (participant.booking_ref || ''),
+            html_content: userHTML
+          }
+        }),
+      }).catch(e => console.warn('Gagal kirim email refund peserta:', e));
+    }
+
+    // 2. Kirim email konfirmasi ke Admin
+    const adminHTML = `
+      <div style="font-family:sans-serif;max-width:550px;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
+        <h2 style="color:#16a34a;margin-top:0;">✅ Refund Selesai (Batal & Refunded)</h2>
+        <p>Status pengajuan refund untuk pesanan <strong>${participant.booking_ref || '-'}</strong> telah ditandai SELESAI:</p>
+        <ul>
+          <li><strong>Trip:</strong> ${tripName}</li>
+          <li><strong>Pemesan:</strong> ${participant.full_name || '-'} (${participant.phone || '-'})</li>
+          <li><strong>Nominal DP:</strong> ${dpVal}</li>
+          <li><strong>Rekening Refund:</strong> ${refBank} - ${refAcc} a.n ${refName}</li>
+        </ul>
+      </div>
+    `;
+
+    await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: {
+          to_email: 'nejtrip30@gmail.com',
+          subject: '✅ [REFUND SELESAI] ' + (participant.booking_ref || '-') + ' — ' + (participant.full_name || '') + ' (' + tripName + ')',
+          html_content: adminHTML
+        }
+      }),
+    }).catch(e => console.warn('Gagal kirim email refund admin:', e));
+
+    console.log('Refund completed emails sent to both parties.');
+  } catch (err) {
+    console.warn('sendRefundCompletedEmail error:', err);
+  }
+}
+
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
@@ -1975,22 +2052,33 @@ function App() {
               });
             }}
 
-            onProcessRefund={async (participant) => {
-              if (!confirm('Tandai refund selesai untuk ' + participant.full_name + '? Status akan menjadi "Batal & Refunded".')) return;
-              try {
-                setLoading(true);
-                const { error } = await supabase
-                  .from('participants')
-                  .update({ participant_status: 'Batal & Refunded' })
-                  .eq('id', participant.id);
-                if (error) throw error;
-                showToast('success', 'Berhasil', 'Status refund diselesaikan');
-                fetchData();
-              } catch (err) {
-                showToast('error', 'Gagal', err.message);
-              } finally {
-                setLoading(false);
-              }
+            onProcessRefund={(participant) => {
+              setConfirmModal({
+                isOpen: true,
+                type: 'delete',
+                title: 'Selesaikan Refund?',
+                message: `Tandai refund selesai untuk "${participant.full_name || '-'}"? Status akan menjadi "Batal & Refunded" dan email notifikasi akan dikirim ke kedua belah pihak.`,
+                itemLabel: participant.booking_ref || '',
+                onConfirm: async () => {
+                  setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                  try {
+                    setLoading(true);
+                    const { error } = await supabase
+                      .from('participants')
+                      .update({ participant_status: 'Batal & Refunded' })
+                      .eq('id', participant.id);
+                    if (error) throw error;
+                    showToast('success', 'Berhasil', 'Status refund diselesaikan & email dikirim');
+                    const trip = (records.trips || []).find(t => t.id === participant.trip_id);
+                    await sendRefundCompletedEmail(participant, trip);
+                    fetchData();
+                  } catch (err) {
+                    showToast('error', 'Gagal', err.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                },
+              });
             }}
             onSendInvoice={async (participant) => {
               const trip = (records.trips || []).find(t => t.id === participant.trip_id);
