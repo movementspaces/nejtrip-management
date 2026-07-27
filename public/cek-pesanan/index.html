@@ -120,7 +120,8 @@
           <li>Pembatalan sebelum H-14: DP dikembalikan 100%</li>
           <li>Pembatalan H-14 s/d H-7: DP dikembalikan 50%</li>
           <li>Pembatalan kurang dari H-7: Hangus (Non-refundable)</li>
-          <li>Refund diproses maks 3x24 jam hari kerja.</li>
+          <li>Refund diproses maks 3x24 jam hari kerja</li>
+          <li>Semua sudah kesepakatan di chat via WhatsApp</li>
         </ul>
       </div>
 
@@ -281,7 +282,7 @@
                   <tr style="border-bottom:2px solid var(--gray-200);">
                     <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">No</th>
                     <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">Nama Lengkap</th>
-                    <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">Jenis Kelamin</th>
+                    <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">NIK / Identitas</th>
                     <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">Harga Paket</th>
                     <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">Status</th>
                   </tr>
@@ -299,11 +300,8 @@
                     return `
                       <tr style="border-bottom:1px solid var(--gray-100); transition:background 0.2s;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='transparent'">
                         <td style="padding:14px 8px; color:var(--gray-600); width:40px;">${i + 1}</td>
-                        <td style="padding:14px 8px; font-weight:600; color:#111827;">
-                          ${p.full_name}
-                          <div style="font-size:12px; font-weight:normal; color:var(--gray-500); margin-top:2px;">NIK: ${p.id_number}</div>
-                        </td>
-                        <td style="padding:14px 8px; color:var(--gray-600);">${p.gender === 'L' ? 'Laki-laki' : 'Perempuan'}</td>
+                        <td style="padding:14px 8px; font-weight:600; color:#111827;">${p.full_name || '-'}</td>
+                        <td style="padding:14px 8px; color:var(--gray-600); font-family:monospace;">${p.id_number || '-'}</td>
                         <td style="padding:14px 8px; font-weight:500;">${IDR.format(p.package_price || 0)}</td>
                         <td style="padding:14px 8px;">
                           <span style="background:${stBg}; color:${stColor}; padding:4px 10px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; border:1px solid ${stColor}30;">
