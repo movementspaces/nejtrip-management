@@ -2071,7 +2071,7 @@ function App() {
                     showToast('success', 'Berhasil', 'Status refund diselesaikan & email dikirim');
                     const trip = (records.trips || []).find(t => t.id === participant.trip_id);
                     await sendRefundCompletedEmail(participant, trip);
-                    fetchData();
+                    await loadAll();
                   } catch (err) {
                     showToast('error', 'Gagal', err.message);
                   } finally {
