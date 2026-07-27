@@ -125,6 +125,11 @@
         </ul>
       </div>
 
+      <div id="rf_dp_info_box" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;color:#9a3412;font-weight:600;">Total DP yang Dibayarkan:</span>
+        <span id="rf_dp_amount_val" style="font-size:15px;font-weight:800;color:#c2410c;">Rp 0</span>
+      </div>
+
       <div class="field-group">
         <label class="field-label">Nama Bank</label>
         <input type="text" class="field-input" id="rf_bank" placeholder="Contoh: BCA, Mandiri, BNI" />
@@ -143,8 +148,26 @@
         <label for="rf_agree">Saya setuju dengan syarat pembatalan dan membatalkan pesanan ini secara permanen.</label>
       </div>
 
+      <div id="rf_error_box" style="display:none;padding:10px 14px;background:var(--red-light);color:var(--red);border:1px solid #fecaca;border-radius:var(--radius-sm);font-size:13px;margin-bottom:14px;font-weight:600;"></div>
       <button class="btn-danger" onclick="submitRefund()">Kirim Pengajuan Refund</button>
       <button class="btn-secondary" onclick="closeRefundModal()">Batal</button>
+    </div>
+  </div>
+
+  <!-- Success Refund Modal -->
+  <div class="modal-overlay" id="successModal">
+    <div class="modal-content" style="text-align:center;padding:32px 24px;">
+      <div style="width:64px;height:64px;border-radius:50%;background:#dcfce7;color:#16a34a;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+        <i data-lucide="check-circle-2" style="width:36px;height:36px;"></i>
+      </div>
+      <h3 style="font-size:20px;font-weight:800;color:var(--gray-900);margin-bottom:8px;">Pengajuan Refund Berhasil</h3>
+      <p style="font-size:14px;color:var(--gray-600);line-height:1.6;margin-bottom:24px;">
+        Pengajuan pengembalian dana Anda telah kami terima dan akan segera diproses maksimal <strong>3x24 jam hari kerja</strong>.<br><br>
+        Tim Nejtrip akan menghubungi nomor WhatsApp Anda untuk konfirmasi lebih lanjut.
+      </p>
+      <button class="btn-primary" onclick="closeSuccessModal()">
+        <i data-lucide="check" class="inline-icon"></i> Mengerti & Kembali
+      </button>
     </div>
   </div>
 
@@ -272,6 +295,10 @@
               <span style="color:var(--gray-500)">Total Biaya Trip</span>
               <span style="font-weight:700;color:var(--blue);text-align:right">${IDR.format(totalPrice)}</span>
             </div>
+            <div class="summary-row">
+              <span style="color:var(--gray-500)">Total Nominal DP</span>
+              <span style="font-weight:700;color:var(--orange-dark);text-align:right">${IDR.format(state.data.reduce((acc, curr) => acc + (Number(curr.dp_amount) || 0), 0))}</span>
+            </div>
           </div>
 
           <div class="card" style="padding:24px;">
@@ -284,6 +311,7 @@
                     <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">Nama Lengkap</th>
                     <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">NIK / Identitas</th>
                     <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">Harga Paket</th>
+                    <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">Nominal DP</th>
                     <th style="padding:12px 8px; color:var(--gray-600); font-weight:600;">Status</th>
                   </tr>
                 </thead>
@@ -303,6 +331,7 @@
                         <td style="padding:14px 8px; font-weight:600; color:#111827;">${p.full_name || '-'}</td>
                         <td style="padding:14px 8px; color:var(--gray-600); font-family:monospace;">${p.id_number || '-'}</td>
                         <td style="padding:14px 8px; font-weight:500;">${IDR.format(p.package_price || 0)}</td>
+                        <td style="padding:14px 8px; font-weight:600; color:var(--orange-dark);">${IDR.format(p.dp_amount || 0)}</td>
                         <td style="padding:14px 8px;">
                           <span style="background:${stBg}; color:${stColor}; padding:4px 10px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; border:1px solid ${stColor}30;">
                             ${st}
@@ -471,6 +500,14 @@
     }
 
     function openRefundModal() {
+      const errBox = document.getElementById('rf_error_box');
+      if (errBox) errBox.style.display = 'none';
+
+      const totalDp = (state.data || []).reduce((acc, curr) => acc + (Number(curr.dp_amount) || 0), 0);
+      const dpValEl = document.getElementById('rf_dp_amount_val');
+      if (dpValEl) {
+        dpValEl.textContent = IDR.format(totalDp);
+      }
 
       document.getElementById('refundModal').classList.add('show');
       document.getElementById('rf_agree').checked = false;
@@ -480,18 +517,32 @@
       document.getElementById('refundModal').classList.remove('show');
     }
 
+    function closeSuccessModal() {
+      document.getElementById('successModal').classList.remove('show');
+      render();
+    }
+
     async function submitRefund() {
+      const errBox = document.getElementById('rf_error_box');
+      if (errBox) errBox.style.display = 'none';
+
       const bank = document.getElementById('rf_bank').value.trim();
       const account = document.getElementById('rf_account').value.trim();
       const name = document.getElementById('rf_name').value.trim();
       const agree = document.getElementById('rf_agree').checked;
 
       if (!bank || !account || !name) {
-        alert('Lengkapi data bank untuk proses refund.');
+        if (errBox) {
+          errBox.textContent = 'Lengkapi data bank dan nomor rekening untuk proses refund.';
+          errBox.style.display = 'block';
+        }
         return;
       }
       if (!agree) {
-        alert('Anda harus menyetujui syarat pembatalan.');
+        if (errBox) {
+          errBox.textContent = 'Anda harus menyetujui syarat & ketentuan pembatalan.';
+          errBox.style.display = 'block';
+        }
         return;
       }
 
@@ -512,13 +563,13 @@
 
         if (error) throw error;
         
-        // Update local state and re-render
+        // Update local state and show custom success modal
         state.data.forEach(p => {
           p.participant_status = 'Menunggu Refund';
         });
         
-        alert('Pengajuan refund berhasil dikirim.');
-        render();
+        document.getElementById('successModal').classList.add('show');
+        if (window.lucide) window.lucide.createIcons();
       } catch (err) {
         console.error(err);
         state.error = 'Gagal mengajukan refund. Silakan coba lagi.';
