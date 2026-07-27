@@ -176,6 +176,11 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyaXRnc3pwd3dlc3NzdWxtcHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MzczMDksImV4cCI6MjA5NjQxMzMwOX0.nrYy0BLVfUJBabvoWVw6b5iRzp16DVg68Gksq37nozE';
     let sb = null;
 
+    const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+    const EMAILJS_SERVICE_ID = 'service_uz7y5pr';
+    const EMAILJS_TEMPLATE_ID = 'template_34bryze';
+    const EMAILJS_PUBLIC_KEY = 'aYp90qMg0Zc8i3csC';
+
     const app = document.getElementById('app');
     const loading = document.getElementById('loading');
     
@@ -252,9 +257,8 @@
         if (status === 'DP') badgeClass = 'status-dp';
         if (status === 'Batal' || status === 'Batal & Refunded') badgeClass = 'status-batal';
         
-        const isCancellable = (status === 'DP' || status === 'Lunas');
+        const isCancellable = status !== 'Menunggu Refund' && status !== 'Batal' && status !== 'Batal & Refunded';
         
-        const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
         let totalPrice = 0;
         state.data.forEach(p => totalPrice += (p.package_price || 0));
 
@@ -568,6 +572,9 @@
           p.participant_status = 'Menunggu Refund';
         });
         
+        // Kirim email notifikasi refund ke Admin & Peserta
+        sendRefundNotificationEmail(state.data, bank, account, name);
+
         document.getElementById('successModal').classList.add('show');
         if (window.lucide) window.lucide.createIcons();
       } catch (err) {
@@ -577,6 +584,79 @@
       }
       
       loading.classList.remove('show');
+    }
+
+    function sendRefundNotificationEmail(data, bank, account, name) {
+      if (!data || data.length === 0) return;
+      const firstPerson = data[0];
+      const tripName = firstPerson.trip_name || 'Trip Nejtrip';
+      const bookingRef = state.bookingRef || firstPerson.booking_ref || '-';
+      const userEmail = firstPerson.email || '';
+      const totalDp = data.reduce((acc, curr) => acc + (Number(curr.dp_amount) || 0), 0);
+      
+      const adminHTML = `
+        <div style="font-family:sans-serif;max-width:550px;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
+          <h2 style="color:#c2410c;margin-top:0;">🔔 Pengajuan Refund Baru</h2>
+          <p>Terdapat pengajuan pembatalan / refund dari kode pesanan <strong>${bookingRef}</strong>:</p>
+          <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+            <tr><td style="padding:6px 0;color:#6b7280;">Trip:</td><td style="font-weight:600;">${tripName}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Pemesan:</td><td style="font-weight:600;">${firstPerson.full_name || '-'}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">No. WhatsApp:</td><td style="font-weight:600;">${firstPerson.phone || '-'}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Email:</td><td style="font-weight:600;">${userEmail || '-'}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Total DP Dibayar:</td><td style="font-weight:700;color:#c2410c;">${IDR.format(totalDp)}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Bank Tujuan:</td><td style="font-weight:600;">${bank} - ${account} (${name})</td></tr>
+          </table>
+          <p style="font-size:13px;color:#6b7280;">Silakan cek dasbor admin untuk verifikasi dan proses transfer refund maksimal 3x24 jam hari kerja.</p>
+        </div>
+      `;
+
+      // 1. Kirim email ke Admin
+      fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: EMAILJS_SERVICE_ID,
+          template_id: EMAILJS_TEMPLATE_ID,
+          user_id: EMAILJS_PUBLIC_KEY,
+          template_params: {
+            to_email: 'nejtrip30@gmail.com',
+            subject: '🔔 [PENGAJUAN REFUND] ' + bookingRef + ' — ' + (firstPerson.full_name || '') + ' (' + tripName + ')',
+            html_content: adminHTML
+          }
+        })
+      }).catch(function(e) { console.warn('Gagal kirim email admin:', e); });
+
+      // 2. Kirim email ke Peserta (jika email tersedia)
+      if (userEmail.trim()) {
+        const userHTML = `
+          <div style="font-family:sans-serif;max-width:550px;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
+            <h2 style="color:#16a34a;margin-top:0;">✅ Pengajuan Refund Diterima</h2>
+            <p>Halo <strong>${firstPerson.full_name || ''}</strong>,</p>
+            <p>Pengajuan pembatalan / refund untuk kode pesanan <strong>${bookingRef}</strong> (${tripName}) telah kami terima dengan rincian:</p>
+            <table style="width:100%;border-collapse:collapse;margin:16px 0;background:#f9fafb;padding:12px;border-radius:8px;">
+              <tr><td style="padding:6px 0;color:#6b7280;">Total DP Dibayarkan:</td><td style="font-weight:700;color:#c2410c;">${IDR.format(totalDp)}</td></tr>
+              <tr><td style="padding:6px 0;color:#6b7280;">Rekening Tujuan:</td><td style="font-weight:600;">${bank} - ${account} a.n ${name}</td></tr>
+            </table>
+            <p>Proses verifikasi dan pengembalian dana maksimal <strong>3x24 jam hari kerja</strong>. Tim kami juga akan menghubungi WhatsApp Anda jika diperlukan konfirmasi lanjutan.</p>
+            <p style="margin-top:24px;font-size:13px;color:#6b7280;">Salam hangat,<br><strong>Tim Nejtrip</strong></p>
+          </div>
+        `;
+
+        fetch('https://api.emailjs.com/api/v1.0/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            service_id: EMAILJS_SERVICE_ID,
+            template_id: EMAILJS_TEMPLATE_ID,
+            user_id: EMAILJS_PUBLIC_KEY,
+            template_params: {
+              to_email: userEmail.trim(),
+              subject: '✅ [NEJTRIP] Pengajuan Refund Diterima — ' + bookingRef,
+              html_content: userHTML
+            }
+          })
+        }).catch(function(e) { console.warn('Gagal kirim email peserta:', e); });
+      }
     }
 
     window.addEventListener('load', () => {
