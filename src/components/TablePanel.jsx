@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Download, Pencil, Trash2, MessageCircle, FileText } from 'lucide-react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
