@@ -6,6 +6,14 @@ import { money } from '../config.js';
 const BLUE   = '#1e9dbf';
 const ORANGE = '#f5921e';
 
+const STATUS_COLOR_MAP = {
+  'Selesai':           { background: '#dcfce7', color: '#15803d' },
+  'Dalam Perjalanan':  { background: '#dbeafe', color: '#1d4ed8' },
+  'Terkonfirmasi':     { background: '#fef9c3', color: '#a16207' },
+  'Perencanaan':       { background: '#f3f4f6', color: '#4b5563' },
+  'Batal':             { background: '#fee2e2', color: '#b91c1c' },
+};
+
 const s = {
   panel: {
     background: '#fff',
@@ -158,12 +166,13 @@ const s = {
   detailSub: { margin: 0, fontSize: 12, color: '#6b7280' },
   
   /* Table Styles */
-  wrap: { overflowX: 'auto' },
+  wrap: { overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' },
   table: { borderCollapse: 'collapse', width: '100%', minWidth: 800 },
   th: {
     background: '#f9fafb', borderBottom: '1.5px solid #f3f4f6',
     color: '#6b7280', fontSize: 10, fontWeight: 700, letterSpacing: '.06em',
     padding: '10px 12px', textAlign: 'left', textTransform: 'uppercase', whiteSpace: 'nowrap',
+    position: 'sticky', top: 0, zIndex: 10,
   },
   td: {
     borderBottom: '1px solid #f3f4f6',
@@ -219,13 +228,31 @@ function TripCard({ trip, count, onClick }) {
       onKeyDown={(e) => e.key === 'Enter' && onClick()}
     >
       <div style={s.tripCardHeader}>
-        <div>
-          <h3 style={s.tripCardTitle}>{tripName}</h3>
-          <p style={s.tripCardCode}>Kode: {tripCode}</p>
+        <div style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+          <h3 style={{ ...s.tripCardTitle, margin: '0 0 4px' }}>{tripName}</h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <p style={{ ...s.tripCardCode, margin: 0 }}>Kode: {tripCode}</p>
+            <span style={{
+              fontSize: '11px',
+              fontWeight: 700,
+              padding: '2px 8px',
+              borderRadius: '9999px',
+              backgroundColor: (STATUS_COLOR_MAP[trip?.status] || STATUS_COLOR_MAP['Perencanaan']).background,
+              color: (STATUS_COLOR_MAP[trip?.status] || STATUS_COLOR_MAP['Perencanaan']).color,
+              display: 'inline-flex',
+              alignItems: 'center',
+              lineHeight: 1,
+              whiteSpace: 'nowrap',
+              border: `1px solid ${(STATUS_COLOR_MAP[trip?.status] || STATUS_COLOR_MAP['Perencanaan']).color}30`
+            }}>
+              {trip?.status || 'Perencanaan'}
+            </span>
+          </div>
         </div>
         <ChevronRight size={18} style={{
           ...s.tripCardChevron,
-          transform: hover ? 'translateX(3px)' : 'none'
+          transform: hover ? 'translateX(3px)' : 'none',
+          flexShrink: 0
         }} />
       </div>
 
@@ -258,6 +285,8 @@ export function ParticipantsPanel({
     return localStorage.getItem('nejtrip_selectedTripId_participants') || null;
   });
   const [selectedIds, setSelectedIds] = useState(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   React.useEffect(() => {
     if (selectedTripId) {
@@ -354,6 +383,10 @@ export function ParticipantsPanel({
     const allSelected = pList.length > 0 && pList.every(p => selectedIds.has(p.id));
     const someSelected = pList.some(p => selectedIds.has(p.id));
 
+    const totalPages = Math.max(1, Math.ceil(pList.length / pageSize));
+    const validPage = Math.min(currentPage, totalPages);
+    const paginatedPList = pList.slice((validPage - 1) * pageSize, validPage * pageSize);
+
     return (
       <section style={s.panel}>
         <div style={s.detailToolbar}>
@@ -405,7 +438,7 @@ export function ParticipantsPanel({
               ) : (() => {
                 let currentRef = null;
                 let groupIdx = -1;
-                return pList.map((row, index) => {
+                return paginatedPList.map((row, index) => {
                   if (row.booking_ref !== currentRef) {
                     currentRef = row.booking_ref;
                     groupIdx++;
@@ -562,6 +595,89 @@ export function ParticipantsPanel({
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        {pList.length > 0 && (
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '12px 20px',
+            borderTop: '1.5px solid #f3f4f6',
+            background: '#fff',
+            flexWrap: 'wrap',
+            gap: 12,
+            fontSize: 13,
+            color: '#4b5563',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span>
+                Menampilkan {Math.min(pList.length, (validPage - 1) * pageSize + 1)}–{Math.min(pList.length, validPage * pageSize)} dari {pList.length} peserta
+              </span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                style={{
+                  background: '#f9fafb',
+                  border: '1.5px solid #e5e7eb',
+                  borderRadius: 6,
+                  padding: '4px 8px',
+                  fontSize: 12,
+                  color: '#111827',
+                  cursor: 'pointer',
+                }}
+              >
+                <option value={15}>15 / hal</option>
+                <option value={30}>30 / hal</option>
+                <option value={50}>50 / hal</option>
+                <option value={10000}>Semua</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={validPage <= 1}
+                style={{
+                  background: validPage <= 1 ? '#f3f4f6' : '#fff',
+                  border: '1px solid #d1d5db',
+                  borderRadius: 6,
+                  padding: '6px 12px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: validPage <= 1 ? '#9ca3af' : '#374151',
+                  cursor: validPage <= 1 ? 'not-allowed' : 'pointer',
+                }}
+                type="button"
+              >
+                Sebelumnya
+              </button>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#111827', padding: '0 4px' }}>
+                Hal {validPage} / {totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={validPage >= totalPages}
+                style={{
+                  background: validPage >= totalPages ? '#f3f4f6' : '#fff',
+                  border: '1px solid #d1d5db',
+                  borderRadius: 6,
+                  padding: '6px 12px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: validPage >= totalPages ? '#9ca3af' : '#374151',
+                  cursor: validPage >= totalPages ? 'not-allowed' : 'pointer',
+                }}
+                type="button"
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     );
   }

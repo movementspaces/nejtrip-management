@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Download, Pencil, Trash2, MessageCircle, FileText } from 'lucide-react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
@@ -80,7 +80,7 @@ const s = {
     outline: 'none',
     fontFamily: 'inherit',
   },
-  wrap: { overflowX: 'auto' },
+  wrap: { overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' },
   table: { borderCollapse: 'collapse', width: '100%', minWidth: 640 },
   th: {
     background: '#f9fafb',
@@ -93,6 +93,9 @@ const s = {
     textAlign: 'left',
     textTransform: 'uppercase',
     whiteSpace: 'nowrap',
+    position: 'sticky',
+    top: 0,
+    zIndex: 10,
   },
   td: {
     borderBottom: '1px solid #f3f4f6',
@@ -173,6 +176,13 @@ export function TablePanel({
     return null;
   };
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const validPage = Math.min(currentPage, totalPages);
+  const paginatedRows = filteredRows.slice((validPage - 1) * pageSize, validPage * pageSize);
+
   return (
     <section style={s.panel}>
       <div style={s.toolbar}>
@@ -214,7 +224,7 @@ export function TablePanel({
             </tr>
           </thead>
           <tbody>
-            {filteredRows.map((row, index) => {
+            {paginatedRows.map((row, index) => {
               // Row background is now strictly white/gray zebra striping for a cleaner look
               const bgColor = index % 2 === 0 ? '#ffffff' : '#fefbf5';
               const hoverColor = '#f3f4f6';
@@ -356,6 +366,89 @@ export function TablePanel({
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Footer */}
+      {filteredRows.length > 0 && (
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '12px 20px',
+          borderTop: '1.5px solid #f3f4f6',
+          background: '#fff',
+          flexWrap: 'wrap',
+          gap: 12,
+          fontSize: 13,
+          color: '#4b5563',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span>
+              Menampilkan {Math.min(filteredRows.length, (validPage - 1) * pageSize + 1)}–{Math.min(filteredRows.length, validPage * pageSize)} dari {filteredRows.length} data
+            </span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              style={{
+                background: '#f9fafb',
+                border: '1.5px solid #e5e7eb',
+                borderRadius: 6,
+                padding: '4px 8px',
+                fontSize: 12,
+                color: '#111827',
+                cursor: 'pointer',
+              }}
+            >
+              <option value={15}>15 / hal</option>
+              <option value={30}>30 / hal</option>
+              <option value={50}>50 / hal</option>
+              <option value={10000}>Semua</option>
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={validPage <= 1}
+              style={{
+                background: validPage <= 1 ? '#f3f4f6' : '#fff',
+                border: '1px solid #d1d5db',
+                borderRadius: 6,
+                padding: '6px 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                color: validPage <= 1 ? '#9ca3af' : '#374151',
+                cursor: validPage <= 1 ? 'not-allowed' : 'pointer',
+              }}
+              type="button"
+            >
+              Sebelumnya
+            </button>
+            <span style={{ fontSize: 12, fontWeight: 600, color: '#111827', padding: '0 4px' }}>
+              Hal {validPage} / {totalPages}
+            </span>
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={validPage >= totalPages}
+              style={{
+                background: validPage >= totalPages ? '#f3f4f6' : '#fff',
+                border: '1px solid #d1d5db',
+                borderRadius: 6,
+                padding: '6px 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                color: validPage >= totalPages ? '#9ca3af' : '#374151',
+                cursor: validPage >= totalPages ? 'not-allowed' : 'pointer',
+              }}
+              type="button"
+            >
+              Selanjutnya
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

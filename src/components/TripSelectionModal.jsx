@@ -123,9 +123,26 @@ export function TripSelectionModal({ isOpen, trips = [], disabledTripIds = [], o
                   if (selectedTrip !== trip.id && !isDisabled) {
                     Object.assign(e.currentTarget.style, { background: '#f9fafb', borderColor: '#e5e7eb' });
                   }
-                }}
-              >
-                <div style={s.optionCode}>{trip.trip_code}</div>
+                }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={s.optionCode}>{trip.trip_code}</div>
+                  <span style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: '3px 10px',
+                    borderRadius: '9999px',
+                    backgroundColor: (trip.status === 'Selesai' ? '#dcfce7' :
+                                      trip.status === 'Dalam Perjalanan' ? '#dbeafe' :
+                                      trip.status === 'Terkonfirmasi' ? '#fef9c3' :
+                                      trip.status === 'Batal' ? '#fee2e2' : '#f3f4f6'),
+                    color: (trip.status === 'Selesai' ? '#15803d' :
+                            trip.status === 'Dalam Perjalanan' ? '#1d4ed8' :
+                            trip.status === 'Terkonfirmasi' ? '#a16207' :
+                            trip.status === 'Batal' ? '#b91c1c' : '#4b5563')
+                  }}>
+                    {trip.status || 'Perencanaan'}
+                  </span>
+                </div>
                 <div style={s.optionName}>{trip.trip_name}{isDisabled ? ' (Sudah ada itinerary)' : ''}</div>
                 <div style={s.optionSub}>
                   {trip.trip_category && `${trip.trip_category} • `}

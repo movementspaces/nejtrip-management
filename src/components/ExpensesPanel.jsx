@@ -181,6 +181,9 @@ const s = {
     padding: '12px 16px',
     textAlign: 'left',
     textTransform: 'uppercase',
+    position: 'sticky',
+    top: 0,
+    zIndex: 10,
   },
   detailTd: {
     borderBottom: '1px solid #f3f4f6',
@@ -593,7 +596,7 @@ export function ExpensesPanel({
         </div>
 
         {/* Detail Table */}
-        <div style={{ overflowX: 'auto' }}>
+        <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' }}>
           <table style={s.detailTable}>
             <thead>
               <tr>
