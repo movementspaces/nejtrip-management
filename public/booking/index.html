@@ -2240,7 +2240,7 @@
         `Halo Nejtrip! Saya baru saja mendaftar trip via form online.\n\n` +
         `📋 Nama: ${mainPerson.full_name}\n` +
         `🎫 Trip: ${trip ? trip.trip_name : state.category || ''}\n` +
-        `📍 MEPO: ${state.selectedMepo || '-'}\n` +
+        `📍 Start Point: ${state.selectedMepo || '-'}\n` +
         `👥 Jumlah Peserta: ${state.persons.length} orang\n` +
         (total > 0 ? `💰 Total Harga: Rp ${Number(total).toLocaleString('id-ID')}\n` : '') +
         (total > 0 ? `💳 Pembayaran: ${state.paymentPreference === 'DP' ? 'Down Payment (Rp ' + Number(dpAmount).toLocaleString('id-ID') + ')' : 'Lunas (Rp ' + Number(total).toLocaleString('id-ID') + ')'}\n` : '') +

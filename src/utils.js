@@ -368,7 +368,7 @@ Terima kasih sudah mendaftar trip bersama kami. Berikut data pendaftaranmu:
 - NIK           : ${participant.id_number || '-'}
 - Trip          : ${trip.trip_name || '-'}
 - Tanggal       : ${formatDate(trip.start_date, { format: 'long' })} - ${formatDate(trip.end_date, { format: 'long' })}
-- Meeting Point : ${participant.meeting_point || 'Akan diinformasikan'}
+- Start Point   : ${participant.meeting_point || 'Akan diinformasikan'}
 
 ${rincianBiayaStr}${caraBookingStr}${detailRekeningStr}
 
@@ -818,7 +818,7 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
                     <div class="value">
                         <strong>${groupName}</strong><br>
                         ${participants.length} Peserta<br>
-                        Meeting Point: ${meetingPointText}
+                        Start Point: ${meetingPointText}
                     </div>
                 </div>
                 <div class="col">
@@ -1614,7 +1614,7 @@ Berikut rincian invoice perjalanan Anda:
 *${trip.trip_name}*
 ${trip.trip_type || '-'} | ${trip.trip_category || '-'}
 Tanggal trip: ${tripDateStart} - ${tripDateEnd}
-${participant.meeting_point ? `Meeting point: ${participant.meeting_point}\n` : ''}
+${participant.meeting_point ? `Start point: ${participant.meeting_point}\n` : ''}
 ━━━━━━━━━━━━━━━━━━━━━━━
 *DATA INVOICE*
 Invoice untuk: ${participant.full_name || 'Peserta'}
