@@ -11,6 +11,9 @@ const s = {
     border: '1.5px solid #e5e7eb',
     borderRadius: 16,
     overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column',
+    maxHeight: 'calc(100vh - 150px)',
   },
   toolbar: {
     alignItems: 'center',
@@ -20,6 +23,7 @@ const s = {
     padding: '16px 20px',
     gap: 12,
     flexWrap: 'wrap',
+    flexShrink: 0,
   },
   toolbarTitle: { fontSize: 15, fontWeight: 700, margin: 0, color: '#111827' },
   toolbarSub: { color: '#9ca3af', fontSize: 12, margin: '2px 0 0' },
@@ -596,7 +600,7 @@ export function ExpensesPanel({
         </div>
 
         {/* Detail Table */}
-        <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 330px)' }}>
+        <div style={{ overflowX: 'auto', overflowY: 'auto', flex: 1, minHeight: 0 }}>
           <table style={s.detailTable}>
             <thead>
               <tr>

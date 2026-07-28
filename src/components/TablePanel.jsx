@@ -41,6 +41,9 @@ const s = {
     borderRadius: 16,
     overflow: 'hidden',
     marginBottom: 24,
+    display: 'flex',
+    flexDirection: 'column',
+    maxHeight: 'calc(100vh - 150px)',
   },
   toolbar: {
     alignItems: 'center',
@@ -50,6 +53,7 @@ const s = {
     borderBottom: '1.5px solid #f3f4f6',
     gap: 12,
     flexWrap: 'wrap',
+    flexShrink: 0,
   },
   toolbarTitle: { fontSize: 15, fontWeight: 700, margin: 0, color: '#111827' },
   toolbarSub: { color: '#9ca3af', fontSize: 12, margin: '2px 0 0' },
@@ -81,7 +85,7 @@ const s = {
     outline: 'none',
     fontFamily: 'inherit',
   },
-  wrap: { overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 330px)' },
+  wrap: { overflowX: 'auto', overflowY: 'auto', flex: 1, minHeight: 0 },
   table: { borderCollapse: 'collapse', width: '100%', minWidth: 640 },
   th: {
     background: '#f9fafb',
@@ -464,6 +468,7 @@ export function TablePanel({
           gap: 12,
           fontSize: 13,
           color: '#4b5563',
+          flexShrink: 0,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ whiteSpace: 'nowrap' }}>
