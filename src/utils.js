@@ -298,26 +298,66 @@ export function formatMessageNewParticipant(participant, trip) {
   const isDP = statusStr === 'dp';
   const formatPrice = (price) => `Rp ${Number(price || 0).toLocaleString('id-ID')}`;
 
+
+
+  const packagePrice = Number(participant.package_price || trip.package_price || 0);
+  const dpAmount = Number(participant.dp_amount || 0);
+  const additionalChargesArray = participant.additional_charges || [];
+  const totalAdditionalCharges = Array.isArray(additionalChargesArray)
+    ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
+    : 0;
+  const grandTotal = packagePrice + totalAdditionalCharges;
+  const remainingPayment = Math.max(0, grandTotal - dpAmount);
+
+  const isPelni = (trip.trip_type && trip.trip_type.includes('Pelni')) || (trip.trip_name && trip.trip_name.includes('Pelni'));
+  const bankName = isPelni ? 'Bank Jago' : 'BRI';
+  const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
+  const accountNumber = isPelni ? '1004 1864 6434' : '4866 0102 3156 539';
+
+  // Section: RINCIAN BIAYA
+  let rincianBiayaLines = [
+    `- Harga Paket   : ${formatPrice(grandTotal)}`
+  ];
+  if (totalAdditionalCharges > 0) {
+    rincianBiayaLines = [
+      `- Harga Paket   : ${formatPrice(packagePrice)}`,
+      `- Biaya Tambahan: ${formatPrice(totalAdditionalCharges)}`,
+      `- Total Tagihan : ${formatPrice(grandTotal)}`
+    ];
+  }
+
   if (!isDP && !isLunas) {
-    const packagePrice = Number(participant.package_price || trip.package_price || 0);
-    const additionalChargesArray = participant.additional_charges || [];
-    const totalAdditionalCharges = Array.isArray(additionalChargesArray)
-      ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
-      : 0;
-    const grandTotal = packagePrice + totalAdditionalCharges;
+    rincianBiayaLines.push(`- DP Minimal    : Rp 1.000.000`);
+    rincianBiayaLines.push(`- Sisa Pelunasan: ${formatPrice(Math.max(0, grandTotal - 1000000))}`);
+    rincianBiayaLines.push(`- Status        : *SEGERA LAKUKAN DP*`);
+  } else if (isDP) {
+    rincianBiayaLines.push(`- DP Dibayar    : ${formatPrice(dpAmount)}`);
+    rincianBiayaLines.push(`- Sisa Pelunasan: ${formatPrice(remainingPayment)}`);
+    rincianBiayaLines.push(`- Status        : DP`);
+  } else if (isLunas) {
+    rincianBiayaLines.push(`- Total Dibayar : ${formatPrice(dpAmount || grandTotal)}`);
+    rincianBiayaLines.push(`- Status        : *LUNAS*`);
+  }
 
-    let rincianBiaya = `*RINCIAN BIAYA*\n- Harga Paket   : ${formatPrice(grandTotal)}`;
-    if (totalAdditionalCharges > 0) {
-      rincianBiaya = `*RINCIAN BIAYA*\n- Harga Paket   : ${formatPrice(packagePrice)}\n- Biaya Tambahan : ${formatPrice(totalAdditionalCharges)}\n- Total Tagihan  : ${formatPrice(grandTotal)}`;
-    }
-    rincianBiaya += `\n- DP Minimal    : Rp 1.000.000\n- Sisa Pelunasan: ${formatPrice(Math.max(0, grandTotal - 1000000))}\n- Status        : *SEGERA LAKUKAN DP*`;
+  const rincianBiayaStr = `*RINCIAN BIAYA*\n${rincianBiayaLines.join('\n')}`;
 
-    const isPelni = (trip.trip_type && trip.trip_type.includes('Pelni')) || (trip.trip_name && trip.trip_name.includes('Pelni'));
-    const bankName = isPelni ? 'Bank Jago' : 'BRI';
-    const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
-    const accountNumber = isPelni ? '1004 1864 6434' : '4866 0102 3156 539';
+  // Optional Section: CARA BOOKING TANGGAL (Only for !isDP && !isLunas)
+  let caraBookingStr = '';
+  if (!isDP && !isLunas) {
+    caraBookingStr = `\n\n*CARA BOOKING TANGGAL*\nTanggal keberangkatanmu baru terkunci (fix) setelah DP minimal Rp1.000.000 diterima. Setelah DP masuk, kamu akan otomatis dimasukkan ke *grup keberangkatan*.`;
+  }
 
-    const message = `
+  // Optional Section: DETAIL REKENING (If not lunas)
+  let detailRekeningStr = '';
+  if (!isLunas) {
+    const instruksiTransfer = isDP && remainingPayment > 0
+      ? `\n\nSilakan transfer pelunasan sebesar *${formatPrice(remainingPayment)}* dan kirim bukti transfer ke chat ini ya.`
+      : `\n\nSetelah transfer DP, kirim bukti transfer + foto KTP ke chat ini ya.`;
+
+    detailRekeningStr = `\n\n*DETAIL REKENING*\n- Bank          : ${bankName}\n- No. Rekening  : ${accountNumber}\n- Atas Nama     : ${accountName}${instruksiTransfer}`;
+  }
+
+  const message = `
 *SELAMAT BERGABUNG DENGAN NEJTRIP!*
 
 Halo Kak ${participant.full_name || 'Peserta'},
@@ -330,80 +370,14 @@ Terima kasih sudah mendaftar trip bersama kami. Berikut data pendaftaranmu:
 - Tanggal       : ${formatDate(trip.start_date, { format: 'long' })} - ${formatDate(trip.end_date, { format: 'long' })}
 - Meeting Point : ${participant.meeting_point || 'Akan diinformasikan'}
 
-${rincianBiaya}
-
-*CARA BOOKING TANGGAL*
-Tanggal keberangkatanmu baru terkunci (fix) setelah DP minimal Rp1.000.000 diterima. Setelah DP masuk, kamu akan otomatis dimasukkan ke *grup keberangkatan*.
-
-*DETAIL REKENING*
-- Bank          : ${bankName}
-- No. Rekening  : ${accountNumber}
-- Atas Nama     : ${accountName}
-
-Setelah transfer DP, kirim bukti transfer + foto KTP ke chat ini ya.
+${rincianBiayaStr}${caraBookingStr}${detailRekeningStr}
 
 *PENTING*
-Pastikan data di atas sudah sesuai KTP. Kalau ada perubahan tanggal/data, langsung kabari kami di chat ini.
+Pastikan data Anda sudah sesuai KTP. Kalau ada perubahan tanggal/data, langsung kabari kami di chat ini.
 
 Ditunggu ya, Kak! 🚢
 `.trim();
-    return encodeURIComponent(message);
-  }
 
-  const packagePrice = Number(participant.package_price || 0);
-  const dpAmount = Number(participant.dp_amount || 0);
-  const additionalChargesArray = participant.additional_charges || [];
-  const totalAdditionalCharges = Array.isArray(additionalChargesArray)
-    ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
-    : 0;
-  const grandTotal = packagePrice + totalAdditionalCharges;
-  const remainingPayment = grandTotal - dpAmount;
-  // Build additional charges text
-  let additionalChargesText = '';
-  if (totalAdditionalCharges > 0 && Array.isArray(additionalChargesArray)) {
-    additionalChargesText = '\n\n*BIAYA TAMBAHAN*\n' + 
-      additionalChargesArray
-        .map(charge => `• ${charge.description}: ${formatPrice(charge.amount)}`)
-        .join('\n');
-  }
-  // Build payment info section
-  let paymentInfo = `*RINCIAN BIAYA*
-• Harga Paket: ${formatPrice(packagePrice)}${additionalChargesText}
-• Total Tagihan: ${formatPrice(grandTotal)}`;
-  if (dpAmount > 0) {
-    paymentInfo += `\n• DP Dibayar: ${formatPrice(dpAmount)}`;
-  }
-  if (!isLunas && remainingPayment > 0) {
-    paymentInfo += `\n• Sisa Pembayaran: ${formatPrice(remainingPayment)}`;
-  }
-  paymentInfo += `\n• Status Pembayaran: ${participant.participant_status}`;
-  if (!isLunas && participant.payment_deadline) {
-    paymentInfo += `\n• Deadline Pelunasan: ${formatDate(participant.payment_deadline, { format: 'long' })}`;
-  }
-  // Build bank details section (only if not lunas)
-  let bankDetails = '';
-  if (!isLunas && remainingPayment > 0) {
-    bankDetails = `
-*DETAIL REKENING PEMBAYARAN*
-• Bank: BRI (Bank Rakyat Indonesia)
-• Nama: Fitra Baadilla
-• No. Rekening: 4866 0102 3156 539
-Silakan transfer pembayaran sebesar *${formatPrice(remainingPayment)}* dan kirimkan bukti transfer ke nomor ini.`;
-  }
-  const message = `
-*SELAMAT BERGABUNG DENGAN NEJTRIP!*
-Halo ${participant.full_name},
-Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi lengkap Anda:
-*DATA PESERTA*
-• Nama: ${participant.full_name}
-• Trip: ${trip.trip_name}
-• Tanggal: ${formatDate(trip.start_date, { format: 'long' })} - ${formatDate(trip.end_date, { format: 'long' })}
-• Meeting Point: ${participant.meeting_point || 'Akan diinformasikan'}
-${paymentInfo}${bankDetails}
-*PENTING*
-Pastikan data Anda sudah benar. Jika ada perubahan atau sudah melakukan pembayaran, segera hubungi kami melalui chat ini.
-Terima kasih dan sampai jumpa di trip! 🚀
-`.trim();
   return encodeURIComponent(message);
 }
 export function formatMessageItineraryUpdate(trip, itineraries) {

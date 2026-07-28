@@ -26,6 +26,37 @@ export function ChatPreviewModal({
     }
   };
 
+  const renderFormattedMessage = (text) => {
+    if (!text) return null;
+    const lines = String(text).split('\n');
+    return lines.map((line, lineIdx) => {
+      const parts = [];
+      let lastIdx = 0;
+      const boldRegex = /\*([^*]+)\*/g;
+      let match;
+      while ((match = boldRegex.exec(line)) !== null) {
+        if (match.index > lastIdx) {
+          parts.push(line.substring(lastIdx, match.index));
+        }
+        parts.push(
+          <strong key={`${lineIdx}-${match.index}`} style={{ fontWeight: 700, color: '#111827' }}>
+            {match[1]}
+          </strong>
+        );
+        lastIdx = boldRegex.lastIndex;
+      }
+      if (lastIdx < line.length) {
+        parts.push(line.substring(lastIdx));
+      }
+      return (
+        <React.Fragment key={lineIdx}>
+          {parts.length > 0 ? parts : line}
+          {lineIdx < lines.length - 1 && '\n'}
+        </React.Fragment>
+      );
+    });
+  };
+
   return (
     <div
       style={{
@@ -119,7 +150,7 @@ export function ChatPreviewModal({
             wordBreak: 'break-word',
           }}
         >
-          {readableMessage}
+          {renderFormattedMessage(readableMessage)}
         </div>
 
         {/* Footer */}
