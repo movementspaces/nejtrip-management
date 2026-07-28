@@ -40,6 +40,7 @@ const s = {
     border: '1.5px solid #e5e7eb',
     borderRadius: 16,
     overflow: 'hidden',
+    marginBottom: 24,
   },
   toolbar: {
     alignItems: 'center',
@@ -80,7 +81,7 @@ const s = {
     outline: 'none',
     fontFamily: 'inherit',
   },
-  wrap: { overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' },
+  wrap: { overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 330px)' },
   table: { borderCollapse: 'collapse', width: '100%', minWidth: 640 },
   th: {
     background: '#f9fafb',
@@ -177,11 +178,26 @@ export function TablePanel({
   };
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortField, setSortField] = useState('');
+  const [sortOrder, setSortOrder] = useState('asc');
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const sortedRows = useMemo(() => {
+    if (!sortField) return filteredRows;
+    return [...filteredRows].sort((a, b) => {
+      let valA = a[sortField] ?? '';
+      let valB = b[sortField] ?? '';
+      if (typeof valA === 'string') valA = valA.toLowerCase();
+      if (typeof valB === 'string') valB = valB.toLowerCase();
+      if (valA < valB) return sortOrder === 'asc' ? -1 : 1;
+      if (valA > valB) return sortOrder === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }, [filteredRows, sortField, sortOrder]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / pageSize));
   const validPage = Math.min(currentPage, totalPages);
-  const paginatedRows = filteredRows.slice((validPage - 1) * pageSize, validPage * pageSize);
+  const paginatedRows = sortedRows.slice((validPage - 1) * pageSize, validPage * pageSize);
 
   return (
     <section style={s.panel}>
@@ -191,6 +207,52 @@ export function TablePanel({
           <p style={s.toolbarSub}>{filteredRows.length} dari {currentRows.length} record</p>
         </div>
         <div style={s.toolbarRight}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <select
+              value={sortField}
+              onChange={(e) => {
+                setSortField(e.target.value);
+                setCurrentPage(1);
+              }}
+              style={{
+                background: '#f9fafb',
+                border: '1.5px solid #e5e7eb',
+                borderRadius: 8,
+                padding: '6px 10px',
+                fontSize: 12,
+                color: '#374151',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              <option value="">Urutkan (Default)</option>
+              {active.columns.slice(0, activeKey === 'participants' ? 8 : 9).map(col => (
+                <option key={col.name} value={col.name}>{col.label}</option>
+              ))}
+            </select>
+            {sortField && (
+              <button
+                type="button"
+                onClick={() => setSortOrder(o => o === 'asc' ? 'desc' : 'asc')}
+                title={sortOrder === 'asc' ? 'Urutan: Naik (A-Z / 0-9)' : 'Urutan: Turun (Z-A / 9-0)'}
+                style={{
+                  background: '#eff6ff',
+                  border: '1.5px solid #bfdbfe',
+                  borderRadius: 8,
+                  padding: '6px 10px',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: '#1d4ed8',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                {sortOrder === 'asc' ? '↑ A-Z' : '↓ Z-A'}
+              </button>
+            )}
+          </div>
           <button style={s.addBtn} onClick={onOpenCreateModal} type="button">
             + Tambah Data
           </button>
@@ -218,7 +280,29 @@ export function TablePanel({
             <tr>
               {/* Show 8 columns for participants, 9 for others */}
               {active.columns.slice(0, activeKey === 'participants' ? 8 : 9).map(col => (
-                <th key={col.name} style={s.th}>{col.label}</th>
+                <th
+                  key={col.name}
+                  style={{ ...s.th, cursor: 'pointer', userSelect: 'none' }}
+                  onClick={() => {
+                    if (sortField === col.name) {
+                      if (sortOrder === 'asc') setSortOrder('desc');
+                      else setSortField('');
+                    } else {
+                      setSortField(col.name);
+                      setSortOrder('asc');
+                    }
+                    setCurrentPage(1);
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <span>{col.label}</span>
+                    {sortField === col.name && (
+                      <span style={{ color: '#1e9dbf', fontWeight: 'bold' }}>
+                        {sortOrder === 'asc' ? '↑' : '↓'}
+                      </span>
+                    )}
+                  </div>
+                </th>
               ))}
               <th style={s.th}>Aksi</th>
             </tr>
@@ -381,9 +465,9 @@ export function TablePanel({
           fontSize: 13,
           color: '#4b5563',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span>
-              Menampilkan {Math.min(filteredRows.length, (validPage - 1) * pageSize + 1)}–{Math.min(filteredRows.length, validPage * pageSize)} dari {filteredRows.length} data
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ whiteSpace: 'nowrap' }}>
+              Menampilkan {Math.min(filteredRows.length, (validPage - 1) * pageSize + 1)} - {Math.min(filteredRows.length, validPage * pageSize)} dari {filteredRows.length} data
             </span>
             <select
               value={pageSize}
@@ -401,6 +485,7 @@ export function TablePanel({
                 cursor: 'pointer',
               }}
             >
+              <option value={10}>10 / hal</option>
               <option value={15}>15 / hal</option>
               <option value={30}>30 / hal</option>
               <option value={50}>50 / hal</option>

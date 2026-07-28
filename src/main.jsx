@@ -1802,7 +1802,7 @@ function App() {
       <section className={`
         bg-gradient-to-br from-gray-50 to-gray-100 
         flex flex-col gap-3 min-w-0 overflow-y-auto
-        ${isMobile ? 'px-4 py-4 h-[calc(100vh-64px)]' : 'p-6 h-screen'}
+        ${isMobile ? 'px-4 py-4 pb-12 h-[calc(100vh-64px)]' : 'p-6 pb-16 h-screen'}
       `}>
 
         {/* Topbar */}

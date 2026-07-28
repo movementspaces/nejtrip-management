@@ -596,7 +596,7 @@ export function ExpensesPanel({
         </div>
 
         {/* Detail Table */}
-        <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' }}>
+        <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 330px)' }}>
           <table style={s.detailTable}>
             <thead>
               <tr>
