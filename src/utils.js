@@ -265,26 +265,11 @@ export function toWhatsAppUrl(phone, message, participant, trip) {
   // Remove leading + for wa.me URL
   const phoneNumber = normalized.replace(/^\+/, '');
   // If participant and trip are provided, use formatted message
-  let text = message || 'Halo, ada yang bisa saya bantu?';
   if (participant && trip) {
-    text = `
-🎉 *Selamat bergabung dengan Nejtrip!*
-Halo ${participant.full_name},
-Terima kasih telah mendaftar perjalanan kami! Berikut adalah informasi penting Anda:
-📋 *DATA PESERTA*
-• Nama: ${participant.full_name}
-• Trip: ${trip.trip_name}
-• Tanggal: ${formatDate(trip.start_date, { format: 'long' })} - ${formatDate(trip.end_date, { format: 'long' })}
-• Meeting Point: ${participant.meeting_point}
-💰 *INFORMASI PEMBAYARAN*
-• Harga Paket: Rp ${Number(participant.package_price || 0).toLocaleString('id-ID')}
-• Status: ${participant.participant_status}
-• Deadline Pembayaran: ${participant.payment_deadline ? formatDate(participant.payment_deadline, { format: 'long' }) : 'Hubungi kami'}
-⚠️ *PENTING*
-Pastikan data Anda sudah benar. Jika ada perubahan, segera hubungi kami melalui chat ini.
-Terima kasih dan sampai jumpa di trip! 🚀
-`.trim();
+    const encodedText = formatMessageNewParticipant(participant, trip);
+    return `https://wa.me/${phoneNumber}?text=${encodedText}`;
   }
+  const text = message || 'Halo, ada yang bisa saya bantu?';
   const encodedText = encodeURIComponent(text);
   return `https://wa.me/${phoneNumber}?text=${encodedText}`;
 }
@@ -308,7 +293,63 @@ export function openWhatsAppLink(url) {
   return true;
 }
 export function formatMessageNewParticipant(participant, trip) {
-  const isLunas = String(participant.participant_status || '').toLowerCase() === 'lunas';
+  const statusStr = String(participant.participant_status || '').toLowerCase().trim();
+  const isLunas = statusStr === 'lunas';
+  const isDP = statusStr === 'dp';
+  const formatPrice = (price) => `Rp ${Number(price || 0).toLocaleString('id-ID')}`;
+
+  if (!isDP && !isLunas) {
+    const packagePrice = Number(participant.package_price || trip.package_price || 0);
+    const additionalChargesArray = participant.additional_charges || [];
+    const totalAdditionalCharges = Array.isArray(additionalChargesArray)
+      ? additionalChargesArray.reduce((sum, charge) => sum + Number(charge.amount || 0), 0)
+      : 0;
+    const grandTotal = packagePrice + totalAdditionalCharges;
+
+    let rincianBiaya = `*RINCIAN BIAYA*\n- Harga Paket   : ${formatPrice(grandTotal)}`;
+    if (totalAdditionalCharges > 0) {
+      rincianBiaya = `*RINCIAN BIAYA*\n- Harga Paket   : ${formatPrice(packagePrice)}\n- Biaya Tambahan : ${formatPrice(totalAdditionalCharges)}\n- Total Tagihan  : ${formatPrice(grandTotal)}`;
+    }
+    rincianBiaya += `\n- DP Minimal    : Rp 1.000.000\n- Sisa Pelunasan: ${formatPrice(Math.max(0, grandTotal - 1000000))}\n- Status        : *SEGERA LAKUKAN DP*`;
+
+    const isPelni = (trip.trip_type && trip.trip_type.includes('Pelni')) || (trip.trip_name && trip.trip_name.includes('Pelni'));
+    const bankName = isPelni ? 'Bank Jago' : 'BRI';
+    const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
+    const accountNumber = isPelni ? '1004 1864 6434' : '4866 0102 3156 539';
+
+    const message = `
+*SELAMAT BERGABUNG DENGAN NEJTRIP!*
+
+Halo Kak ${participant.full_name || 'Peserta'},
+Terima kasih sudah mendaftar trip bersama kami. Berikut data pendaftaranmu:
+
+*DATA PESERTA*
+- Nama          : ${participant.full_name || '-'}
+- NIK           : ${participant.id_number || '-'}
+- Trip          : ${trip.trip_name || '-'}
+- Tanggal       : ${formatDate(trip.start_date, { format: 'long' })} - ${formatDate(trip.end_date, { format: 'long' })}
+- Meeting Point : ${participant.meeting_point || 'Akan diinformasikan'}
+
+${rincianBiaya}
+
+*CARA BOOKING TANGGAL*
+Tanggal keberangkatanmu baru terkunci (fix) setelah DP minimal Rp1.000.000 diterima. Setelah DP masuk, kamu akan otomatis dimasukkan ke *grup keberangkatan*.
+
+*DETAIL REKENING*
+- Bank          : ${bankName}
+- No. Rekening  : ${accountNumber}
+- Atas Nama     : ${accountName}
+
+Setelah transfer DP, kirim bukti transfer + foto KTP ke chat ini ya.
+
+*PENTING*
+Pastikan data di atas sudah sesuai KTP. Kalau ada perubahan tanggal/data, langsung kabari kami di chat ini.
+
+Ditunggu ya, Kak! 🚢
+`.trim();
+    return encodeURIComponent(message);
+  }
+
   const packagePrice = Number(participant.package_price || 0);
   const dpAmount = Number(participant.dp_amount || 0);
   const additionalChargesArray = participant.additional_charges || [];
@@ -317,8 +358,6 @@ export function formatMessageNewParticipant(participant, trip) {
     : 0;
   const grandTotal = packagePrice + totalAdditionalCharges;
   const remainingPayment = grandTotal - dpAmount;
-  // Format price helper
-  const formatPrice = (price) => `Rp ${Number(price || 0).toLocaleString('id-ID')}`;
   // Build additional charges text
   let additionalChargesText = '';
   if (totalAdditionalCharges > 0 && Array.isArray(additionalChargesArray)) {

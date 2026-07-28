@@ -1866,7 +1866,7 @@
             if (mepos.length > 0) {
               html += `<div class="card">
                 <div class="card-title">Meeting Point (MEPO)</div>
-                <div style="font-size:12px;color:var(--gray-400);margin-bottom:12px">Pilih titik kumpul yang Anda inginkan</div>
+                <div style="font-size:12px;color:var(--gray-400);margin-bottom:12px">Pilih start point yang Anda inginkan</div>
                 <div class="package-grid">
               `;
               mepos.forEach(mepo => {
@@ -1886,7 +1886,7 @@
                       <div class="pkg-radio"></div>
                       <div>
                         <div class="pkg-name">${mepoName}${badge}</div>
-                        <div class="pkg-mepo">Titik Kumpul</div>
+                        <div class="pkg-mepo">Start Point</div>
                       </div>
                     </div>
                     <div style="display:flex;align-items:center">
@@ -1936,7 +1936,7 @@
                 : 'Tanggal belum ditentukan';
                 
               const booked = participantCounts[trip.id] || 0;
-              const quotaBadge = booked > 0 ? `Booking masuk: ${booked}` : (trip.quota ? `Kuota: ${trip.quota}` : '');
+              const quotaBadge = booked > 0 ? `Booking masuk: ${booked}` : (trip.quota ? `Available: ${trip.quota}` : '');
               const tripDetail = [trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ');
               const basePrice = trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : null;
               const priceStr = basePrice ? 'Rp ' + Number(basePrice).toLocaleString('id-ID') : '';
@@ -2105,12 +2105,7 @@
       const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
       const total = basePrice ? basePrice * state.persons.length : 0;
       
-      let dpAmount = 0;
-      if (state.transport === 'Via Pelni') {
-        dpAmount = 1500000 * state.persons.length;
-      } else {
-        dpAmount = total * 0.3;
-      }
+      let dpAmount = 1000000 * state.persons.length;
 
       let tripDisplay = '';
       if (trip) {
@@ -2175,7 +2170,7 @@
             <div class="pkg-radio"></div>
             <div>
               <div class="pkg-name">Down Payment (DP)</div>
-              <div class="pkg-mepo">Mulai dari ${state.transport === 'Via Pelni' ? 'Rp 1.500.000/orang' : '30% dari total'}</div>
+              <div class="pkg-mepo">Minimal Rp 1.000.000/orang</div>
             </div>
           </div>
         </label>
@@ -2239,12 +2234,7 @@
       const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
       const total = basePrice ? basePrice * state.persons.length : 0;
       
-      let dpAmount = 0;
-      if (state.transport === 'Via Pelni') {
-        dpAmount = 1500000 * state.persons.length;
-      } else {
-        dpAmount = total * 0.3;
-      }
+      let dpAmount = 1000000 * state.persons.length;
 
       const waMsg = encodeURIComponent(
         `Halo Nejtrip! Saya baru saja mendaftar trip via form online.\n\n` +
@@ -2493,12 +2483,7 @@
         
         const basePrice = state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : 0;
         const total = basePrice ? basePrice * state.persons.length : 0;
-        let dpAmount = 0;
-        if (state.transport === 'Via Pelni') {
-          dpAmount = 1500000 * state.persons.length;
-        } else {
-          dpAmount = total * 0.3;
-        }
+        let dpAmount = 1000000 * state.persons.length;
 
         const buildRows = (includeNewCols) => state.persons.map((p, i) => {
           const base = {
@@ -2694,7 +2679,7 @@
     const TNC_PELNI = `
       <div style="font-weight:700;margin-bottom:12px;color:var(--gray-900);font-size:15px">Pemberitahuan Pembelian</div>
       <ul style="padding-left:16px;margin:0;display:flex;flex-direction:column;gap:10px;text-align:justify">
-        <li>Diperlukan uang muka (DP) sebesar Rp 1.500.000/orang, dengan sisa saldo perjalanan jatuh tempo selambat-lambatnya pada saat kedatangan di titik pertemuan.</li>
+        <li>Diperlukan uang muka (DP) sebesar Rp 1.000.000/orang, dengan sisa saldo perjalanan jatuh tempo selambat-lambatnya pada saat kedatangan di titik pertemuan.</li>
         <li>Jika terjadi pembatalan paket wisata, pengembalian uang muka tergantung pada waktu pemberitahuan pembatalan: 75% dikembalikan jika dikonfirmasi setidaknya 15 hari sebelum keberangkatan (H-15), dan 25% dikembalikan jika dikonfirmasi dalam waktu 15 hari keberangkatan. Pembatalan mengenai peningkatan fasilitas opsional (misalnya, hotel, kapal, dll.) tunduk pada syarat dan ketentuan dari masing-masing penyedia pihak ketiga.</li>
         <li>Penundaan atau pembatalan transportasi antara Ambon dan Banda dapat terjadi karena faktor-faktor seperti bencana alam, kondisi cuaca, kerusuhan sipil, wabah penyakit, peraturan pemerintah, dll. Dalam kasus seperti itu, bantuan akan diberikan untuk menyesuaikan rencana perjalanan ke tujuan alternatif atau untuk memilih perahu atau jadwal penerbangan berikutnya yang tersedia; jika tidak ada pilihan yang sesuai, 85% dari total biaya perjalanan akan dikembalikan.</li>
         <li>Peserta bertanggung jawab penuh atas keterlambatan yang mereka alami.</li>
