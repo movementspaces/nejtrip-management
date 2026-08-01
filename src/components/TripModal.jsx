@@ -5,25 +5,47 @@ const BLUE   = '#1e9dbf';
 const ORANGE = '#f5921e';
 
 // ── Struktur hierarki dari diagram ─────────────────────────────────────────
+const SHARED_DURATIONS = {
+  'Via Pelni':    ['5D4N', '4D3N', '3D2N'],
+  'Via Fastboat': ['4D3N'],
+  'Via Pesawat':  ['3D2N'],
+};
+
+const SHARED_MEPOS = {
+  'Via Pelni:5D4N':    ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda Neira'],
+  'Via Pelni:4D3N':    ['Ambon', 'Banda Neira'],
+  'Via Pelni:3D2N':    ['Ambon', 'Banda Neira'],
+  'Via Fastboat:4D3N': ['Ambon (Executive)', 'Ambon (VIP)', 'Ambon (Premium)', 'Banda Neira'],
+  'Via Pesawat:3D2N':  ['Ambon', 'Banda Neira'],
+};
+
+// Private Trip: start point selalu Banda Neira
+const PRIVATE_MEPOS = Object.fromEntries(
+  Object.keys(SHARED_MEPOS).map(k => [k, ['Banda Neira']])
+);
+
+const TRANSPORTS = ['Via Pelni', 'Via Fastboat', 'Via Pesawat'];
+
 const TRIP_STRUCTURE = {
   'Open Trip': {
-    transports: ['Via Pelni', 'Via Fastboat', 'Via Pesawat'],
-    durations: {
-      'Via Pelni':    ['5D4N', '4D3N', '3D2N'],
-      'Via Fastboat': ['4D3N'],
-      'Via Pesawat':  ['3D2N'],
-    },
-    mepos: {
-      'Via Pelni:5D4N':    ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda Neira'],
-      'Via Pelni:4D3N':    ['Ambon', 'Banda Neira'],
-      'Via Pelni:3D2N':    ['Ambon', 'Banda Neira'],
-      'Via Fastboat:4D3N': ['Ambon (Executive)', 'Ambon (VIP)', 'Ambon (Premium)', 'Banda Neira'],
-      'Via Pesawat:3D2N':  ['Ambon', 'Banda Neira'],
-    },
+    transports: TRANSPORTS,
+    durations:  SHARED_DURATIONS,
+    mepos:      SHARED_MEPOS,
   },
   'Private Trip': {
-    mepos: ['Ambon'],
+    transports: TRANSPORTS,
+    durations:  SHARED_DURATIONS,
+    mepos:      PRIVATE_MEPOS,
   },
+};
+
+// Harga Private Trip per orang (berdasarkan jumlah peserta)
+const PRIVATE_TRIP_PRICES = {
+  '1 Orang': 6900000,
+  '2 Orang': 4500000,
+  '3 Orang': 4000000,
+  '4 Orang': 3700000,
+  '5 Orang': 3500000,
 };
 
 const DEFAULT_MEPO_PRICES = {
@@ -264,17 +286,21 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
   useEffect(() => { if (isEdit) return; setTransport(''); setDuration(''); }, [category, isEdit]);
   useEffect(() => { if (isEdit) return; setDuration(''); }, [transport, isEdit]);
 
-  // Auto-fill default MEPO prices when transport and duration change (add mode only)
+  // Auto-fill default MEPO prices untuk Open Trip saja
   useEffect(() => {
     if (isEdit || !category || category === 'Private Trip') return;
     if (transport && duration) {
       const key = `${transport}:${duration}`;
       const defaults = DEFAULT_MEPO_PRICES[key];
-      if (defaults) {
-        setMepoPrices(defaults);
-      }
+      if (defaults) setMepoPrices(defaults);
     }
   }, [transport, duration, category, isEdit]);
+
+  // Auto-fill harga Private Trip (per jumlah orang) saat category = Private Trip
+  useEffect(() => {
+    if (isEdit || category !== 'Private Trip') return;
+    setMepoPrices({ ...PRIVATE_TRIP_PRICES });
+  }, [category, isEdit]);
 
   // Auto-generate trip_code from selections (add mode only)
   useEffect(() => {
@@ -290,17 +316,13 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
   const struct = TRIP_STRUCTURE[category];
   const transportOptions = struct?.transports || [];
   const durationOptions  = (struct?.durations?.[transport]) || [];
-  const mepoOptions = category === 'Private Trip'
-    ? TRIP_STRUCTURE['Private Trip'].mepos
-    : (struct?.mepos?.[`${transport}:${duration}`] || []);
+  const mepoOptions      = struct?.mepos?.[`${transport}:${duration}`] || [];
 
   function handleSubmit(e) {
     e.preventDefault();
     if (!category) return alert('Pilih Jenis Trip (Open / Private)');
-    if (category === 'Open Trip') {
-      if (!transport) return alert('Pilih transportasi');
-      if (!duration)  return alert('Pilih durasi');
-    }
+    if (!transport) return alert('Pilih transportasi');
+    if (!duration)  return alert('Pilih durasi');
     if (!tripName.trim()) return alert('Isi Nama Trip');
 
     const cleanedMepoPrices = {};
@@ -310,8 +332,8 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
 
     const payload = {
       trip_category: category,
-      trip_type: category === 'Open Trip' ? transport : 'Private',
-      duration: category === 'Open Trip' ? duration : (duration || ''),
+      trip_type: transport,
+      duration: duration || '',
       meeting_point: mepoOptions.length ? mepoOptions.join(', ') : null,
       trip_name: tripName.trim(),
       trip_code: tripCode,
@@ -372,8 +394,8 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
               </div>
             </div>
 
-            {/* STEP 2 — Transportasi (Open Trip only) */}
-            {category === 'Open Trip' && (
+            {/* STEP 2 — Transportasi */}
+            {category && (
               <div style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
                   <span style={s.stepBadge}>2</span>
@@ -387,8 +409,8 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
               </div>
             )}
 
-            {/* STEP 3 — Durasi (Open Trip + transport selected) */}
-            {category === 'Open Trip' && transport && (
+            {/* STEP 3 — Durasi */}
+            {category && transport && (
               <div style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
                   <span style={s.stepBadge}>3</span>
@@ -417,17 +439,26 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
               </div>
             )}
 
-            {/* Info MEPO — tampil setelah durasi dipilih (tidak wajib dipilih admin) */}
-            {((category === 'Open Trip' && duration) || category === 'Private Trip') && mepoOptions.length > 0 && (
+            {/* Info MEPO — tampil setelah durasi dipilih */}
+            {duration && mepoOptions.length > 0 && (
               <div style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                  <span style={{ ...s.stepBadge, background: ORANGE }}>
-                    {category === 'Open Trip' ? '4' : '2'}
-                  </span>
-                  <span style={{ fontWeight: 700, fontSize: 13, color: '#111827' }}>MEPO Tersedia</span>
-                  <span style={{ marginLeft: 8, fontSize: 11, color: '#6b7280', fontWeight: 500 }}>
-                    — dipilih peserta saat booking
-                  </span>
+                  <span style={{ ...s.stepBadge, background: ORANGE }}>4</span>
+                  {category === 'Private Trip' ? (
+                    <>
+                      <span style={{ fontWeight: 700, fontSize: 13, color: '#111827' }}>Start Point</span>
+                      <span style={{ marginLeft: 8, fontSize: 11, color: ORANGE, fontWeight: 600, background: '#fff7ed', border: '1px solid #fcd9a0', borderRadius: 5, padding: '1px 7px' }}>
+                        Fixed — hanya Banda Neira
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span style={{ fontWeight: 700, fontSize: 13, color: '#111827' }}>MEPO Tersedia</span>
+                      <span style={{ marginLeft: 8, fontSize: 11, color: '#6b7280', fontWeight: 500 }}>
+                        — dipilih peserta saat booking
+                      </span>
+                    </>
+                  )}
                 </div>
                 <div style={{
                   background: '#fff7ed',
@@ -451,23 +482,7 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
               </div>
             )}
 
-            {/* Private Trip — durasi custom */}
-            {category === 'Private Trip' && (
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ ...s.stepBadge, background: '#6b7280' }}>3</span>
-                  <span style={{ fontWeight: 700, fontSize: 13, color: '#111827' }}>Durasi (Custom)</span>
-                </div>
-                <input
-                  style={s.input}
-                  value={duration}
-                  onChange={e => setDuration(e.target.value)}
-                  placeholder="cth: 5D4N, 7 hari, dll"
-                  onFocus={e => e.target.style.borderColor = BLUE}
-                  onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-                />
-              </div>
-            )}
+
 
             {/* Divider sebelum detail */}
             {category && <div style={s.divider} />}
@@ -523,9 +538,11 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
                   </div>
                 </div>
 
-                {mepoOptions.length > 0 && (
+                {/* Harga Open Trip — per Meeting Point */}
+                {category === 'Open Trip' && mepoOptions.length > 0 && (
                   <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1.5px dashed #e5e7eb' }}>
-                    <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 10 }}>Harga per Meeting Point</p>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 4 }}>Harga per Meeting Point</p>
+                    <p style={{ fontSize: 11, color: '#6b7280', marginBottom: 10 }}>Harga otomatis terisi, bisa diubah manual</p>
                     <div style={s.grid2}>
                       {mepoOptions.map(m => (
                         <div key={m}>
@@ -534,6 +551,36 @@ export function TripModal({ isOpen, onClose, onSubmit, loading, existingTrips = 
                             value={mepoPrices[m] ? Number(mepoPrices[m]).toLocaleString('id-ID') : ''}
                             onChange={e => setMepoPrices({ ...mepoPrices, [m]: e.target.value.replace(/\D/g, '') })}
                             placeholder="mis: 3.500.000"
+                            onFocus={e => e.target.style.borderColor = BLUE}
+                            onBlur={e => e.target.style.borderColor = '#e5e7eb'} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Harga Private Trip — per jumlah orang, start point: Banda Neira */}
+                {category === 'Private Trip' && (
+                  <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1.5px dashed #e5e7eb' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', margin: 0 }}>Harga per Orang</p>
+                      <span style={{
+                        fontSize: 11, fontWeight: 600, color: ORANGE,
+                        background: '#fff7ed', border: '1px solid #fcd9a0',
+                        borderRadius: 6, padding: '2px 8px'
+                      }}>📍 Start: Banda Neira</span>
+                    </div>
+                    <p style={{ fontSize: 11, color: '#6b7280', marginBottom: 10 }}>
+                      Harga bervariasi sesuai jumlah peserta dalam satu rombongan
+                    </p>
+                    <div style={s.grid2}>
+                      {Object.keys(PRIVATE_TRIP_PRICES).map(slot => (
+                        <div key={slot}>
+                          <FieldLabel>{slot}</FieldLabel>
+                          <input style={s.input} type="text"
+                            value={mepoPrices[slot] ? Number(mepoPrices[slot]).toLocaleString('id-ID') : ''}
+                            onChange={e => setMepoPrices({ ...mepoPrices, [slot]: e.target.value.replace(/\D/g, '') })}
+                            placeholder="mis: 6.900.000"
                             onFocus={e => e.target.style.borderColor = BLUE}
                             onBlur={e => e.target.style.borderColor = '#e5e7eb'} />
                         </div>

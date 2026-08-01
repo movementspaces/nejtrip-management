@@ -6,11 +6,22 @@ import { X, Plus, Trash2, Users, User } from 'lucide-react';
  * Supports:
  * - Solo mode: Add one participant
  * - Group mode: Add multiple participants with shared group_id and optional group_name
+ *   - Group mode: DP/status/deadline is set ONCE at group level (from registrant)
+ *   - All group members automatically inherit the same dp_amount & participant_status
  */
 export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCancel, trips }) {
   const [selectedTrip, setSelectedTrip] = useState(initialTrip);
   const [isGroupMode, setIsGroupMode] = useState(false);
   const [groupName, setGroupName] = useState('');
+
+  // Group-level shared fields (diisi oleh pendaftar/perwakilan)
+  const [groupRegistrantEmail, setGroupRegistrantEmail] = useState('');
+  const [groupRegistrantPhone, setGroupRegistrantPhone] = useState('');
+  const [groupStatus, setGroupStatus] = useState('Isi formulir');
+  const [groupDpAmount, setGroupDpAmount] = useState('');
+  const [groupDeadline, setGroupDeadline] = useState('');
+  const [groupMeetingPoint, setGroupMeetingPoint] = useState('');
+
   const [participants, setParticipants] = useState([createEmptyParticipant()]);
 
   function createEmptyParticipant() {
@@ -75,19 +86,46 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     // Generate group_id if group mode
     const group_id = isGroupMode ? crypto.randomUUID() : null;
 
-    // Prepare data
+    let finalParticipants;
+
+    if (isGroupMode) {
+      // ── Mode GRUP: DP/status/deadline/mepo dari pendaftar, diterapkan ke semua peserta ──
+      const sharedDp = parseRupiah(groupDpAmount);
+      finalParticipants = validParticipants.map((p, idx) => ({
+        ...p,
+        group_id,
+        group_name: groupName.trim() || null,
+        // Peserta pertama = perwakilan, pakai email & no HP pendaftar
+        email: idx === 0 ? (groupRegistrantEmail.trim() || null) : null,
+        phone: idx === 0 ? (groupRegistrantPhone.trim() || p.phone) : p.phone,
+        // Semua peserta dapat status & DP dari pendaftar
+        participant_status: groupStatus,
+        dp_amount: sharedDp,
+        payment_deadline: groupDeadline || null,
+        meeting_point: groupMeetingPoint || p.meeting_point,
+        package_price: parseRupiah(p.package_price),
+        additional_charges: p.additional_charges || [],
+        // Flag: ini pendaftar/perwakilan (hanya peserta pertama)
+        is_registrant: idx === 0,
+      }));
+    } else {
+      // ── Mode SOLO: seperti biasa ──
+      finalParticipants = validParticipants.map(p => ({
+        ...p,
+        group_id: null,
+        group_name: null,
+        package_price: parseRupiah(p.package_price),
+        dp_amount: parseRupiah(p.dp_amount),
+      }));
+    }
+
     const data = {
       trip_id: selectedTrip.id,
       is_group: isGroupMode,
       group_id,
       group_name: isGroupMode ? groupName.trim() || null : null,
-      participants: validParticipants.map(p => ({
-        ...p,
-        group_id,
-        group_name: isGroupMode ? groupName.trim() || null : null,
-        package_price: parseRupiah(p.package_price),
-        dp_amount: parseRupiah(p.dp_amount)
-      }))
+      registrant_email: isGroupMode ? (groupRegistrantEmail.trim() || null) : null,
+      participants: finalParticipants,
     };
 
     onSubmit(data);
@@ -179,7 +217,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       borderRadius: '6px',
       fontSize: '14px',
       outline: 'none',
-      transition: 'border-color 0.2s'
+      transition: 'border-color 0.2s',
+      boxSizing: 'border-box',
     },
     select: {
       width: '100%',
@@ -239,6 +278,16 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
       gap: '16px'
     },
+    grid2: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: '16px'
+    },
+    grid3: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: '16px'
+    },
     addBtn: {
       width: '100%',
       padding: '12px',
@@ -263,12 +312,35 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       color: '#374151', cursor: 'pointer', fontWeight: '500', minHeight: '40px', padding: '0 16px',
     },
     btnSubmit: {
-      background: `linear-gradient(135deg,#0ea5e9,#27b5d8)`, // using standard BLUE gradient
+      background: `linear-gradient(135deg,#0ea5e9,#27b5d8)`,
       border: 0, borderRadius: '9px', boxShadow: `0 2px 8px rgba(30,157,191,.25)`,
       color: '#fff', cursor: 'pointer', fontWeight: '600', minHeight: '40px', padding: '0 20px',
       transition: 'opacity .15s',
-    }
+    },
+    // Group registrant box
+    groupBox: {
+      background: '#fff7ed',
+      border: '1.5px solid #fcd9a0',
+      borderRadius: '10px',
+      padding: '16px 18px',
+      marginBottom: '20px',
+    },
+    groupBoxTitle: {
+      fontSize: '13px',
+      fontWeight: '700',
+      color: '#92400e',
+      marginBottom: '12px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+    },
   };
+
+  // ── Derive MEPO options from selected trip ──
+  const mepoStr = selectedTrip?.meeting_point || '';
+  const mepoOptions = mepoStr
+    ? mepoStr.split(',').map(m => m.trim()).filter(Boolean)
+    : [];
 
   return (
     <div style={s.overlay} onClick={(e) => e.target === e.currentTarget && onCancel()}>
@@ -290,7 +362,6 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                 onChange={(e) => {
                   const trip = trips.find(t => t.id === e.target.value);
                   setSelectedTrip(trip);
-                  // Update package_price for all participants when trip changes
                   setParticipants(participants.map(p => ({
                     ...p,
                     package_price: trip?.package_price || ''
@@ -330,32 +401,122 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
               </button>
             </div>
 
-            {/* Group Name (only if group mode) */}
+            {/* ── GROUP MODE: Info Grup + Data Pendaftar ── */}
             {isGroupMode && (
-              <div style={s.section}>
-                <label style={s.label}>Nama Group (Opsional)</label>
-                <input
-                  type="text"
-                  style={s.input}
-                  placeholder="Contoh: Keluarga Budi, Rombongan Jakarta"
-                  value={groupName}
-                  onChange={(e) => setGroupName(e.target.value)}
-                />
-              </div>
+              <>
+                {/* Nama Grup */}
+                <div style={s.section}>
+                  <label style={s.label}>Nama Group (Opsional)</label>
+                  <input
+                    type="text"
+                    style={s.input}
+                    placeholder="Contoh: Keluarga Budi, Rombongan Jakarta"
+                    value={groupName}
+                    onChange={(e) => setGroupName(e.target.value)}
+                  />
+                </div>
+
+                {/* Kotak data pendaftar/perwakilan */}
+                <div style={s.groupBox}>
+                  <p style={s.groupBoxTitle}>
+                    👤 Data Pendaftar / Perwakilan Grup
+                  </p>
+                  <p style={{ fontSize: 12, color: '#92400e', marginBottom: 14, marginTop: -4 }}>
+                    Email penagihan & invoice akan dikirim hanya ke pendaftar ini. Status DP berlaku untuk semua peserta.
+                  </p>
+
+                  <div style={s.grid2}>
+                    <div>
+                      <label style={s.label}>Email Pendaftar *</label>
+                      <input
+                        type="email"
+                        style={s.input}
+                        placeholder="email@contoh.com"
+                        value={groupRegistrantEmail}
+                        onChange={(e) => setGroupRegistrantEmail(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label style={s.label}>No. HP Pendaftar</label>
+                      <input
+                        type="tel"
+                        style={s.input}
+                        placeholder="08xxx"
+                        value={groupRegistrantPhone}
+                        onChange={(e) => setGroupRegistrantPhone(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ ...s.grid3, marginTop: 12 }}>
+                    <div>
+                      <label style={s.label}>Status Pembayaran</label>
+                      <select
+                        style={s.select}
+                        value={groupStatus}
+                        onChange={(e) => setGroupStatus(e.target.value)}
+                      >
+                        <option value="Isi formulir">Isi formulir</option>
+                        <option value="DP">DP</option>
+                        <option value="Lunas">Lunas</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={s.label}>Nominal DP (per orang)</label>
+                      <input
+                        type="text"
+                        style={s.input}
+                        placeholder="0"
+                        value={formatRupiah(groupDpAmount)}
+                        onChange={(e) => setGroupDpAmount(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label style={s.label}>Deadline Bayar</label>
+                      <input
+                        type="date"
+                        style={s.input}
+                        value={groupDeadline}
+                        onChange={(e) => setGroupDeadline(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: 12 }}>
+                    <label style={s.label}>Meeting Point (semua peserta)</label>
+                    <select
+                      style={s.select}
+                      value={groupMeetingPoint}
+                      onChange={(e) => setGroupMeetingPoint(e.target.value)}
+                    >
+                      <option value="">Pilih meeting point</option>
+                      {mepoOptions.length > 0
+                        ? mepoOptions.map(m => <option key={m} value={m}>{m}</option>)
+                        : [
+                            'Jakarta','Surabaya','Makassar','Bau-Bau',
+                            'Ambon','Ambon (Executive)','Ambon (VIP)','Ambon (Premium)','Banda Neira'
+                          ].map(m => <option key={m} value={m}>{m}</option>)
+                      }
+                    </select>
+                  </div>
+                </div>
+              </>
             )}
 
-            {/* Participants */}
+            {/* Daftar Peserta */}
             <div style={s.section}>
               <div style={s.sectionTitle}>
                 <Users size={18} />
-                {isGroupMode ? `Peserta Group (${participants.length})` : 'Data Peserta'}
+                {isGroupMode ? `Daftar Peserta (${participants.length} orang)` : 'Data Peserta'}
               </div>
 
               {participants.map((p, idx) => (
                 <div key={idx} style={s.participantCard}>
                   <div style={s.participantHeader}>
                     <span style={s.participantNumber}>
-                      {isGroupMode ? `Peserta ${idx + 1}` : 'Peserta'}
+                      {isGroupMode
+                        ? `Peserta ${idx + 1}${idx === 0 ? ' (Pendaftar)' : ''}`
+                        : 'Peserta'}
                     </span>
                     {isGroupMode && participants.length > 1 && (
                       <button
@@ -378,7 +539,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                         placeholder="Nama lengkap"
                         value={p.full_name}
                         onChange={(e) => updateParticipant(idx, 'full_name', e.target.value)}
-                        required
+                        required={idx === 0}
                       />
                     </div>
 
@@ -393,16 +554,19 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                       />
                     </div>
 
-                    <div>
-                      <label style={s.label}>Telepon</label>
-                      <input
-                        type="tel"
-                        style={s.input}
-                        placeholder="08xxx"
-                        value={p.phone}
-                        onChange={(e) => updateParticipant(idx, 'phone', e.target.value)}
-                      />
-                    </div>
+                    {/* Phone & city hanya untuk solo, atau peserta tambahan di grup */}
+                    {(!isGroupMode || idx > 0) && (
+                      <div>
+                        <label style={s.label}>Telepon</label>
+                        <input
+                          type="tel"
+                          style={s.input}
+                          placeholder="08xxx"
+                          value={p.phone}
+                          onChange={(e) => updateParticipant(idx, 'phone', e.target.value)}
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <label style={s.label}>Kota</label>
@@ -426,56 +590,62 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                       />
                     </div>
 
-                    <div>
-                      <label style={s.label}>Meeting Point</label>
-                      <select
-                        style={s.select}
-                        value={p.meeting_point}
-                        onChange={(e) => updateParticipant(idx, 'meeting_point', e.target.value)}
-                      >
-                        <option value="">Pilih meeting point</option>
-                        <option value="Jakarta">Jakarta</option>
-                        <option value="Surabaya">Surabaya</option>
-                        <option value="Makassar">Makassar</option>
-                        <option value="Bau-Bau">Bau-Bau</option>
-                        <option value="Ambon">Ambon</option>
-                        <option value="Banda">Banda</option>
-                      </select>
-                    </div>
+                    {/* Meeting point & status hanya di solo mode; di grup sudah diisi di atas */}
+                    {!isGroupMode && (
+                      <>
+                        <div>
+                          <label style={s.label}>Meeting Point</label>
+                          <select
+                            style={s.select}
+                            value={p.meeting_point}
+                            onChange={(e) => updateParticipant(idx, 'meeting_point', e.target.value)}
+                          >
+                            <option value="">Pilih meeting point</option>
+                            {mepoOptions.length > 0
+                              ? mepoOptions.map(m => <option key={m} value={m}>{m}</option>)
+                              : [
+                                  'Jakarta','Surabaya','Makassar','Bau-Bau',
+                                  'Ambon','Ambon (Executive)','Ambon (VIP)','Ambon (Premium)','Banda Neira'
+                                ].map(m => <option key={m} value={m}>{m}</option>)
+                            }
+                          </select>
+                        </div>
 
-                    <div>
-                      <label style={s.label}>Status Pembayaran</label>
-                      <select
-                        style={s.select}
-                        value={p.participant_status}
-                        onChange={(e) => updateParticipant(idx, 'participant_status', e.target.value)}
-                      >
-                        <option value="Isi formulir">Isi formulir</option>
-                        <option value="DP">DP</option>
-                        <option value="Lunas">Lunas</option>
-                      </select>
-                    </div>
+                        <div>
+                          <label style={s.label}>Status Pembayaran</label>
+                          <select
+                            style={s.select}
+                            value={p.participant_status}
+                            onChange={(e) => updateParticipant(idx, 'participant_status', e.target.value)}
+                          >
+                            <option value="Isi formulir">Isi formulir</option>
+                            <option value="DP">DP</option>
+                            <option value="Lunas">Lunas</option>
+                          </select>
+                        </div>
 
-                    <div>
-                      <label style={s.label}>Nominal DP</label>
-                      <input
-                        type="text"
-                        style={s.input}
-                        placeholder="0"
-                        value={formatRupiah(p.dp_amount)}
-                        onChange={(e) => updateParticipant(idx, 'dp_amount', e.target.value)}
-                      />
-                    </div>
+                        <div>
+                          <label style={s.label}>Nominal DP</label>
+                          <input
+                            type="text"
+                            style={s.input}
+                            placeholder="0"
+                            value={formatRupiah(p.dp_amount)}
+                            onChange={(e) => updateParticipant(idx, 'dp_amount', e.target.value)}
+                          />
+                        </div>
 
-                    <div>
-                      <label style={s.label}>Deadline Bayar</label>
-                      <input
-                        type="date"
-                        style={s.input}
-                        value={p.payment_deadline}
-                        onChange={(e) => updateParticipant(idx, 'payment_deadline', e.target.value)}
-                      />
-                    </div>
+                        <div>
+                          <label style={s.label}>Deadline Bayar</label>
+                          <input
+                            type="date"
+                            style={s.input}
+                            value={p.payment_deadline}
+                            onChange={(e) => updateParticipant(idx, 'payment_deadline', e.target.value)}
+                          />
+                        </div>
+                      </>
+                    )}
 
                     <div>
                       <label style={s.checkboxLabel}>

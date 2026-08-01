@@ -1162,7 +1162,9 @@ function App() {
       
       showToast('success', 'Peserta Ditambahkan', successMsg);
 
-      // ── Kirim email notifikasi ke peserta & admin (fire-and-forget) ──
+      // ── Kirim email notifikasi ke admin & pendaftar saja (fire-and-forget) ──
+      // Untuk GRUP: email hanya dikirim ke perwakilan/pendaftar (peserta pertama yg punya email)
+      // Peserta lain dalam grup TIDAK menerima email terpisah
       const firstParticipant = insertedParticipants[0];
       if (firstParticipant) {
         const basePriceTotal = insertedParticipants.reduce((sum, p) => sum + Number(p.package_price || 0), 0);
@@ -1179,11 +1181,17 @@ function App() {
         });
         const addChargesTotal = allAddCharges.reduce((sum, c) => sum + Number(c.amount || 0), 0);
         const totalPrice = basePriceTotal + addChargesTotal;
+        // DP total = dp_amount peserta pertama (pendaftar) × jumlah peserta
         const dpAmount = Number(firstParticipant.dp_amount || 0) * insertedParticipants.length;
         
         const bookingRef = firstParticipant.booking_ref || `NEJ-${firstParticipant.id.slice(0, 8).toUpperCase()}`;
+
+        // Email tujuan: gunakan registrant_email dari data.registrant_email (dari form grup),
+        // atau fallback ke email peserta pertama (untuk booking solo)
+        const registrantEmail = data.registrant_email || firstParticipant.email || null;
+
         sendEmailNotification({
-          participantEmail: firstParticipant.email || null,
+          participantEmail: registrantEmail,
           participantName:  firstParticipant.full_name,
           phone:            firstParticipant.phone || '',
           tripName:         trip ? trip.trip_name : '-',
@@ -1489,9 +1497,17 @@ function App() {
       pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
       pdf.save(filename);
       
-      // Open WhatsApp
+      // Open WhatsApp — untuk GRUP: kirim ke pendaftar/perwakilan saja
       const { sendInvoiceViaWhatsApp } = await import('./utils.js');
-      await sendInvoiceViaWhatsApp(participant, trip, invoiceNumber, today);
+      let waTarget = participant;
+      if (participant.group_id && groupMembers.length > 1) {
+        // Cari perwakilan: is_registrant=true, atau peserta pertama yang punya phone
+        const registrant = groupMembers.find(m => m.is_registrant) 
+          || groupMembers.find(m => m.phone)
+          || groupMembers[0];
+        waTarget = registrant;
+      }
+      await sendInvoiceViaWhatsApp(waTarget, trip, invoiceNumber, today);
       
       showToast('success', 'Invoice Siap', 'PDF terdownload. Jendela WhatsApp sudah dibuka.');
       

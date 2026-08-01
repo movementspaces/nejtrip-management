@@ -1851,54 +1851,71 @@
             if (!state.duration) state.duration = '__any__';
           }
 
-          // ── STEP 1D: MEPO (jika ada) ──────────────────────────────────────
+          // ── STEP 1D: MEPO / Start Point ────────────────────────────────
           const readyForMepo = durations.length === 0 || state.duration;
           let allMepos = new Set();
-          
+
           if (readyForMepo) {
-            const durTrips = baseTrips.filter(t => state.duration === '__any__' || t.duration === state.duration);
-            durTrips.forEach(t => {
-              if (t.meeting_point) {
-                t.meeting_point.split(',').map(m => m.trim()).filter(Boolean).forEach(m => allMepos.add(m));
-              }
-            });
-            const mepos = [...allMepos];
+            if (state.category === 'Private Trip') {
+              // Private Trip: start point SELALU Banda Neira, tidak perlu dipilih
+              allMepos.add('Banda Neira');
+              state.selectedMepo = 'Banda Neira';
 
-            if (mepos.length > 0) {
-              html += `<div class="card">
-                <div class="card-title">Meeting Point (MEPO)</div>
-                <div style="font-size:12px;color:var(--gray-400);margin-bottom:12px">Pilih start point yang Anda inginkan</div>
-                <div class="package-grid">
-              `;
-              mepos.forEach(mepo => {
-                const sel = state.selectedMepo === mepo ? 'selected' : '';
-                
-                let mepoName = mepo;
-                let badge = '';
-                const match = mepo.match(/^(.*)\s*\((.*)\)$/);
-                if (match) {
-                  mepoName = match[1].trim();
-                  badge = `<span style="background:var(--blue-light);color:var(--blue-dark);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;border:1px solid var(--blue-mid)">${match[2]}</span>`;
-                }
-
-                html += `
-                  <div class="pkg-card ${sel}" onclick="selectMepo('${mepo}')">
-                    <div class="pkg-left">
-                      <div class="pkg-radio"></div>
-                      <div>
-                        <div class="pkg-name">${mepoName}${badge}</div>
-                        <div class="pkg-mepo">Start Point</div>
-                      </div>
-                    </div>
-                    <div style="display:flex;align-items:center">
-                      <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--orange)"></i>
+              html += `
+                <div class="card" style="border:1.5px solid #fcd9a0;background:#fffbf0">
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f5921e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <div>
+                      <div style="font-size:13px;font-weight:700;color:#92400e">Start Point: Banda Neira</div>
+                      <div style="font-size:11px;color:#b45309;margin-top:2px">Private Trip selalu berangkat dari Banda Neira</div>
                     </div>
                   </div>
-                `;
-              });
-              html += `</div></div>`;
+                </div>
+              `;
             } else {
-              if (!state.selectedMepo) state.selectedMepo = '__any__';
+              // Open Trip: tampilkan pilihan MEPO dari data trip
+              const durTrips = baseTrips.filter(t => state.duration === '__any__' || t.duration === state.duration);
+              durTrips.forEach(t => {
+                if (t.meeting_point) {
+                  t.meeting_point.split(',').map(m => m.trim()).filter(Boolean).forEach(m => allMepos.add(m));
+                }
+              });
+              const mepos = [...allMepos];
+
+              if (mepos.length > 0) {
+                html += `<div class="card">
+                  <div class="card-title">Meeting Point (MEPO)</div>
+                  <div style="font-size:12px;color:var(--gray-400);margin-bottom:12px">Pilih start point yang Anda inginkan</div>
+                  <div class="package-grid">
+                `;
+                mepos.forEach(mepo => {
+                  const sel = state.selectedMepo === mepo ? 'selected' : '';
+                  let mepoName = mepo;
+                  let badge = '';
+                  const match = mepo.match(/^(.*)\s*\((.*)\)$/);
+                  if (match) {
+                    mepoName = match[1].trim();
+                    badge = `<span style="background:var(--blue-light);color:var(--blue-dark);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;border:1px solid var(--blue-mid)">${match[2]}</span>`;
+                  }
+                  html += `
+                    <div class="pkg-card ${sel}" onclick="selectMepo('${mepo}')">
+                      <div class="pkg-left">
+                        <div class="pkg-radio"></div>
+                        <div>
+                          <div class="pkg-name">${mepoName}${badge}</div>
+                          <div class="pkg-mepo">Start Point</div>
+                        </div>
+                      </div>
+                      <div style="display:flex;align-items:center">
+                        <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--orange)"></i>
+                      </div>
+                    </div>
+                  `;
+                });
+                html += `</div></div>`;
+              } else {
+                if (!state.selectedMepo) state.selectedMepo = '__any__';
+              }
             }
           }
 
@@ -2023,8 +2040,21 @@
                   const booked = participantCounts[trip.id] || 0;
                   const quotaBadge = booked > 0 ? `Booking masuk: ${booked}` : (trip.quota ? `Available: ${trip.quota}` : '');
                   const tripDetail = [trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ');
-                  const basePrice = trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : null;
-                  const priceStr = basePrice ? 'Rp ' + Number(basePrice).toLocaleString('id-ID') : '';
+                  // Harga: Private Trip pakai key per-orang, Open Trip pakai key mepo
+                  let basePrice = null;
+                  if (trip.mepo_prices) {
+                    if (trip.trip_category === 'Private Trip') {
+                      // Tampilkan harga untuk 1 orang sebagai harga mulai di card
+                      basePrice = trip.mepo_prices['1 Orang'] || null;
+                    } else if (state.selectedMepo) {
+                      basePrice = trip.mepo_prices[state.selectedMepo] || null;
+                    }
+                  }
+                  const priceStr = basePrice
+                    ? (trip.trip_category === 'Private Trip'
+                        ? 'Mulai Rp ' + Number(basePrice).toLocaleString('id-ID') + '/orang'
+                        : 'Rp ' + Number(basePrice).toLocaleString('id-ID'))
+                    : '';
 
                   html += `
                     <div class="date-card ${sel}" onclick="selectTrip('${trip.id}')" style="margin:0;min-width:0;width:100%;text-align:left;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;">
@@ -2197,7 +2227,18 @@
     // ── STEP 3: Review ─────────────────────────────────────────────────
     function renderStep3(app) {
       const trip = state.selectedTrip;
-      const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
+      // Harga: Private Trip → per-orang berdasarkan jumlah peserta, Open Trip → per mepo
+      let basePrice = 0;
+      if (trip && trip.mepo_prices) {
+        if (state.category === 'Private Trip') {
+          const personCount = state.persons.length;
+          const key = `${personCount} Orang`;
+          // Cari harga untuk jumlah orang tersebut, fallback ke 5 Orang jika lebih
+          basePrice = trip.mepo_prices[key] || trip.mepo_prices['5 Orang'] || 0;
+        } else if (state.selectedMepo) {
+          basePrice = trip.mepo_prices[state.selectedMepo] || 0;
+        }
+      }
       const total = basePrice ? basePrice * state.persons.length : 0;
       
       let dpAmount = 1000000 * state.persons.length;
