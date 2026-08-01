@@ -30,6 +30,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       id_number: '',
       phone: '',
       city: '',
+      jenis_kelamin: '',
+      alergi_makanan: '',
       package_price: selectedTrip?.package_price || '',
       meeting_point: '',
       participant_status: 'Isi formulir',
@@ -576,6 +578,30 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                         placeholder="Kota asal"
                         value={p.city}
                         onChange={(e) => updateParticipant(idx, 'city', e.target.value)}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={s.label}>Jenis Kelamin</label>
+                      <select
+                        style={s.select}
+                        value={p.jenis_kelamin}
+                        onChange={(e) => updateParticipant(idx, 'jenis_kelamin', e.target.value)}
+                      >
+                        <option value="">-- Pilih --</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style={s.label}>Alergi Makanan</label>
+                      <input
+                        type="text"
+                        style={s.input}
+                        placeholder="Contoh: seafood, kacang (kosongkan jika tidak ada)"
+                        value={p.alergi_makanan}
+                        onChange={(e) => updateParticipant(idx, 'alergi_makanan', e.target.value)}
                       />
                     </div>
 

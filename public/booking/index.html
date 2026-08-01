@@ -1600,7 +1600,7 @@
 
     // ── HELPERS ─────────────────────────────────────────────────────────
     function emptyPerson() {
-      return { full_name: '', id_number: '', phone: '', city: '', emergency_contact: '', email: '', medical_history: '', instagram: '' };
+      return { full_name: '', id_number: '', phone: '', city: '', emergency_contact: '', email: '', medical_history: '', instagram: '', jenis_kelamin: '', alergi_makanan: '' };
     }
 
     function getQueryParam(key) {
@@ -2197,6 +2197,22 @@
               placeholder="Nama & No. HP" oninput="updatePerson(${i},'emergency_contact',this.value)" />
           </div>
         </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label">Jenis Kelamin <span class="req">*</span></label>
+            <select class="field-input" id="p${i}_jenis_kelamin" onchange="updatePerson(${i},'jenis_kelamin',this.value)"
+              style="cursor:pointer;background-color:#fff">
+              <option value="" ${!p.jenis_kelamin ? 'selected' : ''}>-- Pilih --</option>
+              <option value="Laki-laki" ${p.jenis_kelamin === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option>
+              <option value="Perempuan" ${p.jenis_kelamin === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Alergi Makanan <span style="font-weight:400;color:var(--gray-400)">(Opsional)</span></label>
+            <input class="field-input" type="text" id="p${i}_alergi_makanan" value="${p.alergi_makanan || ''}"
+              placeholder="Contoh: seafood, kacang (kosongkan jika tidak ada)" oninput="updatePerson(${i},'alergi_makanan',this.value)" />
+          </div>
+        </div>
         <div class="field-group">
           <label class="field-label">Riwayat Penyakit <span style="font-weight:400;color:var(--gray-400)">(Opsional)</span></label>
           <input class="field-input" type="text" id="p${i}_medical_history" value="${p.medical_history || ''}"
@@ -2640,6 +2656,8 @@
             city: p.city.trim(),
             emergency_contact: p.emergency_contact.trim(),
             medical_history: p.medical_history.trim(),
+            jenis_kelamin: p.jenis_kelamin || null,
+            alergi_makanan: p.alergi_makanan ? p.alergi_makanan.trim() : null,
             instagram: p.instagram ? p.instagram.replace(/^@/, '').trim() : null,
             meeting_point: state.selectedMepo || null,
             package_price: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : null,

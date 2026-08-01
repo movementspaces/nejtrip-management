@@ -81,6 +81,8 @@ export const tables = [
       field('group_name', 'Nama Group', 'text'),
       field('city', 'Kota'),
       field('medical_history', 'Riwayat Penyakit', 'text'),
+      field('jenis_kelamin', 'Jenis Kelamin', 'select', false, ['Laki-laki', 'Perempuan']),
+      field('alergi_makanan', 'Alergi Makanan', 'text'),
       field('instagram', 'Instagram', 'text'),
       field('meeting_point', 'Meeting Point', 'select', false, ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda', 'Banda Neira']),
       field('booking_source', 'Sumber', 'select', false, ['admin', 'public_form']),

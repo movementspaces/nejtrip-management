@@ -11,6 +11,13 @@ const SHARED_DURATIONS = {
   'Via Pesawat':  ['3D2N'],
 };
 
+// Private Trip: durasi yang tersedia per transport
+const PRIVATE_DURATIONS = {
+  'Via Pelni':    ['4D3N'],
+  'Via Fastboat': ['4D3N'],
+  'Via Pesawat':  ['3D2N'],
+};
+
 const SHARED_MEPOS = {
   'Via Pelni:5D4N':    ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda Neira'],
   'Via Pelni:4D3N':    ['Ambon', 'Banda Neira'],
@@ -34,7 +41,7 @@ const TRIP_STRUCTURE = {
   },
   'Private Trip': {
     transports: TRANSPORTS,
-    durations:  SHARED_DURATIONS,
+    durations:  PRIVATE_DURATIONS,
     mepos:      PRIVATE_MEPOS,
   },
 };
