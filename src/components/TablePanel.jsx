@@ -493,8 +493,16 @@ export function TablePanel({
                 return renderTableRow(item.row, index);
               } else {
                 const isExpanded = expandedGroups.has(item.group_id);
-                const mainRow = item.rows[0];
-                const children = item.rows.slice(1);
+                // Pastikan pendaftar utama berada di atas (memiliki kontak atau id terkecil)
+                const sortedRows = [...item.rows].sort((a, b) => {
+                  const aHasContact = (a.phone || a.email) ? 1 : 0;
+                  const bHasContact = (b.phone || b.email) ? 1 : 0;
+                  if (aHasContact !== bHasContact) return bHasContact - aHasContact;
+                  return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+                });
+                
+                const mainRow = sortedRows[0];
+                const children = sortedRows.slice(1);
                 
                 return (
                   <React.Fragment key={item.group_id}>
