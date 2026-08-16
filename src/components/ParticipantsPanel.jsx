@@ -340,6 +340,16 @@ export function ParticipantsPanel({
   const [pageSize, setPageSize] = useState(10);
   const [sortField, setSortField] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
+  const [expandedGroups, setExpandedGroups] = useState(new Set());
+
+  const toggleGroup = (groupId) => {
+    setExpandedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  };
 
   React.useEffect(() => {
     if (selectedTripId) {
@@ -453,9 +463,184 @@ export function ParticipantsPanel({
     const allSelected = pList.length > 0 && pList.every(p => selectedIds.has(p.id));
     const someSelected = pList.some(p => selectedIds.has(p.id));
 
-    const totalPages = Math.max(1, Math.ceil(pList.length / pageSize));
+    // Grouping by booking_ref
+    const pGroupsMap = new Map();
+    const groupedPList = [];
+
+    pList.forEach(row => {
+      const groupId = row.booking_ref || row.group_id;
+      if (!groupId || groupId === '-') {
+        groupedPList.push({ type: 'single', row });
+      } else {
+        if (!pGroupsMap.has(groupId)) {
+          const groupObj = { type: 'group', group_id: groupId, rows: [] };
+          pGroupsMap.set(groupId, groupObj);
+          groupedPList.push(groupObj);
+        }
+        pGroupsMap.get(groupId).rows.push(row);
+      }
+    });
+
+    const totalPages = Math.max(1, Math.ceil(groupedPList.length / pageSize));
     const validPage = Math.min(currentPage, totalPages);
-    const paginatedPList = pList.slice((validPage - 1) * pageSize, validPage * pageSize);
+    const paginatedPGroups = groupedPList.slice((validPage - 1) * pageSize, validPage * pageSize);
+
+    const renderPTableRow = (row, index, isChild = false, groupInfo = null) => {
+      const bgColor = isChild ? '#f8fafc' : (index % 2 === 0 ? '#ffffff' : '#fefbf5');
+      const hoverColor = isChild ? '#f1f5f9' : '#f3f4f6';
+      const isGroupParent = groupInfo?.isParent;
+      const isExpanded = groupInfo?.isExpanded;
+      const onToggleGroup = groupInfo?.toggleGroup;
+
+      return (
+        <React.Fragment key={row.id}>
+        <tr 
+          style={{ background: bgColor, transition: 'background .1s' }}
+          onMouseEnter={e => e.currentTarget.style.background = hoverColor}
+          onMouseLeave={e => e.currentTarget.style.background = bgColor}
+        >
+          <td style={{...s.td, ...s.checkboxCell}}>
+            <input 
+              type="checkbox" 
+              style={s.checkbox}
+              checked={selectedIds.has(row.id)}
+              onChange={e => toggleOne(row.id, e.target.checked)}
+            />
+          </td>
+          {activeColumns.map(col => {
+            const value = displayValue(col, row[col.name], relationOptions || {}, row);
+            
+            let content;
+            if (col.name === 'full_name' && isGroupParent) {
+              content = (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', userSelect: 'none' }} onClick={onToggleGroup}>
+                  {isExpanded ? <ChevronDown size={14} color="#6b7280" /> : <ChevronRight size={14} color="#6b7280" />}
+                  <span style={{ fontWeight: 700, color: '#111827' }}>{value}</span>
+                  <span style={{ background: '#e0e7ff', color: '#4338ca', fontSize: 10, padding: '2px 6px', borderRadius: 10, fontWeight: 700 }} title="Satu Rombongan">
+                    +{groupInfo.childCount} Orang
+                  </span>
+                </div>
+              );
+            } else if (col.name === 'full_name' && isChild) {
+              content = (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 20 }}>
+                  <span style={{ borderLeft: '2px solid #cbd5e1', borderBottom: '2px solid #cbd5e1', height: 12, width: 8, display: 'inline-block', marginBottom: 4 }}></span>
+                  <span>{value}</span>
+                </div>
+              );
+            } else if (col.name === 'participant_status') {
+              let bg = '#f3f4f6', color = '#4b5563';
+              if (value === 'Isi formulir') { bg = '#eff6ff'; color = '#2563eb'; }
+              else if (value === 'DP') { bg = '#fff7ed'; color = '#ea580c'; }
+              else if (value === 'Lunas') { bg = '#f0fdf4'; color = '#16a34a'; }
+              else if (value === 'Menunggu Refund') { bg = '#fdf4ff'; color = '#c026d3'; }
+              else if (value === 'Batal' || value === 'Cancelled') { bg = '#fef2f2'; color = '#dc2626'; }
+              else if (value === 'Batal & Refunded') { bg = '#f1f5f9'; color = '#475569'; }
+
+              content = (
+                <span style={{
+                  backgroundColor: bg,
+                  color: color,
+                  padding: '4px 10px',
+                  borderRadius: '9999px',
+                  fontSize: '11px',
+                  fontWeight: '700',
+                  display: 'inline-block',
+                  whiteSpace: 'nowrap',
+                  border: `1px solid ${color}30`
+                }}>
+                  {value || '-'}
+                </span>
+              );
+            } else {
+              content = value;
+            }
+
+            return (
+              <td key={col.name} style={s.td}>
+                {content}
+              </td>
+            );
+          })}
+          <td style={s.td}>
+            <div style={s.actionsCell}>
+              <button style={s.actionEdit} onClick={() => onEdit(row)} type="button" title="Edit"><Edit size={14} /></button>
+              <button style={s.actionDelete} onClick={() => onDelete(row)} type="button" title="Hapus"><Trash2 size={14} /></button>
+              {row.phone && (
+                <button style={s.actionWA} type="button" title="WhatsApp"
+                  onClick={() => {
+                    if (trip) {
+                      const encodedMessage = formatMessageNewParticipant(row, trip);
+                      let normalized = String(row.phone).trim();
+                      if (normalized.startsWith('0')) normalized = '+62' + normalized.substring(1);
+                      if (!normalized.startsWith('+')) normalized = '+62' + normalized.replace(/[^0-9]/g, '');
+                      else normalized = '+' + normalized.replace(/[^0-9]/g, '');
+                      const phoneNumber = normalized.replace(/^\+/, '');
+                      const waLink = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+                      
+                      if (onShowChatPreview) {
+                        onShowChatPreview({
+                          title: `Pesan untuk ${row.full_name}`,
+                          message: encodedMessage,
+                          whatsappLink: waLink,
+                        });
+                      }
+                    } else {
+                      alert('Informasi trip tidak ditemukan untuk peserta ini.');
+                    }
+                  }} 
+                ><MessageCircle size={14} /></button>
+              )}
+              {row.phone && row.participant_status && (row.participant_status === 'DP' || row.participant_status === 'Lunas') && (
+                <button style={s.actionInvoice} type="button" title="Kirim Invoice"
+                  onClick={() => onSendInvoice && onSendInvoice(row)} 
+                ><FileText size={14} /></button>
+              )}
+            </div>
+          </td>
+        </tr>
+        {row.participant_status === 'Menunggu Refund' && (
+          <tr style={{ background: '#fffbeb', borderBottom: '1px solid #fde68a' }}>
+            <td colSpan={activeColumns.length + 2} style={{ padding: '12px 16px' }}>
+              <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ color: '#b45309', fontWeight: 600, fontSize: '13px' }}>
+                  <i data-lucide="alert-circle" style={{width: 14, height: 14, display: 'inline-block', verticalAlign: '-2px', marginRight: 4}}></i> 
+                  Pengajuan Refund:
+                </div>
+                <div style={{ background: 'white', border: '1px solid #fcd34d', borderRadius: '6px', padding: '6px 12px', fontSize: '13px', color: '#451a03', flex: 1, minWidth: '250px' }}>
+                  Bank: <b style={{color: '#92400e'}}>{row.refund_bank || '-'}</b> &nbsp;|&nbsp; 
+                  Rek: <b style={{color: '#92400e'}}>{row.refund_account || '-'}</b> &nbsp;|&nbsp; 
+                  A.n: <b style={{color: '#92400e'}}>{row.refund_name || '-'}</b>
+                </div>
+                {row.refund_account && (
+                  <button 
+                    onClick={() => {
+                      navigator.clipboard.writeText(row.refund_account);
+                      alert('Nomor rekening berhasil disalin!');
+                    }} 
+                    style={{ padding: '6px 12px', background: 'white', border: '1px solid #d97706', borderRadius: '6px', color: '#d97706', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    Copy Rekening
+                  </button>
+                )}
+                <button 
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (onProcessRefund) onProcessRefund(row);
+                  }} 
+                  style={{ padding: '6px 12px', background: '#d97706', border: 'none', borderRadius: '6px', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Tandai Selesai (Refunded)
+                </button>
+              </div>
+            </td>
+          </tr>
+        )}
+        </React.Fragment>
+      );
+    };
 
     return (
       <section style={s.panel}>
@@ -573,163 +758,31 @@ export function ParticipantsPanel({
                     Belum ada peserta untuk trip ini.
                   </td>
                 </tr>
-              ) : (() => {
-                let currentRef = null;
-                let groupIdx = -1;
-                return paginatedPList.map((row, index) => {
-                  if (row.booking_ref !== currentRef) {
-                    currentRef = row.booking_ref;
-                    groupIdx++;
-                  }
-                  
-                  const bgColor = index % 2 === 0 ? '#ffffff' : '#fefbf5';
-                  const hoverColor = '#f3f4f6';
-
-                  return (
-                    <React.Fragment key={row.id}>
-                <tr 
-                  style={{ background: bgColor, transition: 'background .1s' }}
-                  onMouseEnter={e => e.currentTarget.style.background = hoverColor}
-                  onMouseLeave={e => e.currentTarget.style.background = bgColor}
-                >
-                  <td style={{...s.td, ...s.checkboxCell}}>
-                    <input 
-                      type="checkbox" 
-                      style={s.checkbox}
-                      checked={selectedIds.has(row.id)}
-                      onChange={e => toggleOne(row.id, e.target.checked)}
-                    />
-                  </td>
-                  {activeColumns.map(col => {
-                    const value = displayValue(col, row[col.name], relationOptions || {}, row);
+              ) : (
+                paginatedPGroups.map((item, index) => {
+                  if (item.type === 'single') {
+                    return renderPTableRow(item.row, index);
+                  } else {
+                    const isExpanded = expandedGroups.has(item.group_id);
+                    const mainRow = item.rows[0];
+                    const children = item.rows.slice(1);
                     
-                    if (col.name === 'participant_status') {
-                      let bg = '#f3f4f6', color = '#4b5563';
-                      if (value === 'Isi formulir') { bg = '#eff6ff'; color = '#2563eb'; }
-                      else if (value === 'DP') { bg = '#fff7ed'; color = '#ea580c'; }
-                      else if (value === 'Lunas') { bg = '#f0fdf4'; color = '#16a34a'; }
-                      else if (value === 'Menunggu Refund') { bg = '#fdf4ff'; color = '#c026d3'; }
-                      else if (value === 'Batal' || value === 'Cancelled') { bg = '#fef2f2'; color = '#dc2626'; }
-                      else if (value === 'Batal & Refunded') { bg = '#f1f5f9'; color = '#475569'; }
-
-                      return (
-                        <td key={col.name} style={s.td}>
-                          <span style={{
-                            backgroundColor: bg,
-                            color: color,
-                            padding: '4px 10px',
-                            borderRadius: '9999px',
-                            fontSize: '11px',
-                            fontWeight: '700',
-                            display: 'inline-block',
-                            whiteSpace: 'nowrap',
-                            border: `1px solid ${color}30`
-                          }}>
-                            {value || '-'}
-                          </span>
-                        </td>
-                      );
-                    }
-
                     return (
-                      <td key={col.name} style={s.td}>
-                        {value}
-                      </td>
+                      <React.Fragment key={item.group_id}>
+                        {renderPTableRow(mainRow, index, false, { 
+                          isParent: true, 
+                          isExpanded, 
+                          childCount: children.length, 
+                          toggleGroup: () => toggleGroup(item.group_id) 
+                        })}
+                        {isExpanded && children.map((childRow) => (
+                          renderPTableRow(childRow, index, true)
+                        ))}
+                      </React.Fragment>
                     );
-                  })}
-                  <td style={s.td}>
-                    <div style={s.actionsCell}>
-                      <ActionButton 
-                        icon={Edit} title="Edit" 
-                        colorStyles={s.actionEdit} 
-                        onClick={() => onEdit(row)} 
-                      />
-                      <ActionButton 
-                        icon={Trash2} title="Hapus" 
-                        colorStyles={s.actionDelete} 
-                        onClick={() => onDelete(row)} 
-                      />
-                      {row.phone && (
-                        <ActionButton 
-                          icon={MessageCircle} title="WhatsApp" 
-                          colorStyles={s.actionWA} 
-                          onClick={() => {
-                            if (trip) {
-                              const encodedMessage = formatMessageNewParticipant(row, trip);
-                              let normalized = String(row.phone).trim();
-                              if (normalized.startsWith('0')) normalized = '+62' + normalized.substring(1);
-                              if (!normalized.startsWith('+')) normalized = '+62' + normalized.replace(/[^0-9]/g, '');
-                              else normalized = '+' + normalized.replace(/[^0-9]/g, '');
-                              const phoneNumber = normalized.replace(/^\+/, '');
-                              const waLink = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
-                              
-                              if (onShowChatPreview) {
-                                onShowChatPreview({
-                                  title: `Pesan untuk ${row.full_name}`,
-                                  message: encodedMessage,
-                                  whatsappLink: waLink,
-                                });
-                              }
-                            } else {
-                              alert('Informasi trip tidak ditemukan untuk peserta ini.');
-                            }
-                          }} 
-                        />
-                      )}
-                      {row.phone && row.participant_status && (row.participant_status === 'DP' || row.participant_status === 'Lunas') && (
-                        <ActionButton 
-                          icon={FileText} title="Kirim Invoice" 
-                          colorStyles={s.actionInvoice} 
-                          onClick={() => onSendInvoice && onSendInvoice(row)} 
-                        />
-                      )}
-                    </div>
-                  </td>
-                </tr>
-
-                  {row.participant_status === 'Menunggu Refund' && (
-                    <tr style={{ background: '#fffbeb', borderBottom: '1px solid #fde68a' }}>
-                      <td colSpan={activeColumns.length + 2} style={{ padding: '12px 16px' }}>
-                        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                          <div style={{ color: '#b45309', fontWeight: 600, fontSize: '13px' }}>
-                            <i data-lucide="alert-circle" style={{width: 14, height: 14, display: 'inline-block', verticalAlign: '-2px', marginRight: 4}}></i> 
-                            Pengajuan Refund:
-                          </div>
-                          <div style={{ background: 'white', border: '1px solid #fcd34d', borderRadius: '6px', padding: '6px 12px', fontSize: '13px', color: '#451a03', flex: 1, minWidth: '250px' }}>
-                            Bank: <b style={{color: '#92400e'}}>{row.refund_bank || '-'}</b> &nbsp;|&nbsp; 
-                            Rek: <b style={{color: '#92400e'}}>{row.refund_account || '-'}</b> &nbsp;|&nbsp; 
-                            A.n: <b style={{color: '#92400e'}}>{row.refund_name || '-'}</b>
-                          </div>
-                          {row.refund_account && (
-                            <button 
-                              onClick={() => {
-                                navigator.clipboard.writeText(row.refund_account);
-                                alert('Nomor rekening berhasil disalin!');
-                              }} 
-                              style={{ padding: '6px 12px', background: 'white', border: '1px solid #d97706', borderRadius: '6px', color: '#d97706', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-                            >
-                              Copy Rekening
-                            </button>
-                          )}
-                          <button 
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              if (onProcessRefund) onProcessRefund(row);
-                            }} 
-                            style={{ padding: '6px 12px', background: '#d97706', border: 'none', borderRadius: '6px', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-                          >
-                            Tandai Selesai (Refunded)
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                  </React.Fragment>
-                  );
-                });
-              })()}
+                  }
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -751,7 +804,7 @@ export function ParticipantsPanel({
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ whiteSpace: 'nowrap' }}>
-                Menampilkan {Math.min(pList.length, (validPage - 1) * pageSize + 1)} - {Math.min(pList.length, validPage * pageSize)} dari {pList.length} peserta
+                Menampilkan {Math.min(groupedPList.length, (validPage - 1) * pageSize + 1)} - {Math.min(groupedPList.length, validPage * pageSize)} dari {groupedPList.length} peserta
               </span>
               <select
                 value={pageSize}
