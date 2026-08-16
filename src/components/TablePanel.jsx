@@ -208,15 +208,17 @@ export function TablePanel({
     const result = [];
 
     sortedRows.forEach(row => {
-      if (!row.group_id) {
+      const groupId = row.booking_ref || row.group_id;
+      // Jangan grupkan jika kode booking kosong atau '-'
+      if (!groupId || groupId === '-') {
         result.push({ type: 'single', row });
       } else {
-        if (!groups.has(row.group_id)) {
-          const groupObj = { type: 'group', group_id: row.group_id, rows: [] };
-          groups.set(row.group_id, groupObj);
+        if (!groups.has(groupId)) {
+          const groupObj = { type: 'group', group_id: groupId, rows: [] };
+          groups.set(groupId, groupObj);
           result.push(groupObj);
         }
-        groups.get(row.group_id).rows.push(row);
+        groups.get(groupId).rows.push(row);
       }
     });
 
