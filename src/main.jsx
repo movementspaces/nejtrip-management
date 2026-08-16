@@ -379,6 +379,151 @@ function buildInvoiceEmailHTML(data, type) {
 </html>`;
 }
 
+// ── Group Summary Email ─────────────────────────────────────────────────
+function buildGroupSummaryEmailHTML({ registrant, groupMembers, trip, newStatus }) {
+  const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+  const logoUrl = 'https://www.nejtrip.com/images/twotone.png';
+  const isDP = newStatus.toLowerCase() === 'dp';
+  const isLunas = newStatus.toLowerCase() === 'lunas';
+  const headerColor = isLunas ? '#10b981' : '#f5921e';
+  const title = isLunas ? 'Konfirmasi Pelunasan Grup' : 'Invoice Sisa Pembayaran Grup';
+  const tripName = trip?.trip_name || 'Trip Nejtrip';
+  const groupName = registrant.group_name ? ` — ${registrant.group_name}` : '';
+
+  // Hitung total per anggota
+  let grandTotalHarga = 0;
+  let grandTotalDP = 0;
+  let grandTotalSisa = 0;
+
+  const rows = groupMembers.map(m => {
+    const harga = Number(m.package_price || 0);
+    const dp = Number(m.dp_amount || 0);
+    const sisa = isLunas ? 0 : Math.max(0, harga - dp);
+    grandTotalHarga += harga;
+    grandTotalDP += dp;
+    grandTotalSisa += sisa;
+    return `
+      <tr>
+        <td style="padding:10px 12px;border-bottom:1px solid #f3f4f6;font-size:13px;color:#111827;">${m.full_name || '-'}</td>
+        <td style="padding:10px 12px;border-bottom:1px solid #f3f4f6;font-size:13px;text-align:right;color:#374151;">${IDR.format(harga)}</td>
+        <td style="padding:10px 12px;border-bottom:1px solid #f3f4f6;font-size:13px;text-align:right;color:#16a34a;">${IDR.format(dp)}</td>
+        <td style="padding:10px 12px;border-bottom:1px solid #f3f4f6;font-size:13px;text-align:right;font-weight:700;color:${isLunas ? '#16a34a' : '#f5921e'};">${IDR.format(sisa)}</td>
+      </tr>`;
+  }).join('');
+
+  const isPelni = trip?.trip_type === 'Via Pelni';
+  const bankName = isPelni ? 'Jago' : 'BRI';
+  const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
+  const accountNumber = isPelni ? '100418646434' : '4866-0102-3156-539';
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><title>${title}</title></head>
+<body style="margin:0;padding:0;background-color:#f9fafb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;padding:40px 20px;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.08);overflow:hidden;">
+      
+      <!-- Header -->
+      <tr><td style="background:${headerColor};padding:28px 32px;text-align:center;">
+        <img src="${logoUrl}" alt="Nejtrip Logo" style="display:block;margin:0 auto 12px;max-width:120px;height:40px;object-fit:contain;" />
+        <h1 style="color:#fff;margin:0;font-size:20px;font-weight:700;">${title}</h1>
+        <p style="color:rgba(255,255,255,0.85);margin:6px 0 0;font-size:14px;">${tripName}${groupName}</p>
+      </td></tr>
+
+      <!-- Greeting -->
+      <tr><td style="padding:28px 32px 16px;">
+        <p style="margin:0 0 8px;font-size:14px;color:#374151;">Halo <strong>${registrant.full_name || 'Pendaftar'}</strong>,</p>
+        <p style="margin:0;font-size:14px;color:#6b7280;">
+          ${isLunas
+            ? 'Berikut konfirmasi pelunasan untuk seluruh anggota grup Anda:'
+            : 'Berikut ringkasan sisa pembayaran untuk seluruh anggota grup Anda. Mohon segera melakukan pembayaran sesuai sisa yang tercantum.'}
+        </p>
+      </td></tr>
+
+      <!-- Tabel Anggota -->
+      <tr><td style="padding:0 32px 24px;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-radius:8px;overflow:hidden;border:1px solid #e5e7eb;">
+          <thead>
+            <tr style="background:#f9fafb;">
+              <th style="padding:10px 12px;font-size:11px;font-weight:700;color:#6b7280;text-align:left;text-transform:uppercase;letter-spacing:.05em;">Nama</th>
+              <th style="padding:10px 12px;font-size:11px;font-weight:700;color:#6b7280;text-align:right;text-transform:uppercase;letter-spacing:.05em;">Harga Paket</th>
+              <th style="padding:10px 12px;font-size:11px;font-weight:700;color:#6b7280;text-align:right;text-transform:uppercase;letter-spacing:.05em;">Terbayar (DP)</th>
+              <th style="padding:10px 12px;font-size:11px;font-weight:700;color:#6b7280;text-align:right;text-transform:uppercase;letter-spacing:.05em;">Sisa</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <!-- Total Row -->
+          <tr style="background:#f9fafb;">
+            <td style="padding:12px;font-size:13px;font-weight:700;color:#111827;">TOTAL (${groupMembers.length} Peserta)</td>
+            <td style="padding:12px;font-size:13px;font-weight:700;text-align:right;color:#374151;">${IDR.format(grandTotalHarga)}</td>
+            <td style="padding:12px;font-size:13px;font-weight:700;text-align:right;color:#16a34a;">${IDR.format(grandTotalDP)}</td>
+            <td style="padding:12px;font-size:14px;font-weight:800;text-align:right;color:${isLunas ? '#16a34a' : '#f5921e'};">${IDR.format(grandTotalSisa)}</td>
+          </tr>
+        </table>
+      </td></tr>
+
+      ${!isLunas && grandTotalSisa > 0 ? `
+      <!-- Info Pembayaran -->
+      <tr><td style="padding:0 32px 28px;">
+        <div style="background:#fff7ed;border:1.5px solid #fcd9a0;border-radius:10px;padding:16px 20px;">
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#92400e;">💳 Transfer Sisa ke Rekening:</p>
+          <p style="margin:0;font-size:13px;color:#374151;">Bank <strong>${bankName}</strong> — a/n <strong>${accountName}</strong></p>
+          <p style="margin:4px 0 0;font-size:16px;font-weight:800;color:#f5921e;letter-spacing:1px;">${accountNumber}</p>
+          <p style="margin:8px 0 0;font-size:12px;color:#6b7280;">Nominal transfer: <strong>${IDR.format(grandTotalSisa)}</strong> (total sisa seluruh grup)</p>
+        </div>
+      </td></tr>` : ''}
+
+      <!-- Footer -->
+      <tr><td style="padding:20px 32px;border-top:1px solid #f3f4f6;text-align:center;">
+        <p style="margin:0;font-size:13px;color:#6b7280;">Ada pertanyaan? Hubungi kami via WhatsApp.<br/><strong>Tim Nejtrip</strong></p>
+      </td></tr>
+    </table>
+    <p style="color:#9ca3af;font-size:12px;margin-top:20px;text-align:center;">&copy; ${new Date().getFullYear()} Nejtrip. All rights reserved.</p>
+  </td></tr></table>
+</body>
+</html>`;
+}
+
+async function sendGroupSummaryEmail({ registrant, groupMembers, trip, newStatus }) {
+  if (EMAILJS_SERVICE_ID === 'SERVICE_ID_ANDA') return;
+  if (!registrant.email) return;
+  try {
+    const html = buildGroupSummaryEmailHTML({ registrant, groupMembers, trip, newStatus });
+    const isLunas = newStatus.toLowerCase() === 'lunas';
+    const tripName = trip?.trip_name || 'Trip Nejtrip';
+    const subject = isLunas
+      ? `✅ Pelunasan Grup Terkonfirmasi — ${tripName}`
+      : `📄 Ringkasan Sisa Pembayaran Grup — ${tripName}`;
+
+    // Kirim ke pendaftar
+    await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: { to_email: registrant.email, subject, html_content: html }
+      }),
+    });
+    console.log(`Group summary email sent to ${registrant.email} (${groupMembers.length} anggota)`);
+
+    // Copy ke admin
+    await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: { to_email: 'nejtrip30@gmail.com', subject: `[COPY] ${subject}`, html_content: html }
+      }),
+    }).catch(e => console.warn('Copy ke admin gagal', e));
+  } catch (err) {
+    console.warn('sendGroupSummaryEmail failed:', err.message);
+  }
+}
+
 async function sendInvoiceEmail(payload, type) {
   if (EMAILJS_SERVICE_ID === 'SERVICE_ID_ANDA') return;
   try {
@@ -969,9 +1114,10 @@ function App() {
                   transport: trip ? trip.trip_type : null
                 };
                 
-                // Only send if the status ACTUALLY changed
+                // Only send individual email if the status ACTUALLY changed AND it's not a group registrant
+                // (Group registrants will get the summary email instead)
                 const oldStatus = editing ? String(editing.participant_status || '').toLowerCase().trim() : '';
-                if (oldStatus !== ps) {
+                if (oldStatus !== ps && !(data.group_id && data.email)) {
                   if (ps === 'dp') {
                     sendInvoiceEmail(payload, 'SISA');
                   } else if (ps === 'lunas') {
@@ -984,6 +1130,86 @@ function App() {
             }
           } else {
             console.log('No package price, skipping payment creation');
+          }
+        }
+
+        // ── Sinkronisasi Status Grup ──────────────────────────────────────
+        // Jika peserta adalah pendaftar grup (punya email & group_id) dan status berubah,
+        // update semua anggota grup & kirim email ringkasan ke pendaftar
+        const oldStatus = editing ? String(editing.participant_status || '').toLowerCase().trim() : '';
+        const statusChanged = oldStatus !== ps;
+
+        if (data.group_id && data.email && statusChanged && (ps === 'dp' || ps === 'lunas' || ps === 'isi formulir')) {
+          try {
+            // Ambil semua anggota grup (termasuk pendaftar untuk email)
+            const { data: allGroupMembers } = await supabase
+              .from('participants')
+              .select('*')
+              .eq('group_id', data.group_id);
+
+            const otherMembers = (allGroupMembers || []).filter(m => m.id !== data.id);
+
+            if (otherMembers.length > 0) {
+              // Update status semua anggota lain
+              await supabase
+                .from('participants')
+                .update({ participant_status: form.participant_status })
+                .eq('group_id', data.group_id)
+                .neq('id', data.id);
+
+              // Update/buat payment untuk setiap anggota lain
+              for (const member of otherMembers) {
+                const memberPrice = Number(member.package_price || 0);
+                if (ps === 'isi formulir') {
+                  // Hapus payment jika status kembali ke formulir
+                  await supabase.from('payments').delete().eq('participant_id', member.id);
+                } else if (memberPrice > 0) {
+                  const isDeposit = ps === 'dp';
+                  const memberDp = Number(member.dp_amount || 0);
+                  const amount = isDeposit
+                    ? (memberDp > 0 ? memberDp : memberPrice / 2)
+                    : memberPrice;
+                  const payment_type = isDeposit ? 'DP' : 'Lunas';
+
+                  const { data: existingMemberPayment } = await supabase
+                    .from('payments').select('id').eq('participant_id', member.id);
+
+                  if (existingMemberPayment?.length > 0) {
+                    await supabase.from('payments')
+                      .update({ amount, payment_type })
+                      .eq('id', existingMemberPayment[0].id);
+                  } else {
+                    await supabase.from('payments').insert({
+                      participant_id: member.id,
+                      payment_type,
+                      amount,
+                      payment_method: null,
+                      payment_date: new Date().toISOString().split('T')[0],
+                      proof_url: null
+                    });
+                  }
+                }
+              }
+
+              console.log(`Synced ${otherMembers.length} group members to status: ${ps}`);
+            }
+
+            // Kirim satu email ringkasan grup ke pendaftar (jika DP atau Lunas)
+            if (ps === 'dp' || ps === 'lunas') {
+              const trip = (records.trips || []).find(t => t.id === data.trip_id);
+              // Gabungkan pendaftar + anggota (dengan data terbaru)
+              const updatedMembers = (allGroupMembers || []).map(m =>
+                m.id === data.id ? { ...m, participant_status: form.participant_status } : { ...m, participant_status: form.participant_status }
+              );
+              sendGroupSummaryEmail({
+                registrant: { ...data },
+                groupMembers: updatedMembers,
+                trip,
+                newStatus: form.participant_status
+              });
+            }
+          } catch (groupErr) {
+            console.warn('Gagal sinkronisasi grup:', groupErr.message);
           }
         }
       }
