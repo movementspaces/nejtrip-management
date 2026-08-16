@@ -869,11 +869,12 @@ export function ParticipantsPanel({
     // Terapkan filter bulan
     if (selectedMonth !== '__all__' && mKey !== selectedMonth) return;
 
+    const tripCategory = (data.trip?.trip_category || '').toLowerCase();
     const tripType = (data.trip?.trip_type || '').toLowerCase();
     const tripName = (data.trip?.trip_name || '').toLowerCase();
     
-    // Klasifikasikan: jika mengandung kata 'open', masuk Open Trip, sisanya Private Trip
-    if (tripType.includes('open') || tripName.includes('open')) {
+    // Klasifikasikan berdasarkan kategori, tipe, atau nama
+    if (tripCategory.includes('open') || tripType.includes('open') || tripName.includes('open')) {
       typeGroups['Open Trip'].push([tripId, data]);
     } else {
       typeGroups['Private Trip'].push([tripId, data]);
