@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Download, ChevronRight, Search, Trash2, Edit, MessageCircle, FileText } from 'lucide-react';
+import { Download, ChevronRight, Search, Trash2, Edit, MessageCircle, FileText, Calendar } from 'lucide-react';
 import { displayValue, formatMessageNewParticipant } from '../utils.js';
 import { money } from '../config.js';
 
@@ -205,25 +205,36 @@ const s = {
   actionInvoice: { background: '#ffedd5', color: '#ea580c' },
 };
 
+const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
 function TripCard({ trip, count, onClick }) {
   const [hover, setHover] = useState(false);
   
   const tripName = trip ? trip.trip_name : 'Trip Tidak Diketahui';
   const tripCode = trip && trip.trip_code ? trip.trip_code : '-';
-  const tagColor = trip?.color_tag === 'Biru' ? '#3b82f6' :
-                   trip?.color_tag === 'Orange' ? '#f97316' :
-                   trip?.color_tag === 'Hijau' ? '#22c55e' :
-                   trip?.color_tag === 'Merah' ? '#ef4444' :
-                   trip?.color_tag === 'Ungu' ? '#a855f7' :
-                   trip?.color_tag === 'Pink' ? '#ec4899' :
-                   trip?.color_tag === 'Kuning' ? '#eab308' : '#9ca3af';
+  const sd = trip?.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
+  const ed = trip?.end_date ? new Date(trip.end_date + 'T00:00:00') : null;
+  
+  const rangeStr = sd && ed
+    ? `${sd.getDate()} ${MONTH_NAMES[sd.getMonth()]} — ${ed.getDate()} ${MONTH_NAMES[ed.getMonth()]} ${ed.getFullYear()}`
+    : 'Tanggal belum ditentukan';
+    
+  const monthStr = sd ? `${MONTH_NAMES[sd.getMonth()].toUpperCase()} ${sd.getFullYear()}` : 'TANGGAL';
+  const detailStr = trip ? [trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ') : '';
 
   return (
     <div 
       style={{
-        ...s.tripCard,
-        ...(hover ? s.tripCardHover : {}),
-        borderLeftColor: tagColor,
+        border: hover ? '2px solid #1e9dbf' : '2px solid #e5e7eb',
+        borderRadius: 12,
+        overflow: 'hidden',
+        cursor: 'pointer',
+        transition: 'all 0.2s ease',
+        background: '#fff',
+        boxShadow: hover ? '0 4px 16px rgba(0, 0, 0, 0.08)' : '0 1px 3px rgba(0,0,0,0.07)',
+        transform: hover ? 'translateY(-2px)' : 'none',
+        display: 'flex',
+        flexDirection: 'column',
       }}
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
@@ -232,39 +243,34 @@ function TripCard({ trip, count, onClick }) {
       role="button"
       onKeyDown={(e) => e.key === 'Enter' && onClick()}
     >
-      <div style={s.tripCardHeader}>
-        <div style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-          <h3 style={{ ...s.tripCardTitle, margin: '0 0 4px' }}>{tripName}</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <p style={{ ...s.tripCardCode, margin: 0 }}>Kode: {tripCode}</p>
-            <span style={{
-              fontSize: '11px',
-              fontWeight: 700,
-              padding: '2px 8px',
-              borderRadius: '9999px',
-              backgroundColor: (STATUS_COLOR_MAP[trip?.status] || STATUS_COLOR_MAP['Perencanaan']).background,
-              color: (STATUS_COLOR_MAP[trip?.status] || STATUS_COLOR_MAP['Perencanaan']).color,
-              display: 'inline-flex',
-              alignItems: 'center',
-              lineHeight: 1,
-              whiteSpace: 'nowrap',
-              border: `1px solid ${(STATUS_COLOR_MAP[trip?.status] || STATUS_COLOR_MAP['Perencanaan']).color}30`
-            }}>
-              {trip?.status || 'Perencanaan'}
-            </span>
-          </div>
-        </div>
-        <ChevronRight size={18} style={{
-          ...s.tripCardChevron,
-          transform: hover ? 'translateX(3px)' : 'none',
-          flexShrink: 0
-        }} />
+      <div style={{
+        padding: '7px 12px',
+        fontSize: 11,
+        fontWeight: 800,
+        letterSpacing: 1.5,
+        color: 'white',
+        background: '#1e9dbf',
+        textTransform: 'uppercase',
+        textAlign: 'center'
+      }}>
+        {monthStr}
       </div>
-
-      <div style={s.tripCardStats}>
-        <div style={s.statBox}>
-          <div style={s.statLabel}>Total Peserta</div>
-          <div style={s.statValue}>{count} Orang</div>
+      <div style={{ padding: '14px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ fontSize: 14, color: '#111827', fontWeight: 800, marginBottom: 4, lineHeight: 1.3 }}>
+          {tripName}
+        </div>
+        <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 12, fontWeight: 500 }}>
+          {detailStr} • {tripCode}
+        </div>
+        
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#374151', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+           <Calendar size={14} style={{color: '#1e9dbf', flexShrink: 0}} />
+           <span>{rangeStr}</span>
+        </div>
+        
+        <div style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px dashed #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>Total Peserta</span>
+          <span style={{ fontSize: 14, fontWeight: 800, color: '#1e9dbf' }}>{count} Orang</span>
         </div>
       </div>
     </div>
@@ -289,6 +295,7 @@ export function ParticipantsPanel({
   const [selectedTripId, setSelectedTripId] = useState(() => {
     return localStorage.getItem('nejtrip_selectedTripId_participants') || null;
   });
+  const [selectedMonth, setSelectedMonth] = useState('__all__');
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -784,6 +791,10 @@ export function ParticipantsPanel({
     'Open Trip': [],
     'Private Trip': []
   };
+  
+  // Available Months for filter
+  const availableMonths = {};
+  let totalTripsCount = 0;
 
   groupEntries.forEach(([tripId, data]) => {
     // Sembunyikan trip yang pesertanya 0 JIKA user sedang melakukan pencarian query
@@ -791,6 +802,18 @@ export function ParticipantsPanel({
     
     // Jangan tampilkan 'unknown' trip jika count nya 0 (peserta tanpa trip)
     if (tripId === 'unknown' && data.count === 0) return;
+
+    // Hitung ketersediaan bulan
+    const sd = data.trip?.start_date ? new Date(data.trip.start_date + 'T00:00:00') : null;
+    const mKey = sd ? `${sd.getFullYear()}-${String(sd.getMonth() + 1).padStart(2, '0')}` : 'unknown';
+    const mLabel = sd ? `${MONTH_NAMES[sd.getMonth()]} ${sd.getFullYear()}` : 'Belum Ditentukan';
+    
+    if (!availableMonths[mKey]) availableMonths[mKey] = { label: mLabel, count: 0 };
+    availableMonths[mKey].count += 1;
+    totalTripsCount += 1;
+
+    // Terapkan filter bulan
+    if (selectedMonth !== '__all__' && mKey !== selectedMonth) return;
 
     const tripType = (data.trip?.trip_type || '').toLowerCase();
     const tripName = (data.trip?.trip_name || '').toLowerCase();
@@ -839,6 +862,49 @@ export function ParticipantsPanel({
             type="search"
           />
         </div>
+      </div>
+      
+      {/* Month Filter Badges */}
+      <div style={{ padding: '0 20px', marginBottom: 20, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={() => setSelectedMonth('__all__')}
+          style={{
+            padding: '8px 16px',
+            borderRadius: 24,
+            fontSize: 13,
+            fontWeight: 700,
+            border: `1.5px solid ${selectedMonth === '__all__' ? '#1e9dbf' : '#e5e7eb'}`,
+            background: selectedMonth === '__all__' ? '#1e9dbf' : '#fff',
+            color: selectedMonth === '__all__' ? '#fff' : '#374151',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            boxShadow: selectedMonth === '__all__' ? '0 3px 10px rgba(2,132,199,0.25)' : 'none'
+          }}
+        >
+          Semua Bulan ({totalTripsCount})
+        </button>
+        {Object.entries(availableMonths).sort(([a],[b]) => b.localeCompare(a)).map(([mKey, mData]) => (
+          <button
+            key={mKey}
+            type="button"
+            onClick={() => setSelectedMonth(mKey)}
+            style={{
+              padding: '8px 16px',
+              borderRadius: 24,
+              fontSize: 13,
+              fontWeight: 700,
+              border: `1.5px solid ${selectedMonth === mKey ? '#1e9dbf' : '#e5e7eb'}`,
+              background: selectedMonth === mKey ? '#1e9dbf' : '#fff',
+              color: selectedMonth === mKey ? '#fff' : '#374151',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              boxShadow: selectedMonth === mKey ? '0 3px 10px rgba(2,132,199,0.25)' : 'none'
+            }}
+          >
+            📅 {mData.label} ({mData.count})
+          </button>
+        ))}
       </div>
 
       {activeCategories.length === 0 ? (
