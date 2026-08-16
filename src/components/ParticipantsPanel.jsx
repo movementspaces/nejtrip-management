@@ -296,6 +296,8 @@ export function ParticipantsPanel({
     return localStorage.getItem('nejtrip_selectedTripId_participants') || null;
   });
   const [selectedMonth, setSelectedMonth] = useState('__all__');
+  const [selectedTransport, setSelectedTransport] = useState('__all__');
+  const [selectedDuration, setSelectedDuration] = useState('__all__');
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -792,8 +794,10 @@ export function ParticipantsPanel({
     'Private Trip': []
   };
   
-  // Available Months for filter
+  // Available options for filters
   const availableMonths = {};
+  const availableTransports = new Set();
+  const availableDurations = new Set();
   let totalTripsCount = 0;
 
   groupEntries.forEach(([tripId, data]) => {
@@ -803,11 +807,19 @@ export function ParticipantsPanel({
     // Jangan tampilkan 'unknown' trip jika count nya 0 (peserta tanpa trip)
     if (tripId === 'unknown' && data.count === 0) return;
 
+    // Collect filter options
+    if (data.trip?.trip_type) availableTransports.add(data.trip.trip_type);
+    if (data.trip?.duration) availableDurations.add(data.trip.duration);
+
     // Hitung ketersediaan bulan
     const sd = data.trip?.start_date ? new Date(data.trip.start_date + 'T00:00:00') : null;
     const mKey = sd ? `${sd.getFullYear()}-${String(sd.getMonth() + 1).padStart(2, '0')}` : 'unknown';
     const mLabel = sd ? `${MONTH_NAMES[sd.getMonth()]} ${sd.getFullYear()}` : 'Belum Ditentukan';
     
+    // Terapkan filter tambahan
+    if (selectedTransport !== '__all__' && data.trip?.trip_type !== selectedTransport) return;
+    if (selectedDuration !== '__all__' && data.trip?.duration !== selectedDuration) return;
+
     if (!availableMonths[mKey]) availableMonths[mKey] = { label: mLabel, count: 0 };
     availableMonths[mKey].count += 1;
     totalTripsCount += 1;
@@ -854,6 +866,26 @@ export function ParticipantsPanel({
               <Trash2 size={16} /> Hapus {selectedIds.size} Pilihan
             </button>
           )}
+          <select 
+            style={{...s.search, maxWidth: 160, cursor: 'pointer'}} 
+            value={selectedTransport} 
+            onChange={e => setSelectedTransport(e.target.value)}
+          >
+            <option value="__all__">Semua Transport</option>
+            {Array.from(availableTransports).filter(Boolean).map(t => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+          <select 
+            style={{...s.search, maxWidth: 140, cursor: 'pointer'}} 
+            value={selectedDuration} 
+            onChange={e => setSelectedDuration(e.target.value)}
+          >
+            <option value="__all__">Semua Durasi</option>
+            {Array.from(availableDurations).filter(Boolean).map(d => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
           <input
             style={s.search}
             value={query}
