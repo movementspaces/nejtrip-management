@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Download, Pencil, Trash2, MessageCircle, FileText } from 'lucide-react';
+import { Download, Pencil, Trash2, MessageCircle, FileText, ChevronRight, ChevronDown } from 'lucide-react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
 // Color mapping for trip tags
@@ -199,9 +199,183 @@ export function TablePanel({
     });
   }, [filteredRows, sortField, sortOrder]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedRows.length / pageSize));
+  const groupedRows = useMemo(() => {
+    if (activeKey !== 'participants') {
+      return sortedRows.map(row => ({ type: 'single', row }));
+    }
+
+    const groups = new Map();
+    const result = [];
+
+    sortedRows.forEach(row => {
+      if (!row.group_id) {
+        result.push({ type: 'single', row });
+      } else {
+        if (!groups.has(row.group_id)) {
+          const groupObj = { type: 'group', group_id: row.group_id, rows: [] };
+          groups.set(row.group_id, groupObj);
+          result.push(groupObj);
+        }
+        groups.get(row.group_id).rows.push(row);
+      }
+    });
+
+    return result;
+  }, [sortedRows, activeKey]);
+
+  const totalPages = Math.max(1, Math.ceil(groupedRows.length / pageSize));
   const validPage = Math.min(currentPage, totalPages);
-  const paginatedRows = sortedRows.slice((validPage - 1) * pageSize, validPage * pageSize);
+  const paginatedGroups = groupedRows.slice((validPage - 1) * pageSize, validPage * pageSize);
+
+  const [expandedGroups, setExpandedGroups] = useState(new Set());
+  const toggleGroup = (groupId) => {
+    setExpandedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  };
+
+  const renderTableRow = (row, index, isChild = false, groupInfo = null) => {
+    const bgColor = isChild ? '#f8fafc' : (index % 2 === 0 ? '#ffffff' : '#fefbf5');
+    const hoverColor = isChild ? '#f1f5f9' : '#f3f4f6';
+    const isGroupParent = groupInfo?.isParent;
+    const isExpanded = groupInfo?.isExpanded;
+    const onToggleGroup = groupInfo?.toggleGroup;
+
+    return (
+      <tr key={row.id} 
+        style={{ 
+          background: bgColor,
+          transition: 'background .1s' 
+        }}
+        onMouseEnter={e => e.currentTarget.style.background = hoverColor}
+        onMouseLeave={e => e.currentTarget.style.background = bgColor}
+      >
+      {active.columns.slice(0, activeKey === 'participants' ? 8 : 9).map(col => {
+        const value = displayValue(col, row[col.name], relationOptions, row);
+        
+        let content;
+        if (activeKey === 'participants' && col.name === 'full_name' && isGroupParent) {
+          content = (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', userSelect: 'none' }} onClick={onToggleGroup}>
+              {isExpanded ? <ChevronDown size={14} color="#6b7280" /> : <ChevronRight size={14} color="#6b7280" />}
+              <span style={{ fontWeight: 700, color: '#111827' }}>{value}</span>
+              <span style={{ background: '#e0e7ff', color: '#4338ca', fontSize: 10, padding: '2px 6px', borderRadius: 10, fontWeight: 700 }} title="Satu Rombongan">
+                +{groupInfo.childCount} Orang
+              </span>
+            </div>
+          );
+        } else if (activeKey === 'participants' && col.name === 'full_name' && isChild) {
+          content = (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 20 }}>
+              <span style={{ borderLeft: '2px solid #cbd5e1', borderBottom: '2px solid #cbd5e1', height: 12, width: 8, display: 'inline-block', marginBottom: 4 }}></span>
+              <span>{value}</span>
+            </div>
+          );
+        } else if (col.name === 'participant_status' || col.name === 'status' || col.name === 'color_tag') {
+          let bg = '#f3f4f6', color = '#4b5563';
+          
+          if (value === 'Isi formulir') { bg = '#eff6ff'; color = '#2563eb'; }
+          else if (value === 'DP') { bg = '#fff7ed'; color = '#ea580c'; }
+          else if (value === 'Lunas') { bg = '#f0fdf4'; color = '#16a34a'; }
+          else if (value === 'Menunggu Refund') { bg = '#fdf4ff'; color = '#c026d3'; }
+          else if (value === 'Batal' || value === 'Cancelled') { bg = '#fef2f2'; color = '#dc2626'; }
+          else if (value === 'Batal & Refunded') { bg = '#f1f5f9'; color = '#475569'; }
+          else if (value === 'Perencanaan') { bg = '#f3f4f6'; color = '#4b5563'; }
+          else if (value === 'Terkonfirmasi') { bg = '#eff6ff'; color = '#2563eb'; }
+          else if (value === 'Dalam Perjalanan') { bg = '#fef3c7'; color = '#d97706'; }
+          else if (value === 'Selesai') { bg = '#dcfce7'; color = '#16a34a'; }
+          else if (value === 'Biru') { bg = '#dbeafe'; color = '#1d4ed8'; }
+          else if (value === 'Orange') { bg = '#ffedd5'; color = '#c2410c'; }
+          else if (value === 'Hijau') { bg = '#dcfce7'; color = '#15803d'; }
+          else if (value === 'Merah') { bg = '#fee2e2'; color = '#b91c1c'; }
+          else if (value === 'Ungu') { bg = '#f3e8ff'; color = '#7e22ce'; }
+          else if (value === 'Pink') { bg = '#fce7f3'; color = '#be185d'; }
+          else if (value === 'Kuning') { bg = '#fef9c3'; color = '#a16207'; }
+          else if (value === 'Abu') { bg = '#f3f4f6'; color = '#374151'; }
+
+          content = (
+            <span style={{
+              backgroundColor: bg,
+              color: color,
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              fontSize: '11px',
+              fontWeight: '700',
+              display: 'inline-block',
+              whiteSpace: 'nowrap',
+              border: `1px solid ${color}30`
+            }}>
+              {value || '-'}
+            </span>
+          );
+        } else {
+          content = value;
+        }
+
+        return (
+          <td key={col.name} style={s.td}>
+            {content}
+          </td>
+        );
+      })}
+      <td style={s.td}>
+        <div style={s.actionsCell}>
+          <button style={s.editBtn} onClick={() => onEdit(row)} type="button" title="Edit"><Pencil size={14} /></button>
+          <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button" title="Hapus"><Trash2 size={14} /></button>
+          {activeKey === 'participants' && row.phone && (
+            <button style={s.waBtn} type="button"
+              onClick={() => {
+                let trip = null;
+                if (activeKey === 'participants' && row.trip_id && records) {
+                  trip = (records.trips || []).find(t => t.id === row.trip_id);
+                }
+                
+                if (trip) {
+                  const encodedMessage = formatMessageNewParticipant(row, trip);
+                  let normalized = String(row.phone).trim();
+                  if (normalized.startsWith('0')) {
+                    normalized = '+62' + normalized.substring(1);
+                  }
+                  if (!normalized.startsWith('+')) {
+                    normalized = '+62' + normalized.replace(/[^0-9]/g, '');
+                  } else {
+                    normalized = '+' + normalized.replace(/[^0-9]/g, '');
+                  }
+                  const phoneNumber = normalized.replace(/^\+/, '');
+                  const waLink = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+                  
+                  if (onShowChatPreview) {
+                    onShowChatPreview({
+                      title: `Pesan untuk ${row.full_name}`,
+                      message: encodedMessage,
+                      whatsappLink: waLink,
+                    });
+                  }
+                } else {
+                  alert('Informasi trip tidak ditemukan untuk peserta ini.');
+                }
+              }}>
+              <MessageCircle size={14} />
+            </button>
+          )}
+          {activeKey === 'participants' && row.phone && row.participant_status && (row.participant_status === 'DP' || row.participant_status === 'Lunas') && (
+            <button style={s.invoiceBtn} type="button" title="Kirim Invoice"
+              onClick={() => {
+                if (onSendInvoice) {
+                  onSendInvoice(row);
+                }
+              }}>
+              <FileText size={14} />
+            </button>
+          )}
+        </div>
+      </td>
+      </tr>
+    );
+  };
 
   return (
     <section style={s.panel}>
@@ -312,137 +486,28 @@ export function TablePanel({
             </tr>
           </thead>
           <tbody>
-            {paginatedRows.map((row, index) => {
-              // Row background is now strictly white/gray zebra striping for a cleaner look
-              const bgColor = index % 2 === 0 ? '#ffffff' : '#fefbf5';
-              const hoverColor = '#f3f4f6';
-              
-              return (
-                <tr key={row.id} 
-                  style={{ 
-                    background: bgColor,
-                    transition: 'background .1s' 
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = hoverColor}
-                  onMouseLeave={e => e.currentTarget.style.background = bgColor}
-                >
-                {active.columns.slice(0, activeKey === 'participants' ? 8 : 9).map(col => {
-                  const value = displayValue(col, row[col.name], relationOptions, row);
-                  
-                  // Render badge for any status or color-related column
-                  if (col.name === 'participant_status' || col.name === 'status' || col.name === 'color_tag') {
-                    let bg = '#f3f4f6', color = '#4b5563';
-                    
-                    // Participant statuses
-                    if (value === 'Isi formulir') { bg = '#eff6ff'; color = '#2563eb'; }
-                    else if (value === 'DP') { bg = '#fff7ed'; color = '#ea580c'; }
-                    else if (value === 'Lunas') { bg = '#f0fdf4'; color = '#16a34a'; }
-                    else if (value === 'Menunggu Refund') { bg = '#fdf4ff'; color = '#c026d3'; }
-                    else if (value === 'Batal' || value === 'Cancelled') { bg = '#fef2f2'; color = '#dc2626'; }
-                    else if (value === 'Batal & Refunded') { bg = '#f1f5f9'; color = '#475569'; }
-                    
-                    // Trip statuses
-                    else if (value === 'Perencanaan') { bg = '#f3f4f6'; color = '#4b5563'; }
-                    else if (value === 'Terkonfirmasi') { bg = '#eff6ff'; color = '#2563eb'; }
-                    else if (value === 'Dalam Perjalanan') { bg = '#fef3c7'; color = '#d97706'; }
-                    else if (value === 'Selesai') { bg = '#dcfce7'; color = '#16a34a'; }
-                    else if (value === 'Batal') { bg = '#fef2f2'; color = '#dc2626'; }
-                    
-                    // Color tags
-                    else if (value === 'Biru') { bg = '#dbeafe'; color = '#1d4ed8'; }
-                    else if (value === 'Orange') { bg = '#ffedd5'; color = '#c2410c'; }
-                    else if (value === 'Hijau') { bg = '#dcfce7'; color = '#15803d'; }
-                    else if (value === 'Merah') { bg = '#fee2e2'; color = '#b91c1c'; }
-                    else if (value === 'Ungu') { bg = '#f3e8ff'; color = '#7e22ce'; }
-                    else if (value === 'Pink') { bg = '#fce7f3'; color = '#be185d'; }
-                    else if (value === 'Kuning') { bg = '#fef9c3'; color = '#a16207'; }
-                    else if (value === 'Abu') { bg = '#f3f4f6'; color = '#374151'; }
-
-                    return (
-                      <td key={col.name} style={s.td}>
-                        <span style={{
-                          backgroundColor: bg,
-                          color: color,
-                          padding: '4px 10px',
-                          borderRadius: '9999px',
-                          fontSize: '11px',
-                          fontWeight: '700',
-                          display: 'inline-block',
-                          whiteSpace: 'nowrap',
-                          border: `1px solid ${color}30` // Add subtle border for modern look
-                        }}>
-                          {value || '-'}
-                        </span>
-                      </td>
-                    );
-                  }
-                  
-                  return (
-                    <td key={col.name} style={s.td}>
-                      {value}
-                    </td>
-                  );
-                })}
-                <td style={s.td}>
-                  <div style={s.actionsCell}>
-                    <button style={s.editBtn} onClick={() => onEdit(row)} type="button" title="Edit"><Pencil size={14} /></button>
-                    <button style={s.deleteBtn} onClick={() => onDelete(row)} type="button" title="Hapus"><Trash2 size={14} /></button>
-                    {activeKey === 'participants' && row.phone && (
-                      <button style={s.waBtn} type="button"
-                        onClick={() => {
-                          // Get trip info if this is participants table
-                          let trip = null;
-                          if (activeKey === 'participants' && row.trip_id && records) {
-                            trip = (records.trips || []).find(t => t.id === row.trip_id);
-                          }
-                          
-                          if (trip) {
-                            // Format the welcome message (already encoded)
-                            const encodedMessage = formatMessageNewParticipant(row, trip);
-                            // Decode to show preview
-                            const readableMessage = decodeURIComponent(encodedMessage);
-                            // Create WA link with encoded message
-                            let normalized = String(row.phone).trim();
-                            if (normalized.startsWith('0')) {
-                              normalized = '+62' + normalized.substring(1);
-                            }
-                            if (!normalized.startsWith('+')) {
-                              normalized = '+62' + normalized.replace(/[^0-9]/g, '');
-                            } else {
-                              normalized = '+' + normalized.replace(/[^0-9]/g, '');
-                            }
-                            const phoneNumber = normalized.replace(/^\+/, '');
-                            const waLink = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
-                            
-                            // Show chat preview
-                            if (onShowChatPreview) {
-                              onShowChatPreview({
-                                title: `Pesan untuk ${row.full_name}`,
-                                message: encodedMessage,
-                                whatsappLink: waLink,
-                              });
-                            }
-                          } else {
-                            alert('Informasi trip tidak ditemukan untuk peserta ini.');
-                          }
-                        }}>
-                        <MessageCircle size={14} />
-                      </button>
-                    )}
-                    {activeKey === 'participants' && row.phone && row.participant_status && (row.participant_status === 'DP' || row.participant_status === 'Lunas') && (
-                      <button style={s.invoiceBtn} type="button" title="Kirim Invoice"
-                        onClick={() => {
-                          if (onSendInvoice) {
-                            onSendInvoice(row);
-                          }
-                        }}>
-                        <FileText size={14} />
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-              );
+            {paginatedGroups.map((item, index) => {
+              if (item.type === 'single') {
+                return renderTableRow(item.row, index);
+              } else {
+                const isExpanded = expandedGroups.has(item.group_id);
+                const mainRow = item.rows[0];
+                const children = item.rows.slice(1);
+                
+                return (
+                  <React.Fragment key={item.group_id}>
+                    {renderTableRow(mainRow, index, false, { 
+                      isParent: true, 
+                      isExpanded, 
+                      childCount: children.length, 
+                      toggleGroup: () => toggleGroup(item.group_id) 
+                    })}
+                    {isExpanded && children.map((childRow, cIdx) => (
+                      renderTableRow(childRow, index, true) // Pass index of parent for uniform color? Or just let isChild logic handle it
+                    ))}
+                  </React.Fragment>
+                );
+              }
             })}
             {!filteredRows.length && (
               <tr>
