@@ -320,14 +320,19 @@ export function ParticipantsPanel({
   // Group by trip
   const grouped = useMemo(() => {
     const groups = {};
+    // Initialize groups for all trips so they show up even with 0 participants
+    (trips || []).forEach(t => {
+      groups[t.id] = { trip: t, participants: [], count: 0 };
+    });
+
     filteredParticipants.forEach(p => {
       const tId = p.trip_id || 'unknown';
-      if (!groups[tId]) groups[tId] = { participants: [], count: 0 };
+      if (!groups[tId]) groups[tId] = { trip: trips?.find(t => t.id === tId) || null, participants: [], count: 0 };
       groups[tId].participants.push(p);
       groups[tId].count += 1;
     });
     return groups;
-  }, [filteredParticipants]);
+  }, [filteredParticipants, trips]);
 
   // Handle master checkbox toggle
   const toggleAll = (tripId, checked) => {
@@ -773,22 +778,41 @@ export function ParticipantsPanel({
 
   // Render Master View (Cards)
   const groupEntries = Object.entries(grouped);
-  // Sort by trip start_date descending if trip exists
-  groupEntries.sort(([idA], [idB]) => {
-    if (idA === 'unknown') return 1;
-    if (idB === 'unknown') return -1;
-    const tA = trips.find(t => t.id === idA);
-    const tB = trips.find(t => t.id === idB);
-    if (!tA || !tB) return 0;
-    return new Date(tB.start_date || 0) - new Date(tA.start_date || 0);
+  
+  // Group entries by trip_type
+  const typeGroups = {};
+  groupEntries.forEach(([tripId, data]) => {
+    // Sembunyikan trip yang pesertanya 0 JIKA user sedang melakukan pencarian query
+    if (query && data.count === 0) return;
+    
+    // Jangan tampilkan 'unknown' trip jika count nya 0 (peserta tanpa trip)
+    if (tripId === 'unknown' && data.count === 0) return;
+
+    const tripType = data.trip?.trip_type || 'Lainnya / Tanpa Trip';
+    if (!typeGroups[tripType]) typeGroups[tripType] = [];
+    typeGroups[tripType].push([tripId, data]);
   });
+
+  // Sort each category by start_date descending
+  Object.values(typeGroups).forEach(entries => {
+    entries.sort(([idA, dataA], [idB, dataB]) => {
+      if (idA === 'unknown') return 1;
+      if (idB === 'unknown') return -1;
+      const tA = dataA.trip;
+      const tB = dataB.trip;
+      if (!tA || !tB) return 0;
+      return new Date(tB.start_date || 0) - new Date(tA.start_date || 0);
+    });
+  });
+
+  const sortedTypes = Object.keys(typeGroups).sort();
 
   return (
     <section style={s.panel}>
       <div style={s.toolbar}>
         <div>
           <h2 style={s.toolbarTitle}>Data Peserta Berdasarkan Trip</h2>
-          <p style={s.toolbarSub}>{filteredParticipants.length} total peserta di semua trip</p>
+          <p style={s.toolbarSub}>{filteredParticipants.length} total peserta</p>
         </div>
         <div style={s.toolbarRight}>
           {selectedIds.size > 0 && (
@@ -806,23 +830,29 @@ export function ParticipantsPanel({
         </div>
       </div>
 
-      {groupEntries.length === 0 ? (
+      {sortedTypes.length === 0 ? (
         <div style={s.emptyState}>
-          Tidak ada peserta ditemukan.
+          Tidak ada peserta atau trip ditemukan.
         </div>
       ) : (
-        <div style={s.cardsGrid}>
-          {groupEntries.map(([tripId, { count }]) => {
-            const trip = tripId === 'unknown' ? null : trips.find(t => t.id === tripId);
-            return (
-              <TripCard 
-                key={tripId}
-                trip={trip}
-                count={count}
-                onClick={() => setSelectedTripId(tripId)}
-              />
-            );
-          })}
+        <div style={{ padding: '0 20px 20px', display: 'flex', flexDirection: 'column', gap: 24, overflowY: 'auto' }}>
+          {sortedTypes.map(tripType => (
+            <div key={tripType}>
+              <h3 style={{ margin: '16px 0 12px 0', fontSize: 15, fontWeight: 700, color: '#4b5563', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                {tripType}
+              </h3>
+              <div style={s.cardsGrid}>
+                {typeGroups[tripType].map(([tripId, { trip, count }]) => (
+                  <TripCard 
+                    key={tripId}
+                    trip={trip}
+                    count={count}
+                    onClick={() => setSelectedTripId(tripId)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </section>
