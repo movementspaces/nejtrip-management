@@ -220,7 +220,6 @@ function TripCard({ trip, count, onClick }) {
     : 'Tanggal belum ditentukan';
     
   const monthStr = sd ? `${MONTH_NAMES[sd.getMonth()].toUpperCase()} ${sd.getFullYear()}` : 'TANGGAL';
-  const detailStr = trip ? [trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ') : '';
 
   return (
     <div 
@@ -260,8 +259,25 @@ function TripCard({ trip, count, onClick }) {
         <div style={{ fontSize: 14, color: '#111827', fontWeight: 800, marginBottom: 4, lineHeight: 1.3 }}>
           {tripName}
         </div>
-        <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 12, fontWeight: 500 }}>
-          {detailStr} • {tripCode}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, alignItems: 'center' }}>
+          {trip?.trip_category && (
+            <span style={{ background: trip.trip_category === 'Private Trip' ? '#fce7f3' : '#e0e7ff', color: trip.trip_category === 'Private Trip' ? '#be185d' : '#4338ca', padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
+              {trip.trip_category}
+            </span>
+          )}
+          {trip?.trip_type && trip.trip_type !== trip.trip_category && (
+            <span style={{ background: '#fef3c7', color: '#d97706', padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
+              {trip.trip_type}
+            </span>
+          )}
+          {trip?.duration && (
+            <span style={{ background: '#f3f4f6', color: '#4b5563', padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
+              {trip.duration}
+            </span>
+          )}
+          <span style={{ color: '#9ca3af', fontSize: 11, fontWeight: 600 }}>
+            {tripCode}
+          </span>
         </div>
         
         <div style={{ fontSize: 12, fontWeight: 700, color: '#374151', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
