@@ -59,7 +59,7 @@ function buildParticipantEmailHTML(data) {
     ? data.persons.map(p => p.full_name).join('<br/>')
     : data.participantName;
 
-  const logoUrl = 'https://raw.githubusercontent.com/movementspaces/nejtrip-management/main/public/logo.png';
+  const logoUrl = 'https://www.nejtrip.com/images/twotone.png';
   const isPelni = data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni'));
   const bankName = isPelni ? 'Jago' : 'BRI';
   const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
@@ -258,7 +258,7 @@ function buildInvoiceEmailHTML(data, type) {
   const isLunas = type === 'LUNAS';
   const title = isLunas ? 'Bukti Pelunasan' : 'Invoice Sisa Pembayaran';
   const headerColor = isLunas ? '#10b981' : '#f5921e';
-  const logoUrl = 'https://raw.githubusercontent.com/movementspaces/nejtrip-management/main/public/logo.png';
+  const logoUrl = 'https://www.nejtrip.com/images/twotone.png';
   
   // Format Date (DD MMM YYYY)
   let formattedDate = '-';

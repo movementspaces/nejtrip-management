@@ -208,8 +208,8 @@ export function Modal({
                             <div style={{ fontSize: 12, fontWeight: 600, color: '#111827' }}>
                               {charge.description}
                             </div>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: '#f5921e', marginTop: 4 }}>
-                              {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(charge.amount)}
+                            <div style={{ fontSize: 13, fontWeight: 700, color: charge.amount < 0 ? '#16a34a' : '#f5921e', marginTop: 4 }}>
+                              {charge.amount < 0 ? '−' : '+'} {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Math.abs(charge.amount))}
                             </div>
                           </div>
                           <button
@@ -255,7 +255,7 @@ export function Modal({
                     <input
                       id="charge-amount-input"
                       type="text"
-                      placeholder="0"
+                      placeholder="mis: 500000 atau -200000 (diskon)"
                       style={{
                         background: '#fff',
                         border: '1.5px solid #fdd8a8',
@@ -267,10 +267,14 @@ export function Modal({
                         width: 120,
                       }}
                       onInput={(e) => {
-                        // Auto-format to thousands separator
-                        const value = e.target.value.replace(/\D/g, '');
-                        if (value) {
-                          e.target.value = new Intl.NumberFormat('id-ID').format(value);
+                        // Izinkan minus di awal untuk diskon, lalu format angka
+                        const raw = e.target.value;
+                        const isNegative = raw.startsWith('-');
+                        const digits = raw.replace(/\D/g, '');
+                        if (digits) {
+                          e.target.value = (isNegative ? '-' : '') + new Intl.NumberFormat('id-ID').format(digits);
+                        } else {
+                          e.target.value = isNegative ? '-' : '';
                         }
                       }}
                     />
@@ -285,9 +289,10 @@ export function Modal({
                           return;
                         }
 
-                        const amount = Number(amountInput.value.replace(/\D/g, '')) || 0;
-                        if (amount <= 0) {
-                          alert('Nominal harus lebih dari 0');
+                        const isNegative = amountInput.value.startsWith('-');
+                        const amount = (Number(amountInput.value.replace(/[^0-9]/g, '')) || 0) * (isNegative ? -1 : 1);
+                        if (amount === 0) {
+                          alert('Nominal tidak boleh 0');
                           return;
                         }
 

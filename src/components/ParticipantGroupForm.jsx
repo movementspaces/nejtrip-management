@@ -32,6 +32,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       city: '',
       jenis_kelamin: '',
       alergi_makanan: '',
+      package_price: selectedTrip?.package_price || '',
       meeting_point: '',
       participant_status: 'Isi formulir',
       dp_amount: '',
@@ -96,18 +97,15 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
         ...p,
         group_id,
         group_name: groupName.trim() || null,
-        // Peserta pertama = perwakilan, pakai email & no HP pendaftar
         email: idx === 0 ? (groupRegistrantEmail.trim() || null) : null,
         phone: idx === 0 ? (groupRegistrantPhone.trim() || p.phone) : p.phone,
-        // Semua peserta dapat status & DP dari pendaftar
         participant_status: groupStatus,
         dp_amount: sharedDp,
         payment_deadline: groupDeadline || null,
         meeting_point: groupMeetingPoint || p.meeting_point,
-        // Harga paket otomatis dari trip yang dipilih
-        package_price: selectedTrip?.package_price || 0,
+        // Harga paket: gunakan nilai yang diisi admin, fallback ke harga trip
+        package_price: parseRupiah(p.package_price) || selectedTrip?.package_price || 0,
         additional_charges: p.additional_charges || [],
-        // Flag: ini pendaftar/perwakilan (hanya peserta pertama)
         is_registrant: idx === 0,
       }));
     } else {
@@ -116,8 +114,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
         ...p,
         group_id: null,
         group_name: null,
-        // Harga paket otomatis dari trip yang dipilih
-        package_price: selectedTrip?.package_price || 0,
+        // Harga paket: gunakan nilai yang diisi admin, fallback ke harga trip
+        package_price: parseRupiah(p.package_price) || selectedTrip?.package_price || 0,
         dp_amount: parseRupiah(p.dp_amount),
       }));
     }
@@ -622,8 +620,23 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                       />
                     </div>
 
+                    <div>
+                      <label style={s.label}>Harga Paket</label>
+                      <input
+                        type="text"
+                        style={s.input}
+                        placeholder="0"
+                        value={formatRupiah(p.package_price)}
+                        onChange={(e) => updateParticipant(idx, 'package_price', e.target.value)}
+                      />
+                      {selectedTrip?.package_price && parseRupiah(p.package_price) !== selectedTrip.package_price && (
+                        <p style={{ fontSize: 11, color: '#f59e0b', margin: '4px 0 0', fontWeight: 500 }}>
+                          ⚠️ Berbeda dari harga trip (Rp {formatRupiah(selectedTrip.package_price)})
+                        </p>
+                      )}
+                    </div>
 
-                    {/* Meeting point & status hanya di solo mode; di grup sudah diisi di atas */}
+
                     {!isGroupMode && (
                       <>
                         <div>
