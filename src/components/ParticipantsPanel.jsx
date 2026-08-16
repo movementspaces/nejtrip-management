@@ -207,6 +207,20 @@ const s = {
 
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
+const getCategoryColor = (cat) => {
+  if (cat === 'Private Trip') return { bg: '#fce7f3', text: '#be185d' }; // Pink
+  if (cat === 'Open Trip') return { bg: '#dcfce7', text: '#15803d' }; // Green
+  return { bg: '#e0e7ff', text: '#4338ca' }; // Indigo
+};
+
+const getTransportColor = (type) => {
+  const t = (type || '').toLowerCase();
+  if (t.includes('pelni')) return { bg: '#ccfbf1', text: '#0f766e' }; // Teal
+  if (t.includes('fastboat')) return { bg: '#e0f2fe', text: '#0369a1' }; // Sky
+  if (t.includes('pesawat')) return { bg: '#f3e8ff', text: '#7e22ce' }; // Purple
+  return { bg: '#fef3c7', text: '#d97706' }; // Amber
+};
+
 function TripCard({ trip, count, onClick }) {
   const [hover, setHover] = useState(false);
   
@@ -260,16 +274,22 @@ function TripCard({ trip, count, onClick }) {
           {tripName}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, alignItems: 'center' }}>
-          {trip?.trip_category && (
-            <span style={{ background: trip.trip_category === 'Private Trip' ? '#fce7f3' : '#e0e7ff', color: trip.trip_category === 'Private Trip' ? '#be185d' : '#4338ca', padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
-              {trip.trip_category}
-            </span>
-          )}
-          {trip?.trip_type && trip.trip_type !== trip.trip_category && (
-            <span style={{ background: '#fef3c7', color: '#d97706', padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
-              {trip.trip_type}
-            </span>
-          )}
+          {trip?.trip_category && (() => {
+            const c = getCategoryColor(trip.trip_category);
+            return (
+              <span style={{ background: c.bg, color: c.text, padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
+                {trip.trip_category}
+              </span>
+            );
+          })()}
+          {trip?.trip_type && trip.trip_type !== trip.trip_category && (() => {
+            const c = getTransportColor(trip.trip_type);
+            return (
+              <span style={{ background: c.bg, color: c.text, padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
+                {trip.trip_type}
+              </span>
+            );
+          })()}
           {trip?.duration && (
             <span style={{ background: '#f3f4f6', color: '#4b5563', padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
               {trip.duration}
