@@ -779,8 +779,12 @@ export function ParticipantsPanel({
   // Render Master View (Cards)
   const groupEntries = Object.entries(grouped);
   
-  // Group entries by trip_type
-  const typeGroups = {};
+  // Group entries by Status Aktif vs Selesai (Best Practice)
+  const statusGroups = {
+    '🟢 Trip Aktif & Mendatang': [],
+    '📦 Arsip (Selesai & Batal)': []
+  };
+
   groupEntries.forEach(([tripId, data]) => {
     // Sembunyikan trip yang pesertanya 0 JIKA user sedang melakukan pencarian query
     if (query && data.count === 0) return;
@@ -788,13 +792,18 @@ export function ParticipantsPanel({
     // Jangan tampilkan 'unknown' trip jika count nya 0 (peserta tanpa trip)
     if (tripId === 'unknown' && data.count === 0) return;
 
-    const tripType = data.trip?.trip_type || 'Lainnya / Tanpa Trip';
-    if (!typeGroups[tripType]) typeGroups[tripType] = [];
-    typeGroups[tripType].push([tripId, data]);
+    const tripStatus = data.trip?.status || 'Perencanaan';
+    const isArchive = tripStatus === 'Selesai' || tripStatus === 'Batal';
+    
+    if (isArchive) {
+      statusGroups['📦 Arsip (Selesai & Batal)'].push([tripId, data]);
+    } else {
+      statusGroups['🟢 Trip Aktif & Mendatang'].push([tripId, data]);
+    }
   });
 
   // Sort each category by start_date descending
-  Object.values(typeGroups).forEach(entries => {
+  Object.values(statusGroups).forEach(entries => {
     entries.sort(([idA, dataA], [idB, dataB]) => {
       if (idA === 'unknown') return 1;
       if (idB === 'unknown') return -1;
@@ -805,7 +814,8 @@ export function ParticipantsPanel({
     });
   });
 
-  const sortedTypes = Object.keys(typeGroups).sort();
+  // Hanya tampilkan kategori yang ada isinya
+  const activeCategories = Object.keys(statusGroups).filter(key => statusGroups[key].length > 0);
 
   return (
     <section style={s.panel}>
@@ -830,19 +840,22 @@ export function ParticipantsPanel({
         </div>
       </div>
 
-      {sortedTypes.length === 0 ? (
+      {activeCategories.length === 0 ? (
         <div style={s.emptyState}>
           Tidak ada peserta atau trip ditemukan.
         </div>
       ) : (
-        <div style={{ padding: '0 20px 20px', display: 'flex', flexDirection: 'column', gap: 24, overflowY: 'auto' }}>
-          {sortedTypes.map(tripType => (
-            <div key={tripType}>
-              <h3 style={{ margin: '16px 0 12px 0', fontSize: 15, fontWeight: 700, color: '#4b5563', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {tripType}
-              </h3>
+        <div style={{ padding: '0 20px 20px', display: 'flex', flexDirection: 'column', gap: 32, overflowY: 'auto' }}>
+          {activeCategories.map(categoryName => (
+            <div key={categoryName}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
+                  {categoryName}
+                </h3>
+                <div style={{ height: 1, flex: 1, background: '#e5e7eb' }}></div>
+              </div>
               <div style={s.cardsGrid}>
-                {typeGroups[tripType].map(([tripId, { trip, count }]) => (
+                {statusGroups[categoryName].map(([tripId, { trip, count }]) => (
                   <TripCard 
                     key={tripId}
                     trip={trip}
