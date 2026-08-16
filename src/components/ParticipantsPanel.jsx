@@ -235,6 +235,7 @@ function TripCard({ trip, count, onClick }) {
         transform: hover ? 'translateY(-2px)' : 'none',
         display: 'flex',
         flexDirection: 'column',
+        height: '100%',
       }}
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
@@ -808,7 +809,12 @@ export function ParticipantsPanel({
     if (tripId === 'unknown' && data.count === 0) return;
 
     // Collect filter options
-    if (data.trip?.trip_type) availableTransports.add(data.trip.trip_type);
+    if (data.trip?.trip_type) {
+      const tType = data.trip.trip_type;
+      if (tType !== 'Open Trip' && tType !== 'Private Trip') {
+        availableTransports.add(tType);
+      }
+    }
     if (data.trip?.duration) availableDurations.add(data.trip.duration);
 
     // Hitung ketersediaan bulan
