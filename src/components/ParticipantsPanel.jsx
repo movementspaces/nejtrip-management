@@ -940,7 +940,7 @@ export function ParticipantsPanel({
               boxShadow: selectedMonth === mKey ? '0 3px 10px rgba(2,132,199,0.25)' : 'none'
             }}
           >
-            📅 {mData.label} ({mData.count})
+            <Calendar size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: 4 }} /> {mData.label} ({mData.count})
           </button>
         ))}
       </div>
