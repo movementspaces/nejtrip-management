@@ -76,7 +76,7 @@ export const tables = [
       field('id_number', 'No. KTP', 'text'),
       field('phone', 'Telepon'),
       field('email', 'Email', 'email'),
-      field('package_price', 'Harga Paket', 'currency'),
+      { name: 'package_price', label: 'Harga Paket', type: 'currency', computed: true },
       field('participant_status', 'Status Peserta', 'select', false, ['Isi formulir', 'DP', 'Lunas', 'Menunggu Refund', 'Batal', 'Batal & Refunded']),
       field('group_name', 'Nama Group', 'text'),
       field('city', 'Kota'),

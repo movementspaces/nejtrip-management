@@ -32,7 +32,6 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       city: '',
       jenis_kelamin: '',
       alergi_makanan: '',
-      package_price: selectedTrip?.package_price || '',
       meeting_point: '',
       participant_status: 'Isi formulir',
       dp_amount: '',
@@ -105,7 +104,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
         dp_amount: sharedDp,
         payment_deadline: groupDeadline || null,
         meeting_point: groupMeetingPoint || p.meeting_point,
-        package_price: parseRupiah(p.package_price),
+        // Harga paket otomatis dari trip yang dipilih
+        package_price: selectedTrip?.package_price || 0,
         additional_charges: p.additional_charges || [],
         // Flag: ini pendaftar/perwakilan (hanya peserta pertama)
         is_registrant: idx === 0,
@@ -116,7 +116,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
         ...p,
         group_id: null,
         group_name: null,
-        package_price: parseRupiah(p.package_price),
+        // Harga paket otomatis dari trip yang dipilih
+        package_price: selectedTrip?.package_price || 0,
         dp_amount: parseRupiah(p.dp_amount),
       }));
     }
@@ -355,30 +356,46 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
         </div>
 
         <div style={s.body}>
-            {/* Trip Selection */}
-            <div style={s.section}>
-              <label style={s.label}>Pilih Trip *</label>
-              <select
-                style={s.select}
-                value={selectedTrip?.id || ''}
-                onChange={(e) => {
-                  const trip = trips.find(t => t.id === e.target.value);
-                  setSelectedTrip(trip);
-                  setParticipants(participants.map(p => ({
-                    ...p,
-                    package_price: trip?.package_price || ''
-                  })));
-                }}
-                required
-              >
-                <option value="">-- Pilih Trip --</option>
-                {trips.map(t => (
-                  <option key={t.id} value={t.id}>
-                    {t.trip_name} - {t.trip_type}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Trip Selection — hanya tampil jika tidak ada trip yang sudah dipilih dari konteks */}
+            {initialTrip ? (
+              <div style={{ ...s.section, marginBottom: 16 }}>
+                <label style={s.label}>Trip</label>
+                <div style={{
+                  padding: '10px 14px',
+                  background: '#f0fdf4',
+                  border: '1.5px solid #bbf7d0',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  color: '#166534',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}>
+                  ✅ {selectedTrip?.trip_name} — {selectedTrip?.trip_type}
+                </div>
+              </div>
+            ) : (
+              <div style={s.section}>
+                <label style={s.label}>Pilih Trip *</label>
+                <select
+                  style={s.select}
+                  value={selectedTrip?.id || ''}
+                  onChange={(e) => {
+                    const trip = trips.find(t => t.id === e.target.value);
+                    setSelectedTrip(trip);
+                  }}
+                  required
+                >
+                  <option value="">-- Pilih Trip --</option>
+                  {trips.map(t => (
+                    <option key={t.id} value={t.id}>
+                      {t.trip_name} - {t.trip_type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Mode Toggle */}
             <div style={s.modeToggle}>
@@ -605,16 +622,6 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                       />
                     </div>
 
-                    <div>
-                      <label style={s.label}>Harga Paket</label>
-                      <input
-                        type="text"
-                        style={s.input}
-                        placeholder="0"
-                        value={formatRupiah(p.package_price)}
-                        onChange={(e) => updateParticipant(idx, 'package_price', e.target.value)}
-                      />
-                    </div>
 
                     {/* Meeting point & status hanya di solo mode; di grup sudah diisi di atas */}
                     {!isGroupMode && (

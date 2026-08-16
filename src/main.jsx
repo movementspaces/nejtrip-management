@@ -698,14 +698,17 @@ function App() {
     };
   }, []);
 
-  function openCreateModal() {
+  function openCreateModal(tripId) {
     setModalMode('add');
     setEditing(null);
     
     // For participants, show ParticipantGroupForm instead
     if (active.key === 'participants') {
-      const firstTrip = (records.trips || [])[0];
-      setParticipantFormTrip(firstTrip || null);
+      // Gunakan tripId yang dikirim dari ParticipantsPanel (trip yang sedang dibuka)
+      const targetTrip = tripId
+        ? (records.trips || []).find(t => t.id === tripId)
+        : (records.trips || [])[0];
+      setParticipantFormTrip(targetTrip || null);
       setShowParticipantGroupForm(true);
       return;
     }
@@ -1096,13 +1099,28 @@ function App() {
       const phoneDigits = firstPhone.replace(/\D/g, '').slice(-4).padStart(4, '0');
       const newBookingRef = `NEJ-${tripPrefix}-${seq}${phoneDigits}`;
 
-      // Insert all participants
+      // Hanya kirim field yang ada di schema database (whitelist eksplisit)
       const { data: insertedParticipants, error: insertError } = await supabase
         .from('participants')
-        .insert(data.participants.map(p => ({
-          ...p,
+        .insert(data.participants.map(({ is_registrant, ...p }) => ({
           trip_id: data.trip_id,
-          booking_ref: newBookingRef
+          booking_ref: newBookingRef,
+          full_name:          p.full_name || null,
+          id_number:          p.id_number || null,
+          phone:              p.phone || null,
+          email:              p.email || null,
+          city:               p.city || null,
+          jenis_kelamin:      p.jenis_kelamin || null,
+          alergi_makanan:     p.alergi_makanan || null,
+          package_price:      p.package_price || 0,
+          participant_status: p.participant_status || 'Isi formulir',
+          dp_amount:          p.dp_amount || null,
+          payment_deadline:   p.payment_deadline || null,
+          meeting_point:      p.meeting_point || null,
+          group_id:           p.group_id || null,
+          group_name:         p.group_name || null,
+          wa_group_joined:    p.wa_group_joined || false,
+          additional_charges: p.additional_charges || [],
         })))
         .select();
 
