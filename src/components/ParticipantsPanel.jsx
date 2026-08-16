@@ -779,10 +779,10 @@ export function ParticipantsPanel({
   // Render Master View (Cards)
   const groupEntries = Object.entries(grouped);
   
-  // Group entries by Status Aktif vs Selesai (Best Practice)
-  const statusGroups = {
-    '🟢 Trip Aktif & Mendatang': [],
-    '📦 Arsip (Selesai & Batal)': []
+  // Group entries by Open Trip vs Private Trip
+  const typeGroups = {
+    'Open Trip': [],
+    'Private Trip': []
   };
 
   groupEntries.forEach(([tripId, data]) => {
@@ -792,18 +792,19 @@ export function ParticipantsPanel({
     // Jangan tampilkan 'unknown' trip jika count nya 0 (peserta tanpa trip)
     if (tripId === 'unknown' && data.count === 0) return;
 
-    const tripStatus = data.trip?.status || 'Perencanaan';
-    const isArchive = tripStatus === 'Selesai' || tripStatus === 'Batal';
+    const tripType = (data.trip?.trip_type || '').toLowerCase();
+    const tripName = (data.trip?.trip_name || '').toLowerCase();
     
-    if (isArchive) {
-      statusGroups['📦 Arsip (Selesai & Batal)'].push([tripId, data]);
+    // Klasifikasikan: jika mengandung kata 'open', masuk Open Trip, sisanya Private Trip
+    if (tripType.includes('open') || tripName.includes('open')) {
+      typeGroups['Open Trip'].push([tripId, data]);
     } else {
-      statusGroups['🟢 Trip Aktif & Mendatang'].push([tripId, data]);
+      typeGroups['Private Trip'].push([tripId, data]);
     }
   });
 
   // Sort each category by start_date descending
-  Object.values(statusGroups).forEach(entries => {
+  Object.values(typeGroups).forEach(entries => {
     entries.sort(([idA, dataA], [idB, dataB]) => {
       if (idA === 'unknown') return 1;
       if (idB === 'unknown') return -1;
@@ -815,7 +816,7 @@ export function ParticipantsPanel({
   });
 
   // Hanya tampilkan kategori yang ada isinya
-  const activeCategories = Object.keys(statusGroups).filter(key => statusGroups[key].length > 0);
+  const activeCategories = ['Open Trip', 'Private Trip'].filter(key => typeGroups[key].length > 0);
 
   return (
     <section style={s.panel}>
@@ -855,7 +856,7 @@ export function ParticipantsPanel({
                 <div style={{ height: 1, flex: 1, background: '#e5e7eb' }}></div>
               </div>
               <div style={s.cardsGrid}>
-                {statusGroups[categoryName].map(([tripId, { trip, count }]) => (
+                {typeGroups[categoryName].map(([tripId, { trip, count }]) => (
                   <TripCard 
                     key={tripId}
                     trip={trip}
