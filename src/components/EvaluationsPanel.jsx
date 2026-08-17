@@ -6,13 +6,13 @@ const BLUE = '#1e9dbf';
 const s = {
   panel: {
     background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
+    border: '1px solid var(--color-tailadmin-stroke)',
+    borderRadius: '12px',
     overflow: 'hidden',
   },
   toolbar: {
     alignItems: 'center',
-    borderBottom: '1.5px solid #f3f4f6',
+    borderBottom: '1px solid var(--color-tailadmin-stroke)',
     display: 'flex',
     justifyContent: 'space-between',
     padding: '16px 20px',
@@ -29,7 +29,7 @@ const s = {
     minHeight: 38, padding: '0 16px',
   },
   search: {
-    background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 9,
+    background: '#f9fafb', border: '1px solid var(--color-tailadmin-stroke)', borderRadius: 9,
     color: '#111827', height: 38, padding: '0 12px', width: 200,
     fontSize: 13, outline: 'none', fontFamily: 'inherit',
   },
@@ -37,7 +37,7 @@ const s = {
   list: { display: 'grid', gap: 12, padding: 16 },
   card: {
     background: '#f9fafb',
-    border: '1.5px solid #e5e7eb',
+    border: '1px solid var(--color-tailadmin-stroke)',
     borderRadius: 12,
     padding: '16px',
     transition: 'all .15s',

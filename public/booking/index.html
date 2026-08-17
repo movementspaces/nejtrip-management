@@ -1603,6 +1603,8 @@
       selectedTrip: null,  // full trip object from Supabase
       selectedMepo: null,  // chosen MEPO string
       selectedMonth: null, // filter bulan keberapa
+      bookingType: 'solo', // 'solo' | 'group'
+      registrantIndex: 0,
       persons: [emptyPerson()],
       groupName: '',        // nama grup (wajib diisi jika lebih dari 1 peserta)
       paymentPreference: 'DP', // 'DP' | 'Lunas'
@@ -1634,6 +1636,20 @@
 
     function selectPayment(pref) {
       state.paymentPreference = pref;
+      render();
+    }
+
+    function setBookingType(type) {
+      state.bookingType = type;
+      if (type === 'solo') {
+        state.persons = [state.persons[0]];
+        state.registrantIndex = 0;
+      }
+      render();
+    }
+
+    function setRegistrant(idx) {
+      state.registrantIndex = idx;
       render();
     }
 
@@ -2123,13 +2139,24 @@
       }
 
       let html = `
-    <div class="section-title">Data Peserta</div>
+    <div class="section-title">Data Pemesanan & Peserta</div>
     <div class="section-sub">Isi data dengan benar sesuai KTP</div>
     ${badgeText ? `<div class="trip-badge"><i data-lucide="ticket" class="inline-icon"></i> ${badgeText}</div>` : ''}
-    <div class="info-banner">
-      <span class="icon"><i data-lucide="lightbulb" class="inline-icon"></i></span>
-      <span>Bisa tambah peserta lebih dari 1 orang (max ${MAX_PERSONS} orang). Data digunakan untuk pembuatan tiket dan keperluan administrasi.</span>
+
+    <div class="card" style="margin-bottom: 24px; padding: 16px;">
+      <div style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Tipe Booking</div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <label style="flex: 1; min-width: 140px; display: flex; align-items: center; gap: 8px; padding: 12px; border: 1.5px solid ${state.bookingType === 'solo' ? 'var(--blue)' : 'var(--gray-200)'}; border-radius: 8px; cursor: pointer; background: ${state.bookingType === 'solo' ? 'var(--blue-light)' : '#fff'};">
+          <input type="radio" name="booking_type" value="solo" ${state.bookingType === 'solo' ? 'checked' : ''} onchange="setBookingType('solo')" style="margin: 0;">
+          <span style="font-weight: 600; color: ${state.bookingType === 'solo' ? 'var(--blue-dark)' : 'var(--gray-700)'}">Solo (1 Orang)</span>
+        </label>
+        <label style="flex: 1; min-width: 140px; display: flex; align-items: center; gap: 8px; padding: 12px; border: 1.5px solid ${state.bookingType === 'group' ? 'var(--blue)' : 'var(--gray-200)'}; border-radius: 8px; cursor: pointer; background: ${state.bookingType === 'group' ? 'var(--blue-light)' : '#fff'};">
+          <input type="radio" name="booking_type" value="group" ${state.bookingType === 'group' ? 'checked' : ''} onchange="setBookingType('group')" style="margin: 0;">
+          <span style="font-weight: 600; color: ${state.bookingType === 'group' ? 'var(--blue-dark)' : 'var(--gray-700)'}">Rombongan (> 1 Orang)</span>
+        </label>
+      </div>
     </div>
+
     <div id="persons-list">
   `;
 
@@ -2139,12 +2166,12 @@
 
       html += `</div>`;
 
-      // Tampilkan input nama grup jika lebih dari 1 peserta
-      if (state.persons.length > 1) {
+      // Tampilkan input nama grup jika mode grup
+      if (state.bookingType === 'group') {
         html += `
         <div class="card" style="margin-top:16px;border:2px solid var(--blue);">
           <div class="field-group" style="margin:0">
-            <label class="field-label">Nama Grup <span class="req">*</span></label>
+            <label class="field-label">Nama Grup / Rombongan <span class="req">*</span></label>
             <input class="field-input" type="text" id="group_name_input"
               value="${state.groupName || ''}"
               placeholder="Contoh: Keluarga Budi, Squad Bandung, dll."
@@ -2155,10 +2182,12 @@
         `;
       }
 
-      if (state.persons.length < MAX_PERSONS) {
-        html += `<button class="btn-add-person" onclick="addPerson()">Tambah Peserta Lain</button>`;
-      } else {
-        html += `<div class="note-text">Maksimal ${MAX_PERSONS} peserta per form.</div>`;
+      if (state.bookingType === 'group') {
+        if (state.persons.length < MAX_PERSONS) {
+          html += `<button class="btn-add-person" onclick="addPerson()">Tambah Peserta Lain</button>`;
+        } else {
+          html += `<div class="note-text">Maksimal ${MAX_PERSONS} peserta per form.</div>`;
+        }
       }
 
       if (state.error) html += `<div class="alert alert-error" style="margin-top:16px">${state.error}</div>`;
@@ -2177,12 +2206,20 @@
       const canRemove = i > 0;
       return `
     <div class="participant-block" id="person-block-${i}">
-      <div class="participant-header">
+      <div class="participant-header" style="flex-wrap: wrap; gap: 10px;">
         <div class="participant-num">
           <div class="badge">${i + 1}</div>
-          Peserta ${i + 1}${i === 0 ? ' <span style="font-size:11px;color:var(--gray-400);font-weight:400">(Pemesan)</span>' : ''}
+          Peserta ${i + 1}
         </div>
-        ${canRemove ? `<button class="btn-remove" onclick="removePerson(${i})"><i data-lucide="x" class="inline-icon"></i> Hapus</button>` : ''}
+        <div style="display: flex; align-items: center; gap: 12px;">
+          ${state.bookingType === 'group' ? `
+            <label style="font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; color: ${state.registrantIndex === i ? 'var(--blue)' : 'var(--gray-500)'};">
+              <input type="radio" name="registrant_radio" ${state.registrantIndex === i ? 'checked' : ''} onchange="setRegistrant(${i})" style="margin: 0; width: 16px; height: 16px;">
+              Jadikan Perwakilan
+            </label>
+          ` : ''}
+          ${canRemove ? `<button class="btn-remove" onclick="removePerson(${i})"><i data-lucide="x" class="inline-icon"></i> Hapus</button>` : ''}
+        </div>
       </div>
       <div class="participant-body">
         <div class="field-group">
@@ -2244,12 +2281,12 @@
               style="padding-left:28px" />
           </div>
         </div>
-        ${i === 0 ? `
+        ${state.registrantIndex === i ? `
           <div class="field-group">
             <label class="field-label">Email <span class="req">*</span></label>
             <input class="field-input" type="email" inputmode="email" id="p${i}_email" value="${p.email}"
               placeholder="email@contoh.com" oninput="updatePerson(${i},'email',this.value)" />
-            <div style="font-size:11px;color:var(--gray-400);margin-top:4px">Konfirmasi booking dikirim ke email ini</div>
+            <div style="font-size:11px;color:var(--gray-400);margin-top:4px">Email konfirmasi booking & invoice akan dikirim ke email ini.</div>
           </div>
         ` : ''}
       </div>
@@ -2314,7 +2351,7 @@
           <div>WA: <span>${p.phone || '-'}</span></div>
           <div>Kota: <span>${p.city || '-'}</span></div>
           <div>Kont. Darurat: <span>${p.emergency_contact || '-'}</span></div>
-          ${i === 0 ? `<div style="grid-column:1/-1">Email: <span>${p.email || '-'}</span></div>` : ''}
+          ${state.registrantIndex === i ? `<div style="grid-column:1/-1">Email (Perwakilan): <span>${p.email || '-'}</span></div>` : ''}
         </div>
       </div>
     `;
@@ -2580,10 +2617,10 @@
         if (!p.full_name.trim()) errors.push(`Peserta ${i + 1}: Nama lengkap wajib diisi.`);
         if (!p.id_number.trim()) errors.push(`Peserta ${i + 1}: NIK wajib diisi.`);
         if (!p.phone.trim()) errors.push(`Peserta ${i + 1}: No. WhatsApp wajib diisi.`);
-        if (i === 0 && !p.email.trim()) errors.push('Email pemesan wajib diisi.');
+        if (state.registrantIndex === i && (!p.email || !p.email.trim())) errors.push(`Peserta ${i + 1} (Perwakilan): Email wajib diisi.`);
       });
-      if (state.persons.length > 1 && (!state.groupName || !state.groupName.trim())) {
-        errors.push('Nama Grup wajib diisi jika mendaftar lebih dari 1 peserta.');
+      if (state.bookingType === 'group' && (!state.groupName || !state.groupName.trim())) {
+        errors.push('Nama Grup / Rombongan wajib diisi.');
       }
       if (errors.length > 0) {
         state.error = errors[0];
@@ -2642,8 +2679,8 @@
       render();
 
       try {
-        const groupId = crypto.randomUUID();
-        const groupName = state.persons.length > 1
+        const groupId = state.bookingType === 'group' ? crypto.randomUUID() : null;
+        const groupName = state.bookingType === 'group' 
           ? (state.groupName && state.groupName.trim() ? state.groupName.trim() : `${state.persons[0].full_name} +${state.persons.length - 1}`) : null;
 
         const tripType = state.selectedTrip?.trip_type || '';
@@ -2654,7 +2691,8 @@
         const { data: countData, error: rpcError } = await sb.rpc('get_participants_count');
         const count = rpcError ? 0 : (countData || 0);
         const seq = (count + 1).toString().padStart(4, '0');
-        const firstPhone = state.persons[0].phone || '0000';
+        const mainPerson = state.persons[state.registrantIndex] || state.persons[0];
+        const firstPhone = mainPerson.phone || '0000';
         const phoneDigits = firstPhone.replace(/\D/g, '').slice(-4).padStart(4, '0');
 
         state.bookingRef = `NEJ-${tripPrefix}-${seq}${phoneDigits}`;
@@ -2665,7 +2703,7 @@
 
         const buildRows = (includeNewCols) => state.persons.map((p, i) => {
           const base = {
-            id: i === 0 ? crypto.randomUUID() : crypto.randomUUID(),
+            id: i === state.registrantIndex ? crypto.randomUUID() : crypto.randomUUID(),
             trip_id: state.selectedTrip ? state.selectedTrip.id : null,
             full_name: p.full_name.trim(),
             id_number: p.id_number.trim(),
@@ -2679,11 +2717,12 @@
             meeting_point: state.selectedMepo || null,
             package_price: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : null,
             participant_status: 'Isi formulir',
-            group_id: state.persons.length > 1 ? groupId : null,
+            group_id: groupId,
             group_name: groupName,
+            is_registrant: i === state.registrantIndex,
           };
           if (includeNewCols) {
-            base.email = i === 0 ? p.email.trim() : state.persons[0].email.trim();
+            base.email = i === state.registrantIndex ? p.email.trim() : null;
             base.booking_source = 'public_form';
             base.booking_ref = state.bookingRef;
           }
@@ -2701,7 +2740,7 @@
         if (error) throw error;
 
         // ── Kirim email notifikasi (fire-and-forget) ─────────────────────
-        const mainPerson = state.persons[0];
+        // mainPerson is defined above
 
         const resolvedTripName = state.selectedTrip ? state.selectedTrip.trip_name : (state.category || '');
 

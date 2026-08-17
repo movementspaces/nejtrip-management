@@ -17,8 +17,8 @@ const STATUS_COLOR_MAP = {
 const s = {
   panel: {
     background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
+    border: '1px solid var(--color-tailadmin-stroke)',
+    borderRadius: '12px',
     overflow: 'hidden',
     marginBottom: 24,
     display: 'flex',
@@ -27,7 +27,7 @@ const s = {
   },
   toolbar: {
     alignItems: 'center',
-    borderBottom: '1.5px solid #f3f4f6',
+    borderBottom: '1px solid var(--color-tailadmin-stroke)',
     display: 'flex',
     justifyContent: 'space-between',
     padding: '16px 20px',
@@ -52,7 +52,7 @@ const s = {
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
   },
   search: {
-    background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 9,
+    background: '#f9fafb', border: '1px solid var(--color-tailadmin-stroke)', borderRadius: 9,
     color: '#111827', height: 38, padding: '0 12px', width: 200,
     fontSize: 13, outline: 'none', fontFamily: 'inherit',
   },
@@ -172,16 +172,17 @@ const s = {
   
   /* Table Styles */
   wrap: { overflowX: 'auto', overflowY: 'auto', flex: 1, minHeight: 0 },
-  table: { borderCollapse: 'collapse', width: '100%', minWidth: 800 },
+  table: { borderCollapse: 'collapse', width: '100%', minWidth: 1000 },
   th: {
-    background: '#f9fafb', borderBottom: '1.5px solid #f3f4f6',
+    background: '#f9fafb', borderBottom: '1px solid var(--color-tailadmin-stroke)',
     color: '#6b7280', fontSize: 10, fontWeight: 700, letterSpacing: '.06em',
-    padding: '10px 12px', textAlign: 'left', textTransform: 'uppercase', whiteSpace: 'nowrap',
+    padding: '12px 18px', textAlign: 'left', textTransform: 'uppercase', whiteSpace: 'nowrap',
     position: 'sticky', top: 0, zIndex: 10,
   },
   td: {
     borderBottom: '1px solid #f3f4f6',
-    color: '#374151', fontSize: 12, padding: '10px 12px',
+    color: '#374151', fontSize: 12, padding: '12px 18px',
+    whiteSpace: 'nowrap',
   },
   checkboxCell: {
     width: 40,
@@ -208,17 +209,25 @@ const s = {
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
 const getCategoryColor = (cat) => {
-  if (cat === 'Private Trip') return { bg: '#fce7f3', text: '#be185d' }; // Pink
-  if (cat === 'Open Trip') return { bg: '#dcfce7', text: '#15803d' }; // Green
-  return { bg: '#e0e7ff', text: '#4338ca' }; // Indigo
+  if (cat === 'Private Trip') return { bg: '#f3e8ff', text: '#7e22ce' };
+  if (cat === 'Open Trip') return { bg: '#e0f2fe', text: '#0369a1' };
+  return { bg: '#e0e7ff', text: '#4338ca' };
 };
 
 const getTransportColor = (type) => {
   const t = (type || '').toLowerCase();
-  if (t.includes('pelni')) return { bg: '#ccfbf1', text: '#0f766e' }; // Teal
-  if (t.includes('fastboat')) return { bg: '#e0f2fe', text: '#0369a1' }; // Sky
-  if (t.includes('pesawat')) return { bg: '#f3e8ff', text: '#7e22ce' }; // Purple
-  return { bg: '#fef3c7', text: '#d97706' }; // Amber
+  if (t.includes('pelni')) return { bg: '#ecfdf5', text: '#047857' };
+  if (t.includes('fastboat')) return { bg: '#cffafe', text: '#0e7490' };
+  if (t.includes('pesawat')) return { bg: '#fef3c7', text: '#b45309' };
+  return { bg: '#fef3c7', text: '#d97706' };
+};
+
+const getTransportHeaderBg = (type) => {
+  const t = (type || '').toLowerCase();
+  if (t.includes('pelni')) return '#059669'; // Emerald-600
+  if (t.includes('fastboat')) return '#0284c7'; // Sky-600
+  if (t.includes('pesawat')) return '#d97706'; // Amber-600
+  return '#1e9dbf'; // Default BLUE
 };
 
 function TripCard({ trip, count, onClick }) {
@@ -263,7 +272,7 @@ function TripCard({ trip, count, onClick }) {
         fontWeight: 800,
         letterSpacing: 1.5,
         color: 'white',
-        background: '#1e9dbf',
+        background: getTransportHeaderBg(trip?.trip_type),
         textTransform: 'uppercase',
         textAlign: 'center'
       }}>
@@ -332,7 +341,10 @@ export function ParticipantsPanel({
   const [selectedTripId, setSelectedTripId] = useState(() => {
     return localStorage.getItem('nejtrip_selectedTripId_participants') || null;
   });
-  const [selectedMonth, setSelectedMonth] = useState('__all__');
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [selectedTransport, setSelectedTransport] = useState('__all__');
   const [selectedDuration, setSelectedDuration] = useState('__all__');
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -662,7 +674,7 @@ export function ParticipantsPanel({
                 }}
                 style={{
                   background: '#f9fafb',
-                  border: '1.5px solid #e5e7eb',
+                  border: '1px solid var(--color-tailadmin-stroke)',
                   borderRadius: 8,
                   padding: '6px 10px',
                   fontSize: 12,
@@ -822,7 +834,7 @@ export function ParticipantsPanel({
                 }}
                 style={{
                   background: '#f9fafb',
-                  border: '1.5px solid #e5e7eb',
+                  border: '1px solid var(--color-tailadmin-stroke)',
                   borderRadius: 6,
                   padding: '4px 8px',
                   fontSize: 12,
@@ -1001,7 +1013,7 @@ export function ParticipantsPanel({
       </div>
       
       {/* Month Filter Badges */}
-      <div style={{ padding: '0 20px', marginBottom: 20, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+      <div style={{ padding: '24px 20px 0', marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <button
           type="button"
           onClick={() => setSelectedMonth('__all__')}
@@ -1041,6 +1053,23 @@ export function ParticipantsPanel({
             <Calendar size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: 4 }} /> {mData.label} ({mData.count})
           </button>
         ))}
+      </div>
+
+      {/* Legend Transport */}
+      <div style={{ padding: '0 20px', marginBottom: 24, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', fontSize: 12, color: '#6b7280' }}>
+        <span style={{ fontWeight: 600 }}>Keterangan Warna Header (Tipe Transport):</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#059669' }}></div> Via Pelni
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#0284c7' }}></div> Via Fastboat
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#d97706' }}></div> Pesawat
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#1e9dbf' }}></div> Lainnya
+        </div>
       </div>
 
       {activeCategories.length === 0 ? (

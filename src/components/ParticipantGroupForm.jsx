@@ -14,13 +14,13 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
   const [isGroupMode, setIsGroupMode] = useState(false);
   const [groupName, setGroupName] = useState('');
 
-  // Group-level shared fields (diisi oleh pendaftar/perwakilan)
-  const [groupRegistrantEmail, setGroupRegistrantEmail] = useState('');
-  const [groupRegistrantPhone, setGroupRegistrantPhone] = useState('');
+  // Group-level shared fields
   const [groupStatus, setGroupStatus] = useState('Isi formulir');
   const [groupDpAmount, setGroupDpAmount] = useState('');
   const [groupDeadline, setGroupDeadline] = useState('');
   const [groupMeetingPoint, setGroupMeetingPoint] = useState('');
+
+  const [registrantIndex, setRegistrantIndex] = useState(0);
 
   const [participants, setParticipants] = useState([createEmptyParticipant()]);
 
@@ -29,6 +29,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       full_name: '',
       id_number: '',
       phone: '',
+      email: '',
       city: '',
       jenis_kelamin: '',
       alergi_makanan: '',
@@ -49,6 +50,11 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
   function removeParticipant(index) {
     if (participants.length > 1) {
       setParticipants(participants.filter((_, i) => i !== index));
+      if (registrantIndex === index) {
+        setRegistrantIndex(0);
+      } else if (registrantIndex > index) {
+        setRegistrantIndex(registrantIndex - 1);
+      }
     }
   }
 
@@ -97,8 +103,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
         ...p,
         group_id,
         group_name: groupName.trim() || null,
-        email: idx === 0 ? (groupRegistrantEmail.trim() || null) : null,
-        phone: idx === 0 ? (groupRegistrantPhone.trim() || p.phone) : p.phone,
+        email: p.email.trim() || null,
+        phone: p.phone.trim() || null,
         participant_status: groupStatus,
         dp_amount: sharedDp,
         payment_deadline: groupDeadline || null,
@@ -106,7 +112,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
         // Harga paket: gunakan nilai yang diisi admin, fallback ke harga trip
         package_price: parseRupiah(p.package_price) || selectedTrip?.package_price || 0,
         additional_charges: p.additional_charges || [],
-        is_registrant: idx === 0,
+        is_registrant: idx === registrantIndex,
       }));
     } else {
       // ── Mode SOLO: seperti biasa ──
@@ -120,12 +126,14 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       }));
     }
 
+    const registrantData = isGroupMode && participants[registrantIndex] ? participants[registrantIndex] : participants[0];
+
     const data = {
       trip_id: selectedTrip.id,
       is_group: isGroupMode,
       group_id,
       group_name: isGroupMode ? groupName.trim() || null : null,
-      registrant_email: isGroupMode ? (groupRegistrantEmail.trim() || null) : null,
+      registrant_email: registrantData?.email?.trim() || null,
       participants: finalParticipants,
     };
 
@@ -436,34 +444,11 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                 {/* Kotak data pendaftar/perwakilan */}
                 <div style={s.groupBox}>
                   <p style={s.groupBoxTitle}>
-                    👤 Data Pendaftar / Perwakilan Grup
+                    ⚙️ Pengaturan Pembayaran Grup
                   </p>
                   <p style={{ fontSize: 12, color: '#92400e', marginBottom: 14, marginTop: -4 }}>
-                    Email penagihan & invoice akan dikirim hanya ke pendaftar ini. Status DP berlaku untuk semua peserta.
+                    Status dan Nominal DP berlaku untuk seluruh anggota grup. Email tagihan akan dikirim ke perwakilan grup (Pilih di daftar peserta bawah).
                   </p>
-
-                  <div style={s.grid2}>
-                    <div>
-                      <label style={s.label}>Email Pendaftar *</label>
-                      <input
-                        type="email"
-                        style={s.input}
-                        placeholder="email@contoh.com"
-                        value={groupRegistrantEmail}
-                        onChange={(e) => setGroupRegistrantEmail(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label style={s.label}>No. HP Pendaftar</label>
-                      <input
-                        type="tel"
-                        style={s.input}
-                        placeholder="08xxx"
-                        value={groupRegistrantPhone}
-                        onChange={(e) => setGroupRegistrantPhone(e.target.value)}
-                      />
-                    </div>
-                  </div>
 
                   <div style={{ ...s.grid3, marginTop: 12 }}>
                     <div>
@@ -531,19 +516,31 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                 <div key={idx} style={s.participantCard}>
                   <div style={s.participantHeader}>
                     <span style={s.participantNumber}>
-                      {isGroupMode
-                        ? `Peserta ${idx + 1}${idx === 0 ? ' (Pendaftar)' : ''}`
-                        : 'Peserta'}
+                      {isGroupMode ? `Peserta ${idx + 1}` : 'Peserta'}
                     </span>
-                    {isGroupMode && participants.length > 1 && (
-                      <button
-                        type="button"
-                        style={s.removeBtn}
-                        onClick={() => removeParticipant(idx)}
-                        title="Hapus peserta"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                    {isGroupMode && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer', fontWeight: 600, color: registrantIndex === idx ? '#1e9dbf' : '#6b7280' }}>
+                          <input 
+                            type="radio" 
+                            name="registrantRadio" 
+                            checked={registrantIndex === idx} 
+                            onChange={() => setRegistrantIndex(idx)} 
+                            style={{ margin: 0 }}
+                          />
+                          Jadikan Perwakilan
+                        </label>
+                        {participants.length > 1 && (
+                          <button
+                            type="button"
+                            style={s.removeBtn}
+                            onClick={() => removeParticipant(idx)}
+                            title="Hapus peserta"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
 
@@ -556,7 +553,7 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                         placeholder="Nama lengkap"
                         value={p.full_name}
                         onChange={(e) => updateParticipant(idx, 'full_name', e.target.value)}
-                        required={idx === 0}
+                        required={!isGroupMode || registrantIndex === idx}
                       />
                     </div>
 
@@ -571,18 +568,31 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
                       />
                     </div>
 
-                    {/* Phone & city hanya untuk solo, atau peserta tambahan di grup */}
-                    {(!isGroupMode || idx > 0) && (
-                      <div>
-                        <label style={s.label}>Telepon</label>
-                        <input
-                          type="tel"
-                          style={s.input}
-                          placeholder="08xxx"
-                          value={p.phone}
-                          onChange={(e) => updateParticipant(idx, 'phone', e.target.value)}
-                        />
-                      </div>
+                    {(!isGroupMode || registrantIndex === idx || true) && (
+                      <>
+                        <div>
+                          <label style={s.label}>Telepon {isGroupMode && registrantIndex === idx ? '*' : ''}</label>
+                          <input
+                            type="tel"
+                            style={s.input}
+                            placeholder="08xxx"
+                            value={p.phone}
+                            onChange={(e) => updateParticipant(idx, 'phone', e.target.value)}
+                            required={isGroupMode && registrantIndex === idx}
+                          />
+                        </div>
+                        <div>
+                          <label style={s.label}>Email {isGroupMode && registrantIndex === idx ? '*' : ''}</label>
+                          <input
+                            type="email"
+                            style={s.input}
+                            placeholder="email@contoh.com"
+                            value={p.email}
+                            onChange={(e) => updateParticipant(idx, 'email', e.target.value)}
+                            required={isGroupMode && registrantIndex === idx}
+                          />
+                        </div>
+                      </>
                     )}
 
                     <div>

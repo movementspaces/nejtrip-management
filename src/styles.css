@@ -9,6 +9,12 @@
   --color-nejtrip-dark: #05202b;
   --color-nejtrip-dark-light: #0a3a4a;
   
+  /* TailAdmin Colors */
+  --color-tailadmin-dark: #1c2434;
+  --color-tailadmin-dark-hover: #333a48;
+  --color-tailadmin-stroke: #e2e8f0;
+  --color-tailadmin-bg: #f1f5f9;
+  
   /* Custom Breakpoints */
   --breakpoint-xs: 480px;
   

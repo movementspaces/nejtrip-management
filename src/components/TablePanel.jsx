@@ -37,27 +37,27 @@ function exportCSV(active, filteredRows, relationOptions) {
 const s = {
   panel: {
     background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
+    border: '1px solid var(--color-tailadmin-stroke)',
+    borderRadius: '12px',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
     overflow: 'hidden',
-    marginBottom: 24,
     display: 'flex',
     flexDirection: 'column',
-    maxHeight: 'calc(100vh - 150px)',
+    maxHeight: 'calc(100vh - 120px)',
   },
   toolbar: {
     alignItems: 'center',
     display: 'flex',
     justifyContent: 'space-between',
-    padding: '16px 20px',
-    borderBottom: '1.5px solid #f3f4f6',
+    padding: '20px 24px',
+    borderBottom: '1px solid var(--color-tailadmin-stroke)',
     gap: 12,
     flexWrap: 'wrap',
     flexShrink: 0,
   },
-  toolbarTitle: { fontSize: 15, fontWeight: 700, margin: 0, color: '#111827' },
-  toolbarSub: { color: '#9ca3af', fontSize: 12, margin: '2px 0 0' },
-  toolbarRight: { display: 'flex', alignItems: 'center', gap: 10 },
+  toolbarTitle: { fontSize: 16, fontWeight: 700, margin: 0, color: '#1c2434' },
+  toolbarSub: { color: '#64748b', fontSize: 13, margin: '4px 0 0' },
+  toolbarRight: { display: 'flex', alignItems: 'center', gap: 12 },
   addBtn: {
     alignItems: 'center',
     background: 'linear-gradient(135deg,#1e9dbf,#27b5d8)',
@@ -86,7 +86,7 @@ const s = {
     fontFamily: 'inherit',
   },
   wrap: { overflowX: 'auto', overflowY: 'auto', flex: 1, minHeight: 0 },
-  table: { borderCollapse: 'collapse', width: '100%', minWidth: 640 },
+  table: { borderCollapse: 'collapse', width: '100%', minWidth: 1000 },
   th: {
     background: '#f9fafb',
     borderBottom: '1.5px solid #f3f4f6',
@@ -94,7 +94,7 @@ const s = {
     fontSize: 10,
     fontWeight: 700,
     letterSpacing: '.06em',
-    padding: '8px 12px',
+    padding: '12px 18px',
     textAlign: 'left',
     textTransform: 'uppercase',
     whiteSpace: 'nowrap',
@@ -106,8 +106,9 @@ const s = {
     borderBottom: '1px solid #f3f4f6',
     color: '#374151',
     fontSize: 11,
-    padding: '9px 12px',
+    padding: '12px 18px',
     verticalAlign: 'middle',
+    whiteSpace: 'nowrap',
   },
   actionsCell: { display: 'flex', gap: 6, alignItems: 'center' },
   editBtn: {
@@ -276,7 +277,7 @@ export function TablePanel({
               <span>{value}</span>
             </div>
           );
-        } else if (col.name === 'participant_status' || col.name === 'status' || col.name === 'color_tag') {
+        } else if (col.name === 'participant_status' || col.name === 'status' || col.name === 'color_tag' || col.name === 'trip_type' || col.name === 'trip_category') {
           let bg = '#f3f4f6', color = '#4b5563';
           
           if (value === 'Isi formulir') { bg = '#eff6ff'; color = '#2563eb'; }
@@ -289,6 +290,15 @@ export function TablePanel({
           else if (value === 'Terkonfirmasi') { bg = '#eff6ff'; color = '#2563eb'; }
           else if (value === 'Dalam Perjalanan') { bg = '#fef3c7'; color = '#d97706'; }
           else if (value === 'Selesai') { bg = '#dcfce7'; color = '#16a34a'; }
+          
+          // Trip Category
+          else if (value === 'Open Trip') { bg = '#e0f2fe'; color = '#0369a1'; }
+          else if (value === 'Private Trip') { bg = '#f3e8ff'; color = '#7e22ce'; }
+          
+          // Trip Type
+          else if (value === 'Via Pelni') { bg = '#ecfdf5'; color = '#047857'; }
+          else if (value === 'Via Fastboat') { bg = '#cffafe'; color = '#0e7490'; }
+          else if (value === 'Pesawat') { bg = '#fef3c7'; color = '#b45309'; }
           else if (value === 'Biru') { bg = '#dbeafe'; color = '#1d4ed8'; }
           else if (value === 'Orange') { bg = '#ffedd5'; color = '#c2410c'; }
           else if (value === 'Hijau') { bg = '#dcfce7'; color = '#15803d'; }

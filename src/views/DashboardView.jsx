@@ -472,10 +472,8 @@ export function DashboardView({ records, stats }) {
 
   return (
     <div className="flex flex-col gap-8 relative">
-      {/* Background decorative elements */}
-      <div className="absolute top-10 right-10 w-96 h-96 bg-gradient-to-bl from-nejtrip-blue/5 to-transparent rounded-full blur-3xl -z-10"></div>
-      <div className="absolute bottom-20 left-10 w-80 h-80 bg-gradient-to-tr from-nejtrip-orange/5 to-transparent rounded-full blur-3xl -z-10"></div>
-
+      {/* Background decorative elements - dihapus agar lebih clean (TailAdmin style) */}
+      
       {/* Stat cards */}
       <div className={`
         grid gap-4
@@ -487,10 +485,10 @@ export function DashboardView({ records, stats }) {
         }
       `}>
         {statCards.map((c) => (
-          <div key={c.label} className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
-            <div className="flex items-center gap-2 mb-3">
+          <div key={c.label} className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)] hover:shadow-md transition-shadow duration-200">
+            <div className="flex items-center gap-3 mb-4">
               <div 
-                className="w-2 h-2 rounded-full"
+                className="w-2.5 h-2.5 rounded-full"
                 style={{ backgroundColor: c.color }}
               />
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">
@@ -517,17 +515,13 @@ export function DashboardView({ records, stats }) {
       `}>
 
         {/* Line chart + Arus Kas */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-6 gap-3">
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)] flex flex-col">
+          <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-lg font-bold text-gray-900 mb-1">
-                Tren Pendapatan & Arus Kas
-              </h3>
-              <p className="text-gray-600 text-sm">
-                Ringkasan 12 bulan terakhir
-              </p>
+              <h3 className="text-lg font-bold text-gray-900">Tren Pendapatan & Arus Kas</h3>
+              <p className="text-gray-500 text-sm mt-1">Ringkasan 12 bulan terakhir</p>
             </div>
-            <div className="bg-blue-500 text-white text-xs font-semibold px-4 py-2 rounded-full">
+            <div className="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-sm font-bold border border-blue-100 shadow-sm">
               12 Bulan Terakhir
             </div>
           </div>
@@ -704,11 +698,11 @@ export function DashboardView({ records, stats }) {
         </div>
 
         {/* Status Pembayaran */}
-        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex flex-col gap-3">
-          <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-            <Wallet size={18} className="text-emerald-500" /> Status Pembayaran
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
+          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <Wallet size={20} className="text-blue-500" /> Status Pembayaran
           </h3>
-          <div className="flex flex-col gap-2 flex-1">
+          <div className="grid grid-cols-2 gap-4">
             {payItems.map((item) => {
               const count = (records.participants || []).filter(p => {
                 if (item.key === 'lunas') return p.participant_status === 'Lunas';
@@ -734,11 +728,11 @@ export function DashboardView({ records, stats }) {
         </div>
 
         {/* Recent trips */}
-        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-          <h3 className="text-base font-bold text-gray-900 mb-3 flex items-center gap-2">
-            <MapPin size={18} className="text-red-500" /> Trip Terbaru
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
+          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <MapPin size={20} className="text-red-500" /> Trip Terbaru
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {(records.trips || []).slice(0, 3).map(trip => {
               const statusStyle = STATUS_COLOR[trip.status] || { background: '#f3f4f6', color: '#6b7280' };
               return (
@@ -767,11 +761,11 @@ export function DashboardView({ records, stats }) {
         </div>
 
         {/* Recent participants */}
-        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-          <h3 className="text-base font-bold text-gray-900 mb-3 flex items-center gap-2">
-            <Users size={18} className="text-blue-500" /> Peserta Terbaru
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
+          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <Users size={20} className="text-blue-500" /> Peserta Terbaru
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {(records.participants || []).slice(0, 5).map(p => {
               const trip = (records.trips || []).find(t => t.id === p.trip_id);
               return (

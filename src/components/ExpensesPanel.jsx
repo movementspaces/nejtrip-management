@@ -8,8 +8,8 @@ const ORANGE = '#f5921e';
 const s = {
   panel: {
     background: '#fff',
-    border: '1.5px solid #e5e7eb',
-    borderRadius: 16,
+    border: '1px solid var(--color-tailadmin-stroke)',
+    borderRadius: '12px',
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
@@ -17,7 +17,7 @@ const s = {
   },
   toolbar: {
     alignItems: 'center',
-    borderBottom: '1.5px solid #f3f4f6',
+    borderBottom: '1px solid var(--color-tailadmin-stroke)',
     display: 'flex',
     justifyContent: 'space-between',
     padding: '16px 20px',
@@ -41,7 +41,7 @@ const s = {
     minHeight: 38, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 6,
   },
   search: {
-    background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 9,
+    background: '#f9fafb', border: '1px solid var(--color-tailadmin-stroke)', borderRadius: 9,
     color: '#111827', height: 38, padding: '0 12px', width: 200,
     fontSize: 13, outline: 'none', fontFamily: 'inherit',
   },
@@ -62,7 +62,7 @@ const s = {
   /* Trip Card */
   tripCard: {
     background: '#fff',
-    border: '1.5px solid #e5e7eb',
+    border: '1px solid var(--color-tailadmin-stroke)',
     borderRadius: 12,
     padding: 16,
     cursor: 'pointer',
@@ -155,7 +155,7 @@ const s = {
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
-    borderBottom: '1.5px solid #f3f4f6',
+    borderBottom: '1px solid var(--color-tailadmin-stroke)',
     gap: 12,
     flexWrap: 'wrap',
   },
@@ -173,6 +173,7 @@ const s = {
   /* Detail Table */
   detailTable: {
     width: '100%',
+    minWidth: 800,
     borderCollapse: 'collapse',
   },
   detailTh: {
@@ -195,6 +196,7 @@ const s = {
     fontSize: 13,
     padding: '12px 16px',
     verticalAlign: 'middle',
+    whiteSpace: 'nowrap',
   },
   detailTdAmount: {
     color: BLUE,
@@ -773,7 +775,7 @@ export function ExpensesPanel({
         >
           <div style={{
             background: 'white',
-            borderRadius: 16,
+            borderRadius: '12px',
             maxWidth: 400,
             width: '90%',
             padding: 24,
@@ -952,7 +954,7 @@ export function ExpensesPanel({
         >
           <div style={{
             background: 'white',
-            borderRadius: 16,
+            borderRadius: '12px',
             maxWidth: 400,
             width: '90%',
             padding: 24,

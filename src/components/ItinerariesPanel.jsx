@@ -14,7 +14,7 @@ const s = {
   topTitle: { fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 5px' },
   topSub: { color: '#6b7280', fontSize: 13, margin: 0 },
   searchInput: {
-    background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 9,
+    background: '#f9fafb', border: '1px solid var(--color-tailadmin-stroke)', borderRadius: 9,
     color: '#111827', height: 40, padding: '0 12px',
     fontSize: 13, outline: 'none', transition: 'border-color .15s',
   },
@@ -26,7 +26,7 @@ const s = {
   },
 
   tripCard: {
-    background: '#fff', border: '1.5px solid #e5e7eb', borderRadius: 16,
+    background: '#fff', border: '1px solid var(--color-tailadmin-stroke)', borderRadius: '12px',
     overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,.04)'
   },
   tripHeader: {

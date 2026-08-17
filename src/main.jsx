@@ -28,10 +28,10 @@ import { ItinerarySimpleEditForm } from './components/ItinerarySimpleEditForm.js
 import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
 import { EvaluationForm } from './components/EvaluationForm.jsx';
 import { EvaluationsPanel } from './components/EvaluationsPanel.jsx';
-import ParticipantGroupForm from './components/ParticipantGroupForm.jsx';
+import { ParticipantFormView } from './components/ParticipantFormView.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
 import { ParticipantsPanel } from './components/ParticipantsPanel.jsx';
-import { TripModal }    from './components/TripModal.jsx';
+import { TripFormView }    from './components/TripFormView.jsx';
 import { DashboardView, RealtimeClock } from './views/DashboardView.jsx';
 
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
@@ -847,14 +847,13 @@ function App() {
     setModalMode('add');
     setEditing(null);
     
-    // For participants, show ParticipantGroupForm instead
+    // For participants, show ParticipantGroupForm
     if (active.key === 'participants') {
-      // Gunakan tripId yang dikirim dari ParticipantsPanel (trip yang sedang dibuka)
       const targetTrip = tripId
         ? (records.trips || []).find(t => t.id === tripId)
         : (records.trips || [])[0];
       setParticipantFormTrip(targetTrip || null);
-      setShowParticipantGroupForm(true);
+      setActiveKey('participants_form');
       return;
     }
     
@@ -864,10 +863,10 @@ function App() {
       return;
     }
 
-    // For trips, use the new cascading TripModal
+    // For trips, use the new cascading TripFormView
     if (active.key === 'trips') {
       setEditingTripData(null);
-      setShowTripModal(true);
+      setActiveKey('trips_form');
       return;
     }
     
@@ -1397,7 +1396,7 @@ function App() {
         payments: payments || []
       }));
 
-      setShowParticipantGroupForm(false);
+      setActiveKey('participants');
       setParticipantFormTrip(null);
       
       const successMsg = data.is_group 
@@ -1591,7 +1590,7 @@ function App() {
     // For trips, use the new cascading TripModal
     if (active.key === 'trips') {
       setEditingTripData(row);
-      setShowTripModal(true);
+      setActiveKey('trips_form');
       return;
     }
     setEditing(row);
@@ -1615,7 +1614,7 @@ function App() {
           ? prev.trips.map(t => t.id === editingTripData.id ? data : t)
           : [data, ...(prev.trips || [])]
       }));
-      setShowTripModal(false);
+      setActiveKey('trips');
       setEditingTripData(null);
       showToast('success', editingTripData ? 'Trip Diperbarui' : 'Trip Ditambahkan',
         `${payload.trip_name} berhasil ${editingTripData ? 'diperbarui' : 'ditambahkan'}.`);
@@ -1867,23 +1866,21 @@ function App() {
 
       {/* ── Sidebar ── */}
       <aside className={`
-        bg-sidebar-gradient
-        text-blue-50 flex flex-col justify-between 
-        px-4 pb-4 overflow-y-auto shadow-sidebar
+        bg-[var(--color-tailadmin-dark)]
+        text-[#8A99AF] flex flex-col justify-between 
+        px-4 pb-4 overflow-y-auto
         transition-all duration-300 ease-in-out
         scrollbar-none
         ${isMobile 
           ? `fixed top-16 w-64 h-[calc(100vh-64px)] z-[1000] transform ${
               sidebarOpen ? 'translate-x-0' : '-translate-x-full'
             }`
-          : 'sticky top-0 h-screen'
+          : 'sticky top-0 h-screen border-r border-[#2e3a47]'
         }
       `}>
         {/* Desktop Logo */}
         {!isMobile && (
-          <div className="flex items-center justify-center border-b border-white/10 mb-4 py-4 relative">
-            {/* Background glow effect */}
-            <div className="absolute inset-0 bg-gradient-to-r from-nejtrip-blue/10 to-nejtrip-orange/10 rounded-lg blur-xl"></div>
+          <div className="flex items-center justify-center border-b border-[#2e3a47] mb-4 py-6 relative">
             <div className="relative z-10">
               <img
                 src="/logo.png"
@@ -1926,18 +1923,18 @@ function App() {
                   const isComingSoon = key === 'users';
                   
                   return (
-                    <button
-                      key={key}
-                      className={`
-                        group w-full flex items-center gap-3
-                        px-3 py-2.5 rounded-lg 
-                        text-sm font-medium transition-all duration-300
-                        border relative overflow-hidden
-                        ${isActive 
-                          ? 'bg-gradient-to-r from-blue-600/30 to-blue-500/20 text-white border-blue-400/50 shadow-lg shadow-blue-500/30' 
-                          : 'text-blue-200 border-transparent hover:bg-white/10 hover:text-white hover:border-white/20 hover:shadow-lg hover:shadow-white/5'
-                        }
-                      `}
+                      <button
+                        key={key}
+                        className={`
+                          group w-full flex items-center gap-3
+                          px-4 py-2.5 rounded-sm 
+                          text-sm font-medium transition-all duration-300
+                          relative overflow-hidden
+                          ${isActive 
+                            ? 'bg-[var(--color-tailadmin-dark-hover)] text-white' 
+                            : 'text-[#8A99AF] hover:bg-[var(--color-tailadmin-dark-hover)] hover:text-white'
+                          }
+                        `}
                       onClick={() => {
                         if (!isComingSoon) {
                           setActiveKey(key);
@@ -1948,26 +1945,15 @@ function App() {
                       disabled={isComingSoon}
                       style={{ opacity: isComingSoon ? 0.6 : 1, cursor: isComingSoon ? 'not-allowed' : 'pointer' }}
                     >
-                      {/* Background glow for active item */}
-                      {isActive && (
-                        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-transparent rounded-lg animate-pulse"></div>
-                      )}
-                      
-                      {/* Left indicator bar */}
-                      <div className={`
-                        absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full transition-all duration-300
-                        ${isActive ? 'bg-orange-400 shadow-lg shadow-orange-400/50' : 'bg-transparent group-hover:bg-white/40'}
-                      `}></div>
-
                       {/* Icon */}
                       <div className={`
-                        flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-300 relative z-10
+                        flex items-center justify-center transition-all duration-300 relative z-10
                         ${isActive 
-                          ? 'bg-blue-500/40 text-blue-100 shadow-lg backdrop-blur-sm' 
-                          : 'text-blue-300 group-hover:bg-white/10 group-hover:text-white'
+                          ? 'text-white' 
+                          : 'text-[#8A99AF] group-hover:text-white'
                         }
                       `}>
-                        <Icon size={16} />
+                        <Icon size={18} />
                       </div>
                       
                       {/* Label */}
@@ -1977,69 +1963,43 @@ function App() {
 
                       {/* Coming Soon Badge */}
                       {isComingSoon && (
-                        <span className="relative z-10 text-xs font-bold px-2 py-0.5 rounded-full bg-yellow-500/30 text-yellow-200 border border-yellow-400/40">
+                        <span className="relative z-10 text-[10px] font-bold px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-500">
                           Soon
                         </span>
                       )}
-
-                      {/* Active/Hover indicator dot */}
-                      <div className={`
-                        w-1.5 h-1.5 rounded-full transition-all duration-300 relative z-10
-                        ${isActive 
-                          ? 'bg-orange-400 shadow-lg shadow-orange-400/50 animate-pulse' 
-                          : 'bg-transparent group-hover:bg-white/50'
-                        }
-                      `}></div>
                     </button>
                   );
                 })}
                 
-                {/* Profil Button - Same styling as nav items, after last item */}
-                {section.title === 'Data Master' && (
-                  <button
-                    className={`
-                      group w-full flex items-center gap-3
-                      px-3 py-2.5 rounded-lg 
-                      text-sm font-medium transition-all duration-300
-                      border relative overflow-hidden
-                      text-blue-200 border-transparent hover:bg-white/10 hover:text-white hover:border-white/20 hover:shadow-lg hover:shadow-white/5
-                    `}
-                    onClick={() => setShowProfileModal(true)}
-                    type="button"
-                  >
-                    {/* Left indicator bar */}
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full transition-all duration-300 bg-transparent group-hover:bg-white/40"></div>
-
-                    {/* Icon */}
-                    <div className="flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-300 relative z-10 text-blue-300 group-hover:bg-white/10 group-hover:text-white">
-                      <User size={16} />
-                    </div>
-                    
-                    {/* Label */}
-                    <span className="relative z-10 font-medium tracking-wide flex-1 text-left">
-                      Profil
-                    </span>
-
-                    {/* Hover indicator dot */}
-                    <div className="w-1.5 h-1.5 rounded-full transition-all duration-300 relative z-10 bg-transparent group-hover:bg-white/50"></div>
-                  </button>
-                )}
               </div>
             </div>
           ))}
         </div>
 
         {/* Footer */}
-        <div className="border-t border-white/10 pt-4 space-y-3 mt-4">
+        <div className="border-t border-[#2e3a47] pt-4 space-y-2 mt-4">
+          <button 
+            className="group w-full flex items-center gap-3 
+              px-4 py-2.5 rounded-sm
+              text-[#8A99AF] font-medium text-sm
+              transition-all duration-300 
+              hover:bg-[var(--color-tailadmin-dark-hover)] hover:text-white"
+            onClick={() => setShowProfileModal(true)}
+            type="button"
+          >
+            <div className="flex items-center justify-center transition-all duration-300 text-[#8A99AF] group-hover:text-white">
+              <User size={18} />
+            </div>
+            <span className="font-medium tracking-wide flex-1 text-left">Profil</span>
+          </button>
+          
           <button 
             className="group w-full flex items-center justify-center gap-3 
-              bg-gradient-to-r from-orange-600/20 to-orange-500/10 
-              border border-orange-400/40 rounded-xl 
-              text-orange-200 font-semibold h-10 px-4 text-sm
+              bg-[var(--color-tailadmin-dark-hover)] 
+              rounded-sm 
+              text-[#8A99AF] font-medium h-10 px-4 text-sm
               transition-all duration-300 
-              hover:from-orange-600/30 hover:to-orange-500/20 
-              hover:border-orange-400/60 hover:text-white 
-              hover:shadow-xl hover:shadow-orange-500/30 
+              hover:text-white 
               active:scale-95"
             onClick={() => {
               setConfirmModal({
@@ -2052,7 +2012,7 @@ function App() {
             }}
             type="button"
           >
-            <LogOut size={16} className="transition-transform duration-300 group-hover:-translate-x-0.5" />
+            <LogOut size={18} className="transition-transform duration-300 group-hover:-translate-x-0.5" />
             <span className="tracking-wide">Logout</span>
           </button>
         </div>
@@ -2060,15 +2020,14 @@ function App() {
 
       {/* ── Content ── */}
       <section className={`
-        bg-gradient-to-br from-gray-50 to-gray-100 
-        flex flex-col gap-3 min-w-0 overflow-y-auto
-        ${isMobile ? 'px-4 py-4 pb-12 h-[calc(100vh-64px)]' : 'p-6 pb-16 h-screen'}
+        bg-[var(--color-tailadmin-bg)]
+        flex flex-col min-w-0 overflow-y-auto
+        ${isMobile ? 'h-[calc(100vh-64px)]' : 'h-screen'}
       `}>
 
-        {/* Topbar */}
-        <header className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-3">
-          <div className="flex items-center justify-between gap-6">
-            {/* Left side - Welcome & User Info */}
+        {/* Topbar / Header */}
+        <header className="sticky top-0 z-[900] bg-white border-b border-[var(--color-tailadmin-stroke)] px-6 py-4 flex items-center justify-between shadow-sm w-full">
+          {/* Left side - Welcome & User Info */}
             <div>
               <p className="text-gray-500 text-sm font-normal mb-1">
                 Selamat datang kembali
@@ -2111,16 +2070,33 @@ function App() {
               </div>
               
               {/* Clock */}
-              <div className="bg-gray-50 px-4 py-2 rounded-lg border border-gray-200">
+              <div className="bg-[#f1f5f9] px-4 py-2 rounded border border-[#e2e8f0]">
                 <RealtimeClock />
               </div>
             </div>
-          </div>
         </header>
+
+        {/* Main Content Area */}
+        <div className={`flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full`}>
 
         {/* Dashboard, Expenses, Itineraries, atau Table biasa */}
         {activeKey === 'dashboard' ? (
           <DashboardView records={records} stats={stats} />
+        ) : activeKey === 'trips_form' ? (
+          <TripFormView
+            onClose={() => { setActiveKey('trips'); setEditingTripData(null); }}
+            onSubmit={handleTripSubmit}
+            loading={loading}
+            existingTrips={records.trips || []}
+            editingData={editingTripData}
+          />
+        ) : activeKey === 'participants_form' ? (
+          <ParticipantFormView
+            trip={participantFormTrip}
+            onClose={() => { setActiveKey('participants'); setParticipantFormTrip(null); }}
+            onSubmit={handleParticipantGroupSubmit}
+            loading={loading}
+          />
         ) : activeKey === 'expenses' && isModalOpen ? (
           <ExpenseModal
             isOpen={isModalOpen}
@@ -2455,17 +2431,9 @@ function App() {
           />
         )}
 
+        </div>
       </section>
 
-      {/* Trip Modal — cascading form sesuai hierarki diagram */}
-      <TripModal
-        isOpen={showTripModal}
-        onClose={() => { setShowTripModal(false); setEditingTripData(null); }}
-        onSubmit={handleTripSubmit}
-        loading={loading}
-        existingTrips={records.trips || []}
-        editingData={editingTripData}
-      />
 
       {/* Password Change Modal (all users) */}
       {showPasswordModal && (
