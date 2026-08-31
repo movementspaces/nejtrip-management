@@ -1391,7 +1391,7 @@
       const tagihanAmount = data.paymentPreference === 'DP' ? data.dpAmount : data.totalPrice;
       const tagihanText = data.paymentPreference === 'DP' ? 'Info Pembayaran (DP)' : 'Info Pembayaran (Lunas)';
 
-      const logoUrl = 'https://raw.githubusercontent.com/movementspaces/nejtrip-management/main/public/logo.png';
+      const logoUrl = 'https://nejtrip.site/logo.png';
       const isPelni = data.transport === 'Via Pelni' || (data.packageName && data.packageName.includes('Via Pelni'));
       const bankName = isPelni ? 'Jago' : 'BRI';
       const accountName = isPelni ? 'Moch Robby Iskandar' : 'Fitra Baadilla';
