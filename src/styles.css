@@ -1,8 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
 @import "tailwindcss";
 
 /* Tailwind Theme Configuration for v4 */
 @theme {
+  --font-serif: 'Playfair Display', ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   /* Custom Colors */
   --color-nejtrip-blue: #1e9dbf;
   --color-nejtrip-orange: #f5921e;
@@ -285,10 +286,7 @@ label {
     overflow-y: auto !important;
   }
 
-  /* Reduce font sizes */
-  h1 { font-size: clamp(16px, 4vw, 20px) !important; }
-  h2 { font-size: clamp(14px, 3.5vw, 16px) !important; }
-  h3 { font-size: clamp(12px, 3vw, 14px) !important; }
+  /* Font size overrides removed to allow Tailwind classes to work */
 }
 
 /* Small mobile (below 480px) */
@@ -326,10 +324,7 @@ label {
     padding: 14px !important;
   }
 
-  /* Smaller fonts */
-  h1 { font-size: 16px !important; }
-  h2 { font-size: 14px !important; }
-  h3 { font-size: 12px !important; }
+  /* Font size overrides removed to allow Tailwind classes to work */
   
   /* Reduce gaps */
   [style*="gap: 16"] {
