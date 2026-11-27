@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Download, Pencil, Trash2, MessageCircle, FileText, ChevronRight, ChevronDown, Calendar, MapPin, Layers, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Download, Pencil, Trash2, MessageCircle, FileText, ChevronRight, ChevronDown, Calendar, MapPin, Layers, RotateCcw, SlidersHorizontal, Eye, EyeOff } from 'lucide-react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
 const MONTH_NAMES_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -237,6 +237,7 @@ export function TablePanel({
   const [tripGroupBy, setTripGroupBy] = useState('month'); // 'month' | 'category' | 'status' | 'none'
   const [collapsedTripGroups, setCollapsedTripGroups] = useState(new Set());
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [hidePastTrips, setHidePastTrips] = useState(true);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
@@ -284,9 +285,25 @@ export function TablePanel({
     };
   }, [activeKey, currentRows]);
 
+  const isTripDone = (row) => {
+    if (activeKey !== 'trips') return false;
+    if (row.status === 'Selesai') return true;
+    const refDate = row.end_date || row.start_date;
+    if (!refDate) return false;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return refDate < todayStr;
+  };
+
+  const pastTripsCount = useMemo(() => {
+    if (activeKey !== 'trips') return 0;
+    return (filteredRows || []).filter(isTripDone).length;
+  }, [activeKey, filteredRows]);
+
   const effectiveRows = useMemo(() => {
     if (activeKey !== 'trips') return filteredRows;
     return filteredRows.filter(r => {
+      if (hidePastTrips && isTripDone(r)) return false;
       if (tripCategoryFilter !== '__all__' && r.trip_category !== tripCategoryFilter) return false;
       if (tripTypeFilter !== '__all__' && r.trip_type !== tripTypeFilter) return false;
       if (tripStatusFilter !== '__all__' && r.status !== tripStatusFilter) return false;
@@ -298,7 +315,7 @@ export function TablePanel({
       }
       return true;
     });
-  }, [activeKey, filteredRows, tripCategoryFilter, tripTypeFilter, tripStatusFilter, tripMonthFilter]);
+  }, [activeKey, filteredRows, hidePastTrips, tripCategoryFilter, tripTypeFilter, tripStatusFilter, tripMonthFilter]);
 
   const sortedRows = useMemo(() => {
     if (!sortField) {
@@ -399,16 +416,6 @@ export function TablePanel({
       else next.add(groupId);
       return next;
     });
-  };
-
-  const isTripDone = (row) => {
-    if (activeKey !== 'trips') return false;
-    if (row.status === 'Selesai') return true;
-    const refDate = row.end_date || row.start_date;
-    if (!refDate) return false;
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    return refDate < todayStr;
   };
 
   const renderTableRow = (row, index, isChild = false, groupInfo = null) => {
@@ -777,6 +784,29 @@ export function TablePanel({
                   </button>
                 );
               })}
+              {pastTripsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setHidePastTrips(v => !v); setCurrentPage(1); }}
+                  style={{
+                    padding: '5px 12px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    border: hidePastTrips ? '1px solid #cbd5e1' : '1px solid #16a34a',
+                    background: hidePastTrips ? '#fff' : '#f0fdf4',
+                    color: hidePastTrips ? '#475569' : '#15803d',
+                  }}
+                >
+                  {hidePastTrips ? <Eye size={13} /> : <EyeOff size={13} />}
+                  {hidePastTrips ? `Trip Lewat (${pastTripsCount})` : `Sembunyikan Lewat (${pastTripsCount})`}
+                </button>
+              )}
             </div>
           )}
 
@@ -1034,6 +1064,29 @@ export function TablePanel({
                   </button>
                 );
               })}
+              {pastTripsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setHidePastTrips(v => !v); setCurrentPage(1); }}
+                  style={{
+                    padding: '5px 12px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    border: hidePastTrips ? '1px solid #cbd5e1' : '1px solid #16a34a',
+                    background: hidePastTrips ? '#fff' : '#f0fdf4',
+                    color: hidePastTrips ? '#475569' : '#15803d',
+                  }}
+                >
+                  {hidePastTrips ? <Eye size={13} /> : <EyeOff size={13} />}
+                  {hidePastTrips ? `Trip Lewat (${pastTripsCount})` : `Sembunyikan Lewat (${pastTripsCount})`}
+                </button>
+              )}
             </div>
 
             {/* Grouping selector */}

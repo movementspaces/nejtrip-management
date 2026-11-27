@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Download, ChevronRight, ChevronDown, Search, Trash2, Edit, MessageCircle, FileText, Calendar, Ship, Plane, Compass, Clock, SlidersHorizontal } from 'lucide-react';
+import { Download, ChevronRight, ChevronDown, Search, Trash2, Edit, MessageCircle, FileText, Calendar, Ship, Plane, Compass, Clock, SlidersHorizontal, Eye, EyeOff } from 'lucide-react';
 import { displayValue, formatMessageNewParticipant } from '../utils.js';
 import { money } from '../config.js';
 
@@ -370,6 +370,7 @@ export function ParticipantsPanel({
   const [onlyWithParticipants, setOnlyWithParticipants] = useState(true);
   const [selectedTransport, setSelectedTransport] = useState('__all__');
   const [selectedDuration, setSelectedDuration] = useState('__all__');
+  const [hidePastTrips, setHidePastTrips] = useState(true);
   const [detailStatusFilter, setDetailStatusFilter] = useState('__all__');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [activeMobileCardId, setActiveMobileCardId] = useState(null);
@@ -1311,6 +1312,15 @@ export function ParticipantsPanel({
   const availableDurations = new Set();
   let totalTripsCount = 0;
   let filledTripsCount = 0;
+  let pastTripsCount = 0;
+  const nowDate = new Date();
+  const todayStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
+  const isPastTrip = (t) => {
+    if (!t) return false;
+    if (t.status === 'Selesai') return true;
+    const ref = t.end_date || t.start_date;
+    return Boolean(ref && ref < todayStr);
+  };
 
   groupEntries.forEach(([tripId, data]) => {
     // Sembunyikan trip yang pesertanya 0 JIKA user sedang melakukan pencarian query
@@ -1318,6 +1328,10 @@ export function ParticipantsPanel({
     
     // Jangan tampilkan 'unknown' trip jika count nya 0 (peserta tanpa trip)
     if (tripId === 'unknown' && data.count === 0) return;
+
+    const pastFlag = isPastTrip(data.trip);
+    if (pastFlag) pastTripsCount += 1;
+    if (hidePastTrips && pastFlag) return;
 
     // Collect filter options
     if (data.trip?.trip_type) {
@@ -1510,6 +1524,29 @@ export function ParticipantsPanel({
                   Reset Filter
                 </button>
               )}
+              {pastTripsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setHidePastTrips(v => !v)}
+                  style={{
+                    gridColumn: 'span 2',
+                    padding: '7px 10px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 5,
+                    border: hidePastTrips ? '1px solid #cbd5e1' : '1px solid #16a34a',
+                    background: hidePastTrips ? '#fff' : '#f0fdf4',
+                    color: hidePastTrips ? '#475569' : '#15803d',
+                  }}
+                >
+                  {hidePastTrips ? <Eye size={13} /> : <EyeOff size={13} />}
+                  {hidePastTrips ? `Tampilkan Trip Lewat (${pastTripsCount})` : `Sembunyikan Trip Lewat (${pastTripsCount})`}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1543,6 +1580,30 @@ export function ParticipantsPanel({
           >
             {onlyWithParticipants ? `Ada Peserta (${filledTripsCount})` : `Semua Trip (${totalTripsCount})`}
           </button>
+          {pastTripsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setHidePastTrips(v => !v)}
+              style={{
+                height: 38,
+                padding: '0 12px',
+                borderRadius: 9,
+                fontSize: 12,
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                border: hidePastTrips ? '1.5px solid #cbd5e1' : '1.5px solid #16a34a',
+                background: hidePastTrips ? '#fff' : '#f0fdf4',
+                color: hidePastTrips ? '#475569' : '#15803d',
+                cursor: 'pointer',
+              }}
+            >
+              {hidePastTrips ? <Eye size={13} /> : <EyeOff size={13} />}
+              {hidePastTrips ? `Trip Lewat (${pastTripsCount})` : `Sembunyikan Lewat (${pastTripsCount})`}
+            </button>
+          )}
           <select
             style={{ ...s.search, flex: '1 1 140px', maxWidth: 190, cursor: 'pointer' }}
             value={selectedMonth}

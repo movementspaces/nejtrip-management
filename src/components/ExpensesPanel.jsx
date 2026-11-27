@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { money } from '../config.js';
 import {
   ChevronRight, Trash2, Edit, Save, Plus, FileText,
-  Calendar, Ship, Plane, Compass, SlidersHorizontal, ArrowLeft, Download,
+  Calendar, Ship, Plane, Compass, SlidersHorizontal, ArrowLeft, Download, Eye, EyeOff,
 } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
@@ -67,6 +67,7 @@ export function ExpensesPanel({
   const [statusFilter, setStatusFilter] = useState('__all__'); // '__all__' | 'has' | 'missing'
   const [selectedMonth, setSelectedMonth] = useState('__all__');
   const [selectedTransport, setSelectedTransport] = useState('__all__');
+  const [hidePastTrips, setHidePastTrips] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
 
@@ -123,9 +124,18 @@ export function ExpensesPanel({
     }
   }, [expenses, groups, hasInitialized, isEditMode]);
 
-  const { hasCount, missingCount, availableMonths, availableTransports, filteredTrips, showOperationalCard } = useMemo(() => {
+  const { hasCount, missingCount, pastCount, availableMonths, availableTransports, filteredTrips, showOperationalCard } = useMemo(() => {
     let has = 0;
     let missing = 0;
+    let past = 0;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const isPastTrip = (t) => {
+      if (!t) return false;
+      if (t.status === 'Selesai') return true;
+      const ref = t.end_date || t.start_date;
+      return Boolean(ref && ref < todayStr);
+    };
     const monthsMap = {};
     const transportsSet = new Set();
     const needle = (query || '').trim().toLowerCase();
@@ -133,6 +143,9 @@ export function ExpensesPanel({
     const list = (trips || [])
       .filter(trip => {
         if (!trip) return false;
+        const pastFlag = isPastTrip(trip);
+        if (pastFlag) past += 1;
+        if (hidePastTrips && pastFlag) return false;
         const rows = groups[`trip::${trip.id}`] || [];
         const hasExp = rows.length > 0;
         if (hasExp) has += 1;
@@ -186,12 +199,13 @@ export function ExpensesPanel({
     return {
       hasCount: has,
       missingCount: missing,
+      pastCount: past,
       availableMonths: monthsMap,
       availableTransports: Array.from(transportsSet).sort(),
       filteredTrips: list,
       showOperationalCard: opMatch,
     };
-  }, [trips, groups, vendorMap, statusFilter, selectedMonth, selectedTransport, query]);
+  }, [trips, groups, vendorMap, statusFilter, selectedMonth, selectedTransport, query, hidePastTrips]);
 
   const grandTotal = useMemo(
     () => (expenses || []).reduce((sum, r) => sum + Number(r.amount || 0), 0),
@@ -684,6 +698,21 @@ export function ExpensesPanel({
                   <option value="__all__">Semua Transport</option>
                   {availableTransports.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
+                {pastCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setHidePastTrips(v => !v)}
+                    style={{
+                      ...selectStyle, gridColumn: 'span 2', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                      borderColor: hidePastTrips ? '#cbd5e1' : '#16a34a',
+                      background: hidePastTrips ? '#fff' : '#f0fdf4',
+                      color: hidePastTrips ? '#475569' : '#15803d',
+                    }}
+                  >
+                    {hidePastTrips ? <Eye size={13} /> : <EyeOff size={13} />}
+                    {hidePastTrips ? `Tampilkan Trip Lewat (${pastCount})` : `Sembunyikan Trip Lewat (${pastCount})`}
+                  </button>
+                )}
               </div>
             )}
           </>
@@ -708,6 +737,22 @@ export function ExpensesPanel({
               >
                 {statusFilter === 'has' ? `Sudah Ada (${hasCount})` : statusFilter === 'missing' ? `Belum Ada (${missingCount})` : `Semua Trip (${hasCount + missingCount})`}
               </button>
+              {pastCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setHidePastTrips(v => !v)}
+                  style={{
+                    ...selectStyle,
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    borderColor: hidePastTrips ? '#cbd5e1' : '#16a34a',
+                    background: hidePastTrips ? '#fff' : '#f0fdf4',
+                    color: hidePastTrips ? '#475569' : '#15803d',
+                  }}
+                >
+                  {hidePastTrips ? <Eye size={13} /> : <EyeOff size={13} />}
+                  {hidePastTrips ? `Trip Lewat (${pastCount})` : `Sembunyikan Lewat (${pastCount})`}
+                </button>
+              )}
               <select style={{ ...selectStyle, maxWidth: 165 }} value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)}>
                 <option value="__all__">Semua Bulan</option>
                 {Object.entries(availableMonths).sort(([a], [b]) => b.localeCompare(a)).map(([mKey, mData]) => (

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Trash2, Edit2, MessageCircle, Calendar, Ship, Plane, Compass, Clock, Plus, SlidersHorizontal, FileText, Eye, X } from 'lucide-react';
+import { Trash2, Edit2, MessageCircle, Calendar, Ship, Plane, Compass, Clock, Plus, SlidersHorizontal, FileText, Eye, X, EyeOff } from 'lucide-react';
 import { RundownExportModal } from './RundownExportModal.jsx';
 
 const BLUE = '#1e9dbf';
@@ -107,6 +107,7 @@ export function ItinerariesPanel({
   const [selectedMonth, setSelectedMonth] = useState('__all__');
   const [selectedTransport, setSelectedTransport] = useState('__all__');
   const [selectedDuration, setSelectedDuration] = useState('__all__');
+  const [hidePastTrips, setHidePastTrips] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
 
@@ -130,9 +131,18 @@ export function ItinerariesPanel({
     return grouped;
   }, [itineraries]);
 
-  const { hasCount, missingCount, availableMonths, availableTransports, availableDurations, filteredTrips } = useMemo(() => {
+  const { hasCount, missingCount, pastCount, availableMonths, availableTransports, availableDurations, filteredTrips } = useMemo(() => {
     let has = 0;
     let missing = 0;
+    let past = 0;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const isPastTrip = (t) => {
+      if (!t) return false;
+      if (t.status === 'Selesai') return true;
+      const ref = t.end_date || t.start_date;
+      return Boolean(ref && ref < todayStr);
+    };
     const monthsMap = {};
     const transportsSet = new Set();
     const durationsSet = new Set();
@@ -141,6 +151,9 @@ export function ItinerariesPanel({
     const list = (trips || [])
       .filter(trip => {
         if (!trip) return false;
+        const pastFlag = isPastTrip(trip);
+        if (pastFlag) past += 1;
+        if (hidePastTrips && pastFlag) return false;
         if (trip.trip_type && trip.trip_type !== 'Open Trip' && trip.trip_type !== 'Private Trip') {
           transportsSet.add(trip.trip_type);
         }
@@ -181,12 +194,13 @@ export function ItinerariesPanel({
     return {
       hasCount: has,
       missingCount: missing,
+      pastCount: past,
       availableMonths: monthsMap,
       availableTransports: Array.from(transportsSet).sort(),
       availableDurations: Array.from(durationsSet).sort(),
       filteredTrips: list,
     };
-  }, [groupedByTrip, trips, query, statusFilter, selectedMonth, selectedTransport, selectedDuration]);
+  }, [groupedByTrip, trips, query, statusFilter, selectedMonth, selectedTransport, selectedDuration, hidePastTrips]);
 
   const toggleTrip = (tripId) => {
     setExpandedTrips(prev => ({ ...prev, [tripId]: !prev[tripId] }));
@@ -321,6 +335,22 @@ export function ItinerariesPanel({
                   <option value="__all__">Semua Durasi</option>
                   {availableDurations.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
+                {pastCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setHidePastTrips(v => !v)}
+                    style={{
+                      gridColumn: 'span 2', height: 36, padding: '0 10px', borderRadius: 8, fontSize: 12, fontWeight: 700,
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                      border: hidePastTrips ? '1px solid #cbd5e1' : '1px solid #16a34a',
+                      background: hidePastTrips ? '#fff' : '#f0fdf4',
+                      color: hidePastTrips ? '#475569' : '#15803d',
+                    }}
+                  >
+                    {hidePastTrips ? <Eye size={13} /> : <EyeOff size={13} />}
+                    {hidePastTrips ? `Tampilkan Trip Lewat (${pastCount})` : `Sembunyikan Trip Lewat (${pastCount})`}
+                  </button>
+                )}
                 {activeMobileFilterCount > 0 && (
                   <button
                     type="button"
@@ -366,6 +396,30 @@ export function ItinerariesPanel({
               >
                 {statusFilter === 'has' ? `Sudah Ada (${hasCount})` : statusFilter === 'missing' ? `Belum Ada (${missingCount})` : `Semua Trip (${hasCount + missingCount})`}
               </button>
+              {pastCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setHidePastTrips(v => !v)}
+                  style={{
+                    height: 38,
+                    padding: '0 12px',
+                    borderRadius: 9,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    border: hidePastTrips ? '1.5px solid #cbd5e1' : '1.5px solid #16a34a',
+                    background: hidePastTrips ? '#fff' : '#f0fdf4',
+                    color: hidePastTrips ? '#475569' : '#15803d',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {hidePastTrips ? <Eye size={13} /> : <EyeOff size={13} />}
+                  {hidePastTrips ? `Trip Lewat (${pastCount})` : `Sembunyikan Lewat (${pastCount})`}
+                </button>
+              )}
               <select
                 style={{ ...selectStyle, maxWidth: 180 }}
                 value={selectedMonth}
