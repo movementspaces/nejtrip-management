@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nejtrip - Form Booking & Checkout</title>
   <meta name="description"
     content="Daftarkan diri Anda untuk trip bersama Nejtrip. Isi data peserta dan dapatkan konfirmasi booking langsung." />
@@ -58,7 +58,8 @@
       background: var(--gray-50);
       color: var(--gray-900);
       line-height: 1.6;
-      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
     }
 
     /* ── Header ────────────────────────────────────────────────── */
@@ -71,9 +72,9 @@
     }
 
     .header-inner {
-      max-width: 680px;
+      max-width: 920px;
       margin: 0 auto;
-      padding: 10px 16px;
+      padding: 12px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -121,9 +122,54 @@
 
     /* ── Page Container ─────────────────────────────────────────── */
     .page {
-      max-width: 680px;
+      max-width: 920px;
       margin: 0 auto;
-      padding: 16px 16px 40px;
+      padding: 20px 18px 80px;
+    }
+
+    .booking-hero {
+      background: linear-gradient(135deg, #f0f9ff 0%, #fff7ed 100%);
+      border: 1.5px solid #bae6fd;
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .booking-hero-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+      margin: 0 0 4px;
+    }
+
+    .booking-hero-sub {
+      font-size: 13px;
+      color: #475569;
+      margin: 0;
+    }
+
+    .sticky-next-bar {
+      position: sticky;
+      bottom: 12px;
+      z-index: 90;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid var(--blue-mid);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-top: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     /* ── Step Indicator ─────────────────────────────────────────── */
@@ -445,10 +491,11 @@
 
     .field-input {
       width: 100%;
-      padding: 8px 12px;
+      min-height: 42px;
+      padding: 9px 12px;
       border: 1.5px solid var(--gray-200);
       border-radius: var(--radius-sm);
-      font-size: 13px;
+      font-size: 14px;
       font-family: inherit;
       color: var(--gray-900);
       background: var(--white);
@@ -456,6 +503,15 @@
       transition: border-color 0.2s, box-shadow 0.2s;
       appearance: none;
       -webkit-appearance: none;
+    }
+
+    select.field-input {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5' /%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+      padding-right: 36px;
+      cursor: pointer;
     }
 
     .field-input:focus {
@@ -484,8 +540,13 @@
     }
 
     @media (max-width: 480px) {
-      .field-row, .package-grid {
+      .field-row, .package-grid, .review-detail {
         grid-template-columns: 1fr;
+      }
+
+      .field-input {
+        font-size: 16px;
+        min-height: 44px;
       }
     }
 
@@ -660,6 +721,7 @@
       display: flex;
       justify-content: space-between;
       align-items: baseline;
+      gap: 12px;
       font-size: 14px;
       color: var(--gray-700);
       padding: 5px 0;
@@ -810,6 +872,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       padding: 8px 0;
       border-bottom: 1px solid var(--gray-100);
     }
@@ -1267,24 +1330,63 @@
 
     /* ── Responsive ─────────────────────────────────────────────── */
     @media (max-width: 480px) {
+      .header-inner {
+        padding: 10px 14px;
+      }
+
+      .header-logo {
+        height: 32px;
+      }
+
+      .header-tagline {
+        display: none;
+      }
+
+      .btn-check-booking {
+        padding: 7px 12px;
+        font-size: 12px;
+      }
+
       .page {
-        padding: 20px 16px 60px;
+        padding: 14px 12px 84px;
+      }
+
+      .booking-hero {
+        padding: 14px 16px;
+        margin-bottom: 14px;
+      }
+
+      .booking-hero-title {
+        font-size: 18px;
+      }
+
+      .booking-hero-sub {
+        font-size: 12px;
+      }
+
+      .sticky-next-bar {
+        padding: 10px 12px;
+        bottom: 8px;
       }
 
       .section-title {
-        font-size: 20px;
+        font-size: 19px;
       }
 
       .card {
-        padding: 18px 16px;
+        padding: 16px 14px;
+      }
+
+      .btn-primary, .btn-secondary, .btn-add-person, .btn-wa {
+        min-height: 46px;
       }
 
       .trip-info-header {
-        padding: 16px 18px;
+        padding: 14px 16px;
       }
 
       .trip-info-header .trip-name {
-        font-size: 18px;
+        font-size: 17px;
       }
       .date-card-range {
         font-size: 22px;
@@ -1295,25 +1397,118 @@
       position: fixed; top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(0,0,0,0.5); z-index: 999;
       display: none; align-items: center; justify-content: center;
-      padding: 20px;
+      padding: 12px;
     }
     .tnc-modal {
       background: white; border-radius: var(--radius-lg);
-      width: 100%; max-width: 550px; max-height: 85vh;
+      width: 100%; max-width: 550px; max-height: 88dvh;
       display: flex; flex-direction: column; overflow: hidden;
       box-shadow: var(--shadow-lg);
     }
     .tnc-header {
-      padding: 18px 24px; border-bottom: 1px solid var(--gray-200);
+      padding: 16px 20px; border-bottom: 1px solid var(--gray-200);
       display: flex; justify-content: space-between; align-items: center;
       font-weight: 700; font-size: 16px;
     }
     .tnc-body {
-      padding: 24px; overflow-y: auto; font-size: 13.5px; line-height: 1.6;
+      padding: 18px 20px; overflow-y: auto; font-size: 13.5px; line-height: 1.6;
       color: var(--gray-700);
     }
     .tnc-close { cursor: pointer; color: var(--gray-500); padding: 4px; }
     .tnc-close:hover { color: var(--gray-900); }
+
+    /* ── Filter Chips & Accordion ─────────────────────────────── */
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .filter-strip::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid var(--gray-200);
+      background: var(--white);
+      color: var(--gray-700);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .filter-chip:hover { border-color: var(--blue); color: var(--blue-dark); }
+    .filter-chip.active {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: var(--white);
+      box-shadow: 0 2px 8px rgba(30, 157, 191, 0.25);
+    }
+    .filter-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-bottom: 6px;
+    }
+    .seg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .seg-btn {
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      background: var(--white);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      border-color: var(--blue);
+      background: var(--blue-light);
+      box-shadow: 0 0 0 3px rgba(30, 157, 191, 0.12);
+    }
+    .optional-toggle {
+      width: 100%;
+      background: var(--gray-50);
+      border: 1px dashed var(--gray-300);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gray-700);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .quick-copy-btn {
+      background: var(--blue-light);
+      border: 1px solid var(--blue-mid);
+      color: var(--blue-dark);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+      width: 100%;
+      justify-content: center;
+    }
 
   </style>
   <!-- Meta Pixel Code -->
@@ -1595,23 +1790,57 @@
     const fmt = (n) => IDR.format(n);
 
     // ── STATE ───────────────────────────────────────────────────────────
+    const DRAFT_KEY = 'nejtrip_booking_draft_v1';
     let state = {
       step: 1,
-      category: null,      // 'Open Trip' | 'Private Trip'
-      transport: null,     // 'Via Pelni' | 'Via Fastboat' | 'Via Pesawat' | 'Private'
-      duration: null,      // e.g. '4D3N'
-      selectedTrip: null,  // full trip object from Supabase
-      selectedMepo: null,  // chosen MEPO string
-      selectedMonth: null, // filter bulan keberapa
-      bookingType: 'solo', // 'solo' | 'group'
+      category: 'Open Trip', // 'Open Trip' | 'Private Trip'
+      transport: '__all__',  // '__all__' | 'Via Pelni' | 'Via Fastboat' | ...
+      duration: '__all__',   // '__all__' | '4D3N' | ...
+      selectedTrip: null,    // full trip object from Supabase
+      selectedMepo: '__all__', // '__all__' | chosen MEPO string
+      selectedMonth: null,   // filter bulan keberapa
+      bookingType: 'solo',   // 'solo' | 'group'
       registrantIndex: 0,
+      activePersonIndex: 0,
+      showOptionalByPerson: {},
       persons: [emptyPerson()],
-      groupName: '',        // nama grup (wajib diisi jika lebih dari 1 peserta)
+      groupName: '',         // nama grup (wajib diisi jika lebih dari 1 peserta)
       paymentPreference: 'DP', // 'DP' | 'Lunas'
       submitting: false,
       error: '',
       bookingRef: '',
     };
+
+    function saveDraft() {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          bookingType: state.bookingType,
+          groupName: state.groupName,
+          registrantIndex: state.registrantIndex,
+          persons: state.persons,
+        }));
+      } catch (e) {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.persons) && parsed.persons.length > 0) {
+          state.bookingType = parsed.bookingType === 'group' ? 'group' : 'solo';
+          state.groupName = parsed.groupName || '';
+          state.registrantIndex = Number(parsed.registrantIndex) || 0;
+          state.persons = parsed.persons.map(p => ({ ...emptyPerson(), ...p }));
+        }
+      } catch (e) {}
+    }
+
+    function clearDraft() {
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    }
+
+    loadDraft();
 
     let sb = null;
     let allTrips = []; // all trips from Supabase
@@ -1644,12 +1873,15 @@
       if (type === 'solo') {
         state.persons = [state.persons[0]];
         state.registrantIndex = 0;
+        state.activePersonIndex = 0;
       }
+      saveDraft();
       render();
     }
 
     function setRegistrant(idx) {
       state.registrantIndex = idx;
+      saveDraft();
       render();
     }
 
@@ -1657,6 +1889,17 @@
       const app = document.getElementById('app');
       app.innerHTML = '';
       app.className = 'page fade-in';
+
+      // Page Title Hero
+      const heroHtml = `
+    <div class="booking-hero">
+      <div>
+        <h1 class="booking-hero-title">Booking Trip Banda Neira</h1>
+        <p class="booking-hero-sub">Pilih jadwal keberangkatan, isi data peserta, dan selesaikan pemesanan dalam hitungan menit.</p>
+      </div>
+    </div>
+  `;
+      app.insertAdjacentHTML('beforeend', heroHtml);
 
       // Step bar
       const steps = ['Pilih Trip', 'Data Peserta', 'Review', 'Selesai'];
@@ -1790,341 +2033,254 @@
 
     // ── STEP 1: Pilih Trip ──────────────────────────────────────────────
     function renderStep1(app) {
-      // Derive available categories
-      const categories = [...new Set(allTrips.map(t => t.trip_category).filter(Boolean))];
-      if (!categories.includes('Open Trip') && !categories.includes('Private Trip')) {
-        categories.push('Open Trip', 'Private Trip');
-      }
+      if (!state.category) state.category = 'Open Trip';
 
       let html = `
-    <div class="section-title">Pilih Paket Trip</div>
-    <div class="section-sub">Pilih trip yang ingin Anda ikuti</div>
-  `;
-
-      // ── STEP 1A: Kategori Trip ──────────────────────────────────────────
-      html += `<div class="card">
-        <div class="card-title">Jenis Trip</div>
-        <div class="trip-grid">
+        <div class="section-title">Pilih Jadwal Trip</div>
+        <div class="section-sub">Pilih jenis trip lalu tap jadwal keberangkatan yang tersedia</div>
       `;
-      ['Open Trip', 'Private Trip'].forEach(cat => {
-        const sel = state.category === cat ? 'selected' : '';
-        const icon = cat === 'Open Trip' ? 'globe' : 'lock';
-        const desc = cat === 'Open Trip' ? 'Paket gabungan (Pelni, Fastboat, Pesawat)' : 'Trip khusus / rombongan';
+
+      // ── STEP 1A: Jenis Trip (Segmented 2 kolom) ─────────────────────────
+      html += `
+        <div class="seg-grid" style="margin-bottom: 14px;">
+          ${['Open Trip', 'Private Trip'].map(cat => {
+            const active = state.category === cat;
+            const icon = cat === 'Open Trip' ? 'globe' : 'lock';
+            const sub = cat === 'Open Trip' ? 'Gabungan' : 'Khusus grup';
+            return `
+              <button type="button" class="seg-btn ${active ? 'active' : ''}" onclick="selectCategory('${cat}')">
+                <div class="trip-icon" style="width:34px;height:34px;"><i data-lucide="${icon}" class="inline-icon"></i></div>
+                <div style="min-width:0;">
+                  <div style="font-size:14px;font-weight:800;color:var(--gray-900);line-height:1.2;">${cat}</div>
+                  <div style="font-size:11px;color:var(--gray-500);margin-top:2px;">${sub}</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      // Base trips for chosen category & upcoming dates
+      const categoryTrips = allTrips.filter(t => {
+        if ((t.trip_category || 'Open Trip') !== state.category) return false;
+        const sd = t.start_date ? new Date(t.start_date + 'T00:00:00') : null;
+        return !sd || sd >= today;
+      });
+
+      const transports = state.category === 'Open Trip'
+        ? [...new Set(categoryTrips.map(t => t.trip_type).filter(Boolean))]
+        : [];
+      const transportTrips = (state.transport && state.transport !== '__all__')
+        ? categoryTrips.filter(t => t.trip_type === state.transport)
+        : categoryTrips;
+
+      const durations = [...new Set(transportTrips.map(t => t.duration).filter(Boolean))];
+      const durTrips = (state.duration && state.duration !== '__all__')
+        ? transportTrips.filter(t => t.duration === state.duration)
+        : transportTrips;
+
+      const mepoSet = new Set();
+      if (state.category === 'Open Trip') {
+        durTrips.forEach(t => {
+          if (t.meeting_point) {
+            t.meeting_point.split(',').map(m => m.trim()).filter(Boolean).forEach(m => mepoSet.add(m));
+          }
+        });
+      }
+      const mepos = [...mepoSet];
+
+      // ── STEP 1B: Compact Dropdown Filters (seperti Data Peserta) ──
+      const hasCustomFilter =
+        (state.transport && state.transport !== '__all__') ||
+        (state.duration && state.duration !== '__all__') ||
+        (state.category === 'Open Trip' && state.selectedMepo && state.selectedMepo !== '__all__');
+
+      if (transports.length > 0 || durations.length > 0 || mepos.length > 0) {
         html += `
-          <div class="trip-card ${sel}" onclick="selectCategory('${cat}')">
-            <div class="trip-icon"><i data-lucide="${icon}" class="inline-icon"></i></div>
-            <div class="trip-info">
-              <div class="trip-name">${cat}</div>
-              <div class="trip-meta">${desc}</div>
-            </div>
-            <div class="trip-check"></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(135px, 1fr));gap:8px;margin-bottom:14px;">
+            ${transports.length > 0 ? `
+              <select class="field-input" style="min-height:40px;font-size:13px;font-weight:600;background-color:#fff;" onchange="selectTransport(this.value)">
+                <option value="__all__" ${!state.transport || state.transport === '__all__' ? 'selected' : ''}>Semua Transport</option>
+                ${transports.map(tr => `<option value="${tr}" ${state.transport === tr ? 'selected' : ''}>${tr}</option>`).join('')}
+              </select>
+            ` : ''}
+            ${durations.length > 0 ? `
+              <select class="field-input" style="min-height:40px;font-size:13px;font-weight:600;background-color:#fff;" onchange="selectDuration(this.value)">
+                <option value="__all__" ${!state.duration || state.duration === '__all__' ? 'selected' : ''}>Semua Durasi</option>
+                ${durations.map(dur => `<option value="${dur}" ${state.duration === dur ? 'selected' : ''}>${dur}</option>`).join('')}
+              </select>
+            ` : ''}
+            ${mepos.length > 0 ? `
+              <select class="field-input" style="min-height:40px;font-size:13px;font-weight:600;background-color:#fff;" onchange="selectMepo(this.value)">
+                <option value="__all__" ${!state.selectedMepo || state.selectedMepo === '__all__' ? 'selected' : ''}>Semua MEPO</option>
+                ${mepos.map(m => `<option value="${m}" ${state.selectedMepo === m ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            ` : ''}
           </div>
         `;
+      }
+
+      if (state.category === 'Private Trip') {
+        state.selectedMepo = 'Banda Neira';
+      }
+
+      // Apply MEPO filter
+      const futureTrips = durTrips.filter(t => {
+        if (state.category === 'Open Trip' && state.selectedMepo && state.selectedMepo !== '__all__') {
+          return t.meeting_point && t.meeting_point.split(',').map(x => x.trim()).includes(state.selectedMepo);
+        }
+        return true;
       });
-      html += `</div></div>`;
 
-      if (state.category) {
-        // ── STEP 1B: Transportasi (Khusus Open Trip) ─────────────────────
-        let baseTrips = allTrips.filter(t => (t.trip_category || 'Open Trip') === state.category);
-        let readyForDuration = true;
+      if (futureTrips.length === 0) {
+        html += `<div class="card"><div class="dates-empty"><i data-lucide="calendar" class="inline-icon"></i> Belum ada jadwal keberangkatan yang sesuai filter.</div></div>`;
+      } else {
+        futureTrips.sort((a, b) => {
+          const sdA = a.start_date ? new Date(a.start_date + 'T00:00:00').getTime() : 9999999999999;
+          const sdB = b.start_date ? new Date(b.start_date + 'T00:00:00').getTime() : 9999999999999;
+          return sdA - sdB;
+        });
 
-        if (state.category === 'Open Trip') {
-          const transports = [...new Set(baseTrips.filter(t => t.trip_type).map(t => t.trip_type))];
-          if (transports.length > 0) {
-            html += `<div class="card">
-              <div class="card-title">Transportasi</div>
-              <div style="display:flex;flex-wrap:wrap;gap:10px">
-            `;
-            transports.forEach(tr => {
-              const sel = state.transport === tr ? 'selected' : '';
-              const icon = tr.includes('Pelni') ? 'ship' : tr.includes('Fastboat') ? 'sailboat' : 'plane';
-              html += `
-                <div class="trip-card ${sel}" onclick="selectTransport('${tr}')" style="flex:1;min-width:140px">
-                  <div class="trip-icon"><i data-lucide="${icon}" class="inline-icon"></i></div>
-                  <div class="trip-info"><div class="trip-name">${tr}</div></div>
-                  <div class="trip-check"></div>
-                </div>
-              `;
-            });
-            html += `</div></div>`;
-            
-            readyForDuration = !!state.transport;
-            if (state.transport && state.transport !== '__any__') {
-              baseTrips = baseTrips.filter(t => t.trip_type === state.transport);
-            }
-          } else {
-            if (!state.transport) state.transport = '__any__';
+        const groupedMonths = new Map();
+        futureTrips.forEach(trip => {
+          const sd = trip.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
+          let monthKey = '9999-99';
+          let monthLabel = 'TANGGAL LAINNYA';
+          if (sd) {
+            const year = sd.getFullYear();
+            const monthIdx = sd.getMonth();
+            monthKey = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+            monthLabel = `${MONTH_ID[monthIdx].toUpperCase()} ${year}`;
           }
-        } else {
-          // Private Trip - no transport selection
-          if (!state.transport) state.transport = '__any__';
+          if (!groupedMonths.has(monthKey)) groupedMonths.set(monthKey, { label: monthLabel, trips: [] });
+          groupedMonths.get(monthKey).trips.push(trip);
+        });
+
+        if (!state.selectedMonth || (!groupedMonths.has(state.selectedMonth) && state.selectedMonth !== '__all__')) {
+          state.selectedMonth = groupedMonths.keys().next().value || '__all__';
         }
 
-        // ── STEP 1C: Durasi (jika ada) ────────────────────────────────────
-        if (readyForDuration) {
-          const durations = [...new Set(baseTrips.map(t => t.duration).filter(Boolean))];
-          
-          if (durations.length > 0) {
-            html += `<div class="card">
-              <div class="card-title">Durasi</div>
-              <div style="display:flex;flex-wrap:wrap;gap:10px">
-            `;
-            durations.forEach(dur => {
-              const sel = state.duration === dur ? 'selected' : '';
-              html += `
-                <div class="trip-card ${sel}" onclick="selectDuration('${dur}')" style="flex:1;min-width:120px">
-                  <div class="trip-icon"><i data-lucide="clock" class="inline-icon"></i></div>
-                  <div class="trip-info"><div class="trip-name">${dur}</div></div>
-                  <div class="trip-check"></div>
-                </div>
-              `;
-            });
-            html += `</div></div>`;
-          } else {
-            if (!state.duration) state.duration = '__any__';
-          }
+        // Single-row horizontal Month Filter
+        html += `
+          <div style="margin: 4px 0 12px 0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-size:14px;font-weight:800;color:var(--gray-900);">Jadwal Tersedia (${futureTrips.length})</span>
+              ${hasCustomFilter ? `<button type="button" onclick="resetStep1Filters()" style="background:none;border:none;color:var(--blue-dark);font-size:12px;font-weight:700;cursor:pointer;">Reset Filter</button>` : ''}
+            </div>
+            <div class="filter-strip">
+              <button type="button" class="filter-chip ${state.selectedMonth === '__all__' ? 'active' : ''}" onclick="selectMonth('__all__')">
+                Semua Bulan (${futureTrips.length})
+              </button>
+              ${Array.from(groupedMonths.entries()).map(([key, g]) => `
+                <button type="button" class="filter-chip ${state.selectedMonth === key ? 'active' : ''}" onclick="selectMonth('${key}')">
+                  ${g.label} (${g.trips.length})
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
 
-          // ── STEP 1D: MEPO / Start Point ────────────────────────────────
-          const readyForMepo = durations.length === 0 || state.duration;
-          let allMepos = new Set();
+        groupedMonths.forEach((groupObj, key) => {
+          if (state.selectedMonth !== '__all__' && state.selectedMonth !== key) return;
+          html += `
+            <div class="card" style="margin-bottom:16px;padding:14px;border-radius:16px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;background:var(--blue-light);border:1px solid var(--blue-mid);border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+                <span style="font-size:13px;font-weight:800;color:#0c4a6e;letter-spacing:.04em;">${groupObj.label}</span>
+                <span style="font-size:12px;color:#0369a1;font-weight:700;">${groupObj.trips.length} Jadwal</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 250px), 1fr));gap:12px;">
+          `;
 
-          if (readyForMepo) {
-            if (state.category === 'Private Trip') {
-              // Private Trip: start point SELALU Banda Neira, tidak perlu dipilih
-              allMepos.add('Banda Neira');
-              state.selectedMepo = 'Banda Neira';
+          groupObj.trips.forEach(trip => {
+            const sel = state.selectedTrip && state.selectedTrip.id === trip.id ? 'selected' : '';
+            const sd = trip.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
+            const ed = trip.end_date ? new Date(trip.end_date + 'T00:00:00') : null;
+            const rangeStr = sd && ed
+              ? `${sd.getDate()} ${MONTH_ID[sd.getMonth()]} — ${ed.getDate()} ${MONTH_ID[ed.getMonth()]} ${ed.getFullYear()}`
+              : 'Tanggal belum ditentukan';
+            const booked = participantCounts[trip.id] || 0;
+            const quotaBadge = booked > 0 ? `Terisi: ${booked}` : (trip.quota ? `Kuota: ${trip.quota}` : '');
+            const tripDetail = [trip.trip_type, trip.duration].filter(Boolean).join(' · ');
 
-              html += `
-                <div class="card" style="border:1.5px solid #fcd9a0;background:#fffbf0">
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f5921e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <div>
-                      <div style="font-size:13px;font-weight:700;color:#92400e">Start Point: Banda Neira</div>
-                      <div style="font-size:11px;color:#b45309;margin-top:2px">Private Trip selalu berangkat dari Banda Neira</div>
-                    </div>
-                  </div>
-                </div>
-              `;
-            } else {
-              // Open Trip: tampilkan pilihan MEPO dari data trip
-              const durTrips = baseTrips.filter(t => state.duration === '__any__' || t.duration === state.duration);
-              durTrips.forEach(t => {
-                if (t.meeting_point) {
-                  t.meeting_point.split(',').map(m => m.trim()).filter(Boolean).forEach(m => allMepos.add(m));
-                }
-              });
-              const mepos = [...allMepos];
-
-              if (mepos.length > 0) {
-                html += `<div class="card">
-                  <div class="card-title">Meeting Point (MEPO)</div>
-                  <div style="font-size:12px;color:var(--gray-400);margin-bottom:12px">Pilih start point yang Anda inginkan</div>
-                  <div class="package-grid">
-                `;
-                mepos.forEach(mepo => {
-                  const sel = state.selectedMepo === mepo ? 'selected' : '';
-                  let mepoName = mepo;
-                  let badge = '';
-                  const match = mepo.match(/^(.*)\s*\((.*)\)$/);
-                  if (match) {
-                    mepoName = match[1].trim();
-                    badge = `<span style="background:var(--blue-light);color:var(--blue-dark);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;border:1px solid var(--blue-mid)">${match[2]}</span>`;
-                  }
-                  html += `
-                    <div class="pkg-card ${sel}" onclick="selectMepo('${mepo}')">
-                      <div class="pkg-left">
-                        <div class="pkg-radio"></div>
-                        <div>
-                          <div class="pkg-name">${mepoName}${badge}</div>
-                          <div class="pkg-mepo">Start Point</div>
-                        </div>
-                      </div>
-                      <div style="display:flex;align-items:center">
-                        <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--orange)"></i>
-                      </div>
-                    </div>
-                  `;
-                });
-                html += `</div></div>`;
+            let basePrice = null;
+            let pricePrefix = '';
+            if (trip.mepo_prices) {
+              if (trip.trip_category === 'Private Trip') {
+                basePrice = trip.mepo_prices['1 Orang'] || null;
+                pricePrefix = 'Mulai ';
+              } else if (state.selectedMepo && state.selectedMepo !== '__all__' && trip.mepo_prices[state.selectedMepo]) {
+                basePrice = trip.mepo_prices[state.selectedMepo];
               } else {
-                if (!state.selectedMepo) state.selectedMepo = '__any__';
+                const vals = Object.values(trip.mepo_prices).map(Number).filter(v => v > 0);
+                if (vals.length > 0) {
+                  basePrice = Math.min(...vals);
+                  if (vals.length > 1) pricePrefix = 'Mulai ';
+                }
               }
             }
-          }
+            const priceStr = basePrice
+              ? `${pricePrefix}Rp ${Number(basePrice).toLocaleString('id-ID')}${trip.trip_category === 'Private Trip' ? '/org' : ''}`
+              : '';
 
-          // ── STEP 1E: Hasil Jadwal Trip ───────────────────────────────────
-          const readyForTrips = readyForMepo && (allMepos.size === 0 || state.selectedMepo);
-          
-          if (readyForTrips) {
-            let matchingTrips = baseTrips.filter(t => {
-              const durOk = state.duration === '__any__' || t.duration === state.duration;
-              const mepoOk = state.selectedMepo === '__any__' || (t.meeting_point && t.meeting_point.includes(state.selectedMepo));
-              return durOk && mepoOk;
-            });
-
-          if (matchingTrips.length === 0) {
-            html += `<div class="card"><div class="dates-empty"><i data-lucide="calendar" class="inline-icon"></i> Belum ada jadwal yang sesuai pilihan Anda.</div></div>`;
-          } else {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-
-            // 1. Filter out past trips
-            const futureTrips = matchingTrips.filter(trip => {
-              const sd = trip.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
-              return !sd || sd >= today;
-            });
-
-            if (futureTrips.length === 0) {
-              html += `<div class="card"><div class="dates-empty"><i data-lucide="calendar" class="inline-icon"></i> Belum ada jadwal keberangkatan mendatang yang tersedia.</div></div>`;
-            } else {
-              // 2. Sort chronologically by start_date
-              futureTrips.sort((a, b) => {
-                const sdA = a.start_date ? new Date(a.start_date + 'T00:00:00').getTime() : 9999999999999;
-                const sdB = b.start_date ? new Date(b.start_date + 'T00:00:00').getTime() : 9999999999999;
-                return sdA - sdB;
-              });
-
-              // 3. Group by month and year
-              const groupedMonths = new Map();
-              futureTrips.forEach(trip => {
-                const sd = trip.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
-                let monthKey = '9999-99';
-                let monthLabel = 'TANGGAL LAINNYA';
-                if (sd) {
-                  const year = sd.getFullYear();
-                  const monthIdx = sd.getMonth();
-                  monthKey = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
-                  monthLabel = `${MONTH_ID[monthIdx].toUpperCase()} ${year}`;
-                }
-                if (!groupedMonths.has(monthKey)) {
-                  groupedMonths.set(monthKey, { label: monthLabel, trips: [] });
-                }
-                groupedMonths.get(monthKey).trips.push(trip);
-              });
-
-              // 4. Determine default selectedMonth (nearest upcoming month)
-              if (!state.selectedMonth || (!groupedMonths.has(state.selectedMonth) && state.selectedMonth !== '__all__')) {
-                const firstKey = groupedMonths.keys().next().value;
-                state.selectedMonth = firstKey || '__all__';
-              }
-
-              // Render Month Badges Filter Row
-              html += `
-                <div style="margin: 20px 0 16px 0;">
-                  <div style="font-size:16px;font-weight:800;color:var(--gray-900);margin-bottom:4px;">Jadwal Keberangkatan Tersedia</div>
-                  <div style="font-size:12px;color:var(--gray-500);margin-bottom:14px;">Pilih bulan keberangkatan untuk melihat jadwal tanpa perlu scroll panjang:</div>
-                  
-                  <!-- Month Badges Row -->
-                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                    <button type="button" 
-                      onclick="selectMonth('__all__')"
-                      style="padding:8px 16px;border-radius:24px;font-size:13px;font-weight:700;border:1.5px solid ${state.selectedMonth === '__all__' ? 'var(--blue)' : 'var(--gray-200)'};background:${state.selectedMonth === '__all__' ? 'var(--blue)' : '#fff'};color:${state.selectedMonth === '__all__' ? '#fff' : 'var(--gray-700)'};cursor:pointer;transition:all 0.15s ease;box-shadow:${state.selectedMonth === '__all__' ? '0 3px 10px rgba(2,132,199,0.25)' : 'none'};">
-                      Semua Bulan (${futureTrips.length})
-                    </button>
-              `;
-
-              groupedMonths.forEach((groupObj, key) => {
-                const active = state.selectedMonth === key;
-                html += `
-                    <button type="button" 
-                      onclick="selectMonth('${key}')"
-                      style="padding:8px 16px;border-radius:24px;font-size:13px;font-weight:700;border:1.5px solid ${active ? 'var(--blue)' : 'var(--gray-200)'};background:${active ? 'var(--blue)' : '#fff'};color:${active ? '#fff' : 'var(--gray-700)'};cursor:pointer;transition:all 0.15s ease;box-shadow:${active ? '0 3px 10px rgba(2,132,199,0.25)' : 'none'};">
-                      📅 ${groupObj.label} (${groupObj.trips.length})
-                    </button>
-                `;
-              });
-
-              html += `
+            html += `
+              <div class="date-card ${sel}" onclick="selectTrip('${trip.id}')" style="margin:0;min-width:0;width:100%;text-align:left;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;">
+                <div style="padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
+                    <div style="font-size:14px;color:var(--gray-900);font-weight:800;line-height:1.3;">${trip.trip_name || 'Trip Reguler'}</div>
+                    <div class="trip-check" style="width:20px;height:20px;"></div>
                   </div>
+                  ${tripDetail ? `<div style="font-size:11px;color:var(--blue-dark);font-weight:700;margin-bottom:8px;">${tripDetail}</div>` : ''}
+                  <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:8px;display:flex;align-items:center;gap:6px">
+                    <i data-lucide="calendar" class="inline-icon" style="color:var(--blue)"></i>
+                    <span>${rangeStr}</span>
+                  </div>
+                  ${quotaBadge ? `<div style="display:inline-flex;background:var(--orange-light);color:var(--orange-dark);font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px">${quotaBadge}</div>` : ''}
                 </div>
-              `;
+                ${priceStr ? `<div style="padding:10px 14px;border-top:1px dashed var(--gray-200);font-size:14px;font-weight:800;color:var(--blue);">${priceStr}</div>` : ''}
+              </div>
+            `;
+          });
 
-              // 5. Render a Panel for each Month Group (filtered by selectedMonth)
-              groupedMonths.forEach((groupObj, key) => {
-                if (state.selectedMonth !== '__all__' && state.selectedMonth !== key) return;
-                html += `
-                  <div class="card" style="margin-bottom:20px;padding:20px;border-radius:18px;border:1.5px solid var(--gray-200);box-shadow:0 4px 14px rgba(0,0,0,0.03);">
-                    <!-- Month Header Banner -->
-                    <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);border:1px solid #bae6fd;border-radius:12px;padding:12px 16px;margin-bottom:18px;">
-                      <div style="display:flex;align-items:center;gap:12px;">
-                        <div style="background:var(--blue);color:#fff;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;box-shadow:0 2px 6px rgba(2,132,199,0.25);">
-                          📅
-                        </div>
-                        <div>
-                          <div style="font-size:15px;font-weight:800;color:#0c4a6e;letter-spacing:.04em;text-transform:uppercase;">${groupObj.label}</div>
-                          <div style="font-size:12px;color:#0369a1;font-weight:600;">${groupObj.trips.length} Pilihan Keberangkatan</div>
-                        </div>
-                      </div>
-                    </div>
+          html += `</div></div>`;
+        });
+      }
 
-                    <!-- Responsive Grid of Trips in this Month -->
-                    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));gap:14px;">
-                `;
-
-                groupObj.trips.forEach(trip => {
-                  const sel = state.selectedTrip && state.selectedTrip.id === trip.id ? 'selected' : '';
-                  const sd = trip.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
-                  const ed = trip.end_date   ? new Date(trip.end_date   + 'T00:00:00') : null;
-                  
-                  const rangeStr = sd && ed
-                    ? `${sd.getDate()} ${MONTH_ID[sd.getMonth()]} — ${ed.getDate()} ${MONTH_ID[ed.getMonth()]} ${ed.getFullYear()}`
-                    : 'Tanggal belum ditentukan';
-                    
-                  const booked = participantCounts[trip.id] || 0;
-                  const quotaBadge = booked > 0 ? `Booking masuk: ${booked}` : (trip.quota ? `Available: ${trip.quota}` : '');
-                  const tripDetail = [trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ');
-                  // Harga: Private Trip pakai key per-orang, Open Trip pakai key mepo
-                  let basePrice = null;
-                  if (trip.mepo_prices) {
-                    if (trip.trip_category === 'Private Trip') {
-                      // Tampilkan harga untuk 1 orang sebagai harga mulai di card
-                      basePrice = trip.mepo_prices['1 Orang'] || null;
-                    } else if (state.selectedMepo) {
-                      basePrice = trip.mepo_prices[state.selectedMepo] || null;
-                    }
-                  }
-                  const priceStr = basePrice
-                    ? (trip.trip_category === 'Private Trip'
-                        ? 'Mulai Rp ' + Number(basePrice).toLocaleString('id-ID') + '/orang'
-                        : 'Rp ' + Number(basePrice).toLocaleString('id-ID'))
-                    : '';
-
-                  html += `
-                    <div class="date-card ${sel}" onclick="selectTrip('${trip.id}')" style="margin:0;min-width:0;width:100%;text-align:left;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;">
-                      <div>
-                        <div class="date-card-header" style="text-align:center">
-                          <div style="font-size:12px;font-weight:800;letter-spacing:.06em">${sd ? MONTH_ID[sd.getMonth()].toUpperCase() + ' ' + sd.getFullYear() : 'TANGGAL'}</div>
-                        </div>
-                        <div class="date-card-body" style="padding:14px;">
-                          <div style="font-size:14px;color:var(--gray-900);font-weight:800;margin-bottom:4px;line-height:1.3;">${trip.trip_name || 'Trip Reguler'}</div>
-                          <div style="font-size:11px;color:var(--gray-500);margin-bottom:12px;font-weight:500;">${tripDetail}</div>
-                          <div style="font-size:12px;font-weight:700;color:var(--gray-700);margin-bottom:12px;display:flex;align-items:center;gap:6px">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" style="color:var(--blue);flex-shrink:0"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
-                            <span>${rangeStr}</span>
-                          </div>
-                          ${quotaBadge ? `<div style="display:inline-flex;background:var(--orange-light);color:var(--orange-dark);font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px">${quotaBadge}</div>` : ''}
-                        </div>
-                      </div>
-                      <div style="padding:0 14px 14px;margin-top:auto;">
-                        ${priceStr ? `<div style="font-size:15px;font-weight:800;color:var(--blue);border-top:1px dashed var(--gray-200);padding-top:10px;">${priceStr}</div>` : ''}
-                      </div>
-                    </div>
-                  `;
-                });
-
-                html += `
-                    </div>
-                  </div>
-                `;
-              });
-            }
-          }
+      // If a trip is selected and has multiple MEPOs while selectedMepo is '__all__' (or not in trip's MEPO list), show inline MEPO picker
+      if (state.selectedTrip && state.category === 'Open Trip' && state.selectedTrip.meeting_point) {
+        const tripMepos = state.selectedTrip.meeting_point.split(',').map(m => m.trim()).filter(Boolean);
+        if (tripMepos.length > 0 && (!state.selectedMepo || state.selectedMepo === '__all__' || !tripMepos.includes(state.selectedMepo))) {
+          html += `
+            <div class="card" style="border:2px solid var(--orange);background:#fffbf0;">
+              <div style="font-size:13px;font-weight:800;color:#92400e;margin-bottom:8px;">Pilih Meeting Point (MEPO) untuk trip ini:</div>
+              <div class="filter-strip">
+                ${tripMepos.map(m => `
+                  <button type="button" class="filter-chip ${state.selectedMepo === m ? 'active' : ''}" onclick="selectMepo('${m}', true)">${m}</button>
+                `).join('')}
+              </div>
+            </div>
+          `;
         }
-      } // Closes if (readyForDuration)
-    } // Closes if (state.category)
+      }
 
-    if (state.error) html += `<div class="alert alert-error">${state.error}</div>`;
-      html += `<button class="btn-primary" onclick="goStep2()">Lanjut Isi Data →</button>`;
+      if (state.error) html += `<div class="alert alert-error">${state.error}</div>`;
+      if (state.selectedTrip) {
+        html += `
+          <div class="sticky-next-bar">
+            <div style="min-width:0;flex:1 1 180px;">
+              <div style="font-size:11px;font-weight:700;color:var(--blue-dark);text-transform:uppercase;">Trip Terpilih</div>
+              <div style="font-size:13.5px;font-weight:800;color:var(--gray-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${state.selectedTrip.trip_name || 'Trip'}${state.selectedMepo && state.selectedMepo !== '__all__' && state.selectedMepo !== '-' ? ` · ${state.selectedMepo}` : ''}
+              </div>
+            </div>
+            <button class="btn-primary" style="margin:0;width:auto;padding:0 20px;min-height:44px;white-space:nowrap;" onclick="goStep2()">Lanjut Isi Data →</button>
+          </div>
+        `;
+      } else {
+        html += `<button class="btn-primary" onclick="goStep2()">Lanjut Isi Data →</button>`;
+      }
       app.insertAdjacentHTML('beforeend', html);
     }
 
@@ -2204,24 +2360,43 @@
 
     function renderPersonBlock(p, i) {
       const canRemove = i > 0;
+      const isGroup = state.bookingType === 'group';
+      const isOpen = !isGroup || state.activePersonIndex === i;
+      const isComplete = Boolean(p.full_name?.trim() && p.id_number?.trim() && p.phone?.trim() && p.jenis_kelamin && (state.registrantIndex !== i || p.email?.trim()));
+      const hasOptionalFilled = Boolean(p.city || p.emergency_contact || p.alergi_makanan || p.medical_history || p.instagram);
+      const showOptional = state.showOptionalByPerson[i] ?? hasOptionalFilled;
+      const nikLen = (p.id_number || '').length;
+
       return `
-    <div class="participant-block" id="person-block-${i}">
-      <div class="participant-header" style="flex-wrap: wrap; gap: 10px;">
-        <div class="participant-num">
-          <div class="badge">${i + 1}</div>
-          Peserta ${i + 1}
+    <div class="participant-block" id="person-block-${i}" style="border-color:${isOpen ? 'var(--blue-mid)' : 'var(--gray-200)'};">
+      <div class="participant-header" style="flex-wrap: wrap; gap: 8px; cursor:${isGroup ? 'pointer' : 'default'};" ${isGroup ? `onclick="togglePerson(${i})"` : ''}>
+        <div class="participant-num" style="min-width:0;flex:1;">
+          <div class="badge" style="background:${isComplete ? '#16a34a' : 'var(--blue)'};">${isComplete ? '✓' : i + 1}</div>
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span>Peserta ${i + 1}${p.full_name ? ' · ' + p.full_name : ''}</span>
+              ${isGroup && state.registrantIndex === i ? `<span style="background:var(--blue-light);color:var(--blue-dark);border:1px solid var(--blue-mid);font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;">Perwakilan</span>` : ''}
+            </div>
+            ${!isOpen ? `<div style="font-size:11px;font-weight:500;color:var(--gray-500);margin-top:2px;">${p.phone || (isComplete ? 'Data lengkap' : 'Tap untuk melengkapi data')}</div>` : ''}
+          </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px;">
-          ${state.bookingType === 'group' ? `
-            <label style="font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; color: ${state.registrantIndex === i ? 'var(--blue)' : 'var(--gray-500)'};">
-              <input type="radio" name="registrant_radio" ${state.registrantIndex === i ? 'checked' : ''} onchange="setRegistrant(${i})" style="margin: 0; width: 16px; height: 16px;">
-              Jadikan Perwakilan
-            </label>
+        <div style="display: flex; align-items: center; gap: 8px;" onclick="event.stopPropagation()">
+          ${isGroup && state.registrantIndex !== i ? `
+            <button type="button" onclick="setRegistrant(${i})" style="background:#fff;border:1px solid var(--gray-300);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600;color:var(--gray-700);cursor:pointer;">
+              Jadikan PIC
+            </button>
           ` : ''}
-          ${canRemove ? `<button class="btn-remove" onclick="removePerson(${i})"><i data-lucide="x" class="inline-icon"></i> Hapus</button>` : ''}
+          ${canRemove ? `<button class="btn-remove" type="button" onclick="removePerson(${i})"><i data-lucide="x" class="inline-icon"></i> Hapus</button>` : ''}
+          ${isGroup ? `<span style="font-size:12px;color:var(--gray-500);font-weight:700;padding:0 2px;">${isOpen ? '▲' : '▼'}</span>` : ''}
         </div>
       </div>
+      ${isOpen ? `
       <div class="participant-body">
+        ${isGroup && i > 0 ? `
+          <button type="button" class="quick-copy-btn" onclick="copyFromFirstPerson(${i})">
+            <i data-lucide="copy" class="inline-icon"></i> Samakan Kota & Kontak Darurat dengan Peserta 1
+          </button>
+        ` : ''}
         <div class="field-group">
           <label class="field-label">Nama Lengkap <span class="req">*</span></label>
           <input class="field-input" type="text" id="p${i}_full_name" value="${p.full_name}"
@@ -2229,26 +2404,17 @@
         </div>
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label">No. KTP / NIK <span class="req">*</span></label>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label class="field-label">No. KTP / NIK <span class="req">*</span></label>
+              <span id="p${i}_nik_count" style="font-size:11px;font-weight:700;color:${nikLen === 16 ? '#16a34a' : 'var(--gray-400)'};margin-bottom:6px;">${nikLen}/16 digit</span>
+            </div>
             <input class="field-input" type="text" inputmode="numeric" id="p${i}_id_number" value="${p.id_number}"
-              placeholder="16 digit NIK" maxlength="16" oninput="updatePerson(${i},'id_number',this.value)" />
+              placeholder="16 digit NIK" maxlength="16" oninput="updatePerson(${i},'id_number',this.value.replace(/\\D/g,''))" />
           </div>
           <div class="field-group">
             <label class="field-label">No. WhatsApp <span class="req">*</span></label>
             <input class="field-input" type="tel" inputmode="tel" id="p${i}_phone" value="${p.phone}"
               placeholder="08xx-xxxx-xxxx" oninput="updatePerson(${i},'phone',this.value)" />
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label">Kota Asal</label>
-            <input class="field-input" type="text" id="p${i}_city" value="${p.city}"
-              placeholder="Contoh: Jakarta" oninput="updatePerson(${i},'city',this.value)" />
-          </div>
-          <div class="field-group">
-            <label class="field-label">Kontak Darurat</label>
-            <input class="field-input" type="text" id="p${i}_emergency_contact" value="${p.emergency_contact}"
-              placeholder="Nama & No. HP" oninput="updatePerson(${i},'emergency_contact',this.value)" />
           </div>
         </div>
         <div class="field-row">
@@ -2261,35 +2427,57 @@
               <option value="Perempuan" ${p.jenis_kelamin === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
             </select>
           </div>
-          <div class="field-group">
-            <label class="field-label">Alergi Makanan <span style="font-weight:400;color:var(--gray-400)">(Opsional)</span></label>
-            <input class="field-input" type="text" id="p${i}_alergi_makanan" value="${p.alergi_makanan || ''}"
-              placeholder="Contoh: seafood, kacang (kosongkan jika tidak ada)" oninput="updatePerson(${i},'alergi_makanan',this.value)" />
+          ${state.registrantIndex === i ? `
+            <div class="field-group">
+              <label class="field-label">Email (untuk Invoice) <span class="req">*</span></label>
+              <input class="field-input" type="email" inputmode="email" id="p${i}_email" value="${p.email}"
+                placeholder="email@contoh.com" oninput="updatePerson(${i},'email',this.value)" />
+            </div>
+          ` : `<div></div>`}
+        </div>
+
+        <button type="button" class="optional-toggle" onclick="toggleOptional(${i})">
+          <span>Info Tambahan (Kota Asal, Kontak Darurat, Alergi, IG)</span>
+          <span>${showOptional ? 'Tutup ▲' : 'Isi (Opsional) ▼'}</span>
+        </button>
+
+        ${showOptional ? `
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label">Kota Asal</label>
+              <input class="field-input" type="text" id="p${i}_city" value="${p.city}"
+                placeholder="Contoh: Jakarta" oninput="updatePerson(${i},'city',this.value)" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Kontak Darurat</label>
+              <input class="field-input" type="text" id="p${i}_emergency_contact" value="${p.emergency_contact}"
+                placeholder="Nama & No. HP" oninput="updatePerson(${i},'emergency_contact',this.value)" />
+            </div>
           </div>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Riwayat Penyakit <span style="font-weight:400;color:var(--gray-400)">(Opsional)</span></label>
-          <input class="field-input" type="text" id="p${i}_medical_history" value="${p.medical_history || ''}"
-            placeholder="Contoh: Asma, Alergi Udang, dll." oninput="updatePerson(${i},'medical_history',this.value)" />
-        </div>
-        <div class="field-group">
-          <label class="field-label">Username Instagram <span style="font-weight:400;color:var(--gray-400)">(Opsional)</span></label>
-          <div style="position:relative">
-            <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--gray-400);font-size:14px;pointer-events:none">@</span>
-            <input class="field-input" type="text" id="p${i}_instagram" value="${p.instagram || ''}"
-              placeholder="username" oninput="updatePerson(${i},'instagram',this.value)"
-              style="padding-left:28px" />
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label">Alergi Makanan</label>
+              <input class="field-input" type="text" id="p${i}_alergi_makanan" value="${p.alergi_makanan || ''}"
+                placeholder="Contoh: seafood, kacang" oninput="updatePerson(${i},'alergi_makanan',this.value)" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Riwayat Penyakit</label>
+              <input class="field-input" type="text" id="p${i}_medical_history" value="${p.medical_history || ''}"
+                placeholder="Contoh: Asma, dll." oninput="updatePerson(${i},'medical_history',this.value)" />
+            </div>
           </div>
-        </div>
-        ${state.registrantIndex === i ? `
           <div class="field-group">
-            <label class="field-label">Email <span class="req">*</span></label>
-            <input class="field-input" type="email" inputmode="email" id="p${i}_email" value="${p.email}"
-              placeholder="email@contoh.com" oninput="updatePerson(${i},'email',this.value)" />
-            <div style="font-size:11px;color:var(--gray-400);margin-top:4px">Email konfirmasi booking & invoice akan dikirim ke email ini.</div>
+            <label class="field-label">Username Instagram</label>
+            <div style="position:relative">
+              <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--gray-400);font-size:14px;pointer-events:none">@</span>
+              <input class="field-input" type="text" id="p${i}_instagram" value="${p.instagram || ''}"
+                placeholder="username" oninput="updatePerson(${i},'instagram',this.value)"
+                style="padding-left:28px" />
+            </div>
           </div>
         ` : ''}
       </div>
+      ` : ''}
     </div>
   `;
     }
@@ -2557,35 +2745,51 @@
     // ── ACTIONS ─────────────────────────────────────────────────────────
     function selectCategory(cat) {
       state.category = cat;
-      state.transport = null;
-      state.duration = null;
-      state.selectedMepo = null;
+      state.transport = '__all__';
+      state.duration = '__all__';
+      state.selectedMepo = cat === 'Private Trip' ? 'Banda Neira' : '__all__';
       state.selectedTrip = null;
       state.selectedMonth = null;
+      state.error = '';
       render();
     }
 
     function selectTransport(tr) {
       state.transport = tr;
-      state.duration = null;
-      state.selectedMepo = null;
+      state.duration = '__all__';
+      state.selectedMepo = '__all__';
       state.selectedTrip = null;
       state.selectedMonth = null;
+      state.error = '';
       render();
     }
 
     function selectDuration(dur) {
       state.duration = dur;
-      state.selectedMepo = null;
+      state.selectedMepo = '__all__';
       state.selectedTrip = null;
       state.selectedMonth = null;
+      state.error = '';
       render();
     }
 
-    function selectMepo(mepo) {
+    function selectMepo(mepo, keepSelectedTrip = false) {
       state.selectedMepo = mepo;
+      if (!keepSelectedTrip) {
+        state.selectedTrip = null;
+        state.selectedMonth = null;
+      }
+      state.error = '';
+      render();
+    }
+
+    function resetStep1Filters() {
+      state.transport = '__all__';
+      state.duration = '__all__';
+      state.selectedMepo = state.category === 'Private Trip' ? 'Banda Neira' : '__all__';
       state.selectedTrip = null;
       state.selectedMonth = null;
+      state.error = '';
       render();
     }
 
@@ -2595,7 +2799,19 @@
     }
 
     function selectTrip(tripId) {
-      state.selectedTrip = allTrips.find(t => t.id === tripId) || null;
+      const trip = allTrips.find(t => t.id === tripId) || null;
+      state.selectedTrip = trip;
+      state.error = '';
+      if (trip) {
+        if (trip.trip_type) state.transport = trip.trip_type;
+        if (trip.duration) state.duration = trip.duration;
+        if (trip.trip_category === 'Private Trip') {
+          state.selectedMepo = 'Banda Neira';
+        } else if (trip.meeting_point) {
+          const mepos = trip.meeting_point.split(',').map(m => m.trim()).filter(Boolean);
+          if (mepos.length === 1) state.selectedMepo = mepos[0];
+        }
+      }
       render();
     }
 
@@ -2603,6 +2819,13 @@
       if (!state.selectedTrip) {
         state.error = 'Pilih jadwal trip terlebih dahulu.';
         render(); return;
+      }
+      if (state.category === 'Open Trip' && state.selectedTrip.meeting_point) {
+        const tripMepos = state.selectedTrip.meeting_point.split(',').map(m => m.trim()).filter(Boolean);
+        if (tripMepos.length > 0 && (!state.selectedMepo || state.selectedMepo === '__all__' || !tripMepos.includes(state.selectedMepo))) {
+          state.error = 'Pilih Meeting Point (MEPO) untuk trip yang dipilih.';
+          render(); return;
+        }
       }
       state.error = '';
       state.step = 2;
@@ -2641,11 +2864,32 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function togglePerson(i) {
+      state.activePersonIndex = state.activePersonIndex === i ? -1 : i;
+      render();
+    }
+
+    function toggleOptional(i) {
+      state.showOptionalByPerson[i] = !state.showOptionalByPerson[i];
+      render();
+    }
+
+    function copyFromFirstPerson(i) {
+      const first = state.persons[0];
+      if (!first) return;
+      state.persons[i].city = first.city || '';
+      state.persons[i].emergency_contact = first.emergency_contact || '';
+      state.showOptionalByPerson[i] = true;
+      saveDraft();
+      render();
+    }
+
     function addPerson() {
       if (state.persons.length >= MAX_PERSONS) return;
       state.persons.push(emptyPerson());
+      state.activePersonIndex = state.persons.length - 1;
+      saveDraft();
       render();
-      // Scroll to new person
       setTimeout(() => {
         const blocks = document.querySelectorAll('.participant-block');
         if (blocks.length > 0) blocks[blocks.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2655,12 +2899,24 @@
     function removePerson(i) {
       if (state.persons.length <= 1) return;
       state.persons.splice(i, 1);
+      if (state.registrantIndex >= state.persons.length) state.registrantIndex = 0;
+      if (state.activePersonIndex >= state.persons.length) state.activePersonIndex = state.persons.length - 1;
+      saveDraft();
       render();
     }
 
     function updatePerson(i, field, value) {
       state.persons[i][field] = value;
-      // Don't re-render on each keystroke — update state silently
+      if (field === 'id_number') {
+        const inp = document.getElementById(`p${i}_id_number`);
+        if (inp && inp.value !== value) inp.value = value;
+        const cnt = document.getElementById(`p${i}_nik_count`);
+        if (cnt) {
+          cnt.textContent = `${value.length}/16 digit`;
+          cnt.style.color = value.length === 16 ? '#16a34a' : 'var(--gray-400)';
+        }
+      }
+      saveDraft();
     }
 
     async function submitBooking() {
@@ -2803,6 +3059,7 @@
           console.warn('EmailJS not configured yet.');
         }
 
+        clearDraft();
         state.step = 4;
         state.submitting = false;
         render();

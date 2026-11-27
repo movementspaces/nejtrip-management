@@ -21,16 +21,16 @@ const s = {
   },
   toolbarTitle: { fontSize: 15, fontWeight: 700, margin: 0, color: '#111827' },
   toolbarSub: { color: '#9ca3af', fontSize: 12, margin: '2px 0 0' },
-  toolbarRight: { display: 'flex', alignItems: 'center', gap: 10 },
+  toolbarRight: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: '1 1 auto', justifyContent: 'flex-end' },
   addBtn: {
     background: `linear-gradient(135deg,${BLUE},#27b5d8)`,
     border: 0, borderRadius: 9, boxShadow: `0 2px 8px rgba(30,157,191,.25)`,
     color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 13,
-    minHeight: 38, padding: '0 16px',
+    minHeight: 38, padding: '0 14px', whiteSpace: 'nowrap',
   },
   search: {
     background: '#f9fafb', border: '1px solid var(--color-tailadmin-stroke)', borderRadius: 9,
-    color: '#111827', height: 38, padding: '0 12px', width: 200,
+    color: '#111827', height: 38, padding: '0 12px', flex: '1 1 160px', minWidth: 140, maxWidth: 240,
     fontSize: 13, outline: 'none', fontFamily: 'inherit',
   },
 

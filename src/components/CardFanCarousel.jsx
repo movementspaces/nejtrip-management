@@ -232,10 +232,30 @@ export default function CardFanCarousel({ cards }) {
     </svg>
   );
 
+  const touchStartX = useRef(null);
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 40) {
+      cycle(diff > 0 ? "right" : "left");
+    }
+    touchStartX.current = null;
+  };
+
   return (
     <div className="flex flex-col items-center w-full relative z-20">
       <div className="flex items-start justify-center w-full max-w-[100vw] overflow-visible">
-        <div ref={containerRef} className="fan-layout flex relative justify-center items-start pt-4 sm:pt-6 w-full h-[26rem] sm:h-[30rem] md:h-[34rem] lg:h-[38rem] max-w-[80rem]">
+        <div
+          ref={containerRef}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className="fan-layout flex relative justify-center items-start pt-4 sm:pt-6 w-full h-[26rem] sm:h-[30rem] md:h-[34rem] lg:h-[38rem] max-w-[80rem] touch-pan-y"
+        >
           {cards.map((card, index) => {
             const image = (
               <div className="relative w-full h-full overflow-hidden rounded-2xl bg-gray-900 group">

@@ -167,11 +167,11 @@ export default function LandingPage() {
             <span>Sahabat Perjalanan Terbaik Anda</span>
           </div>
           
-          <h1 className="text-[2.75rem] leading-[1.1] sm:text-6xl md:text-7xl font-semibold tracking-tight mb-4 md:mb-6 text-white max-w-5xl drop-shadow-xl">
+          <h1 className="text-4xl leading-[1.15] sm:text-6xl md:text-7xl font-semibold tracking-tight mb-4 md:mb-6 text-white max-w-5xl drop-shadow-xl">
             Bukan sekadar liburan, ini tentang <br className="md:hidden" /> <span className="font-serif italic text-white font-medium">Pengalaman</span>
           </h1>
           
-          <p className="max-w-[300px] sm:max-w-xl mx-auto text-xs sm:text-base md:text-lg text-white mb-8 md:mb-10 font-light leading-relaxed drop-shadow">
+          <p className="max-w-sm sm:max-w-xl mx-auto text-sm sm:text-base md:text-lg text-white/95 mb-8 md:mb-10 font-light leading-relaxed drop-shadow">
             Jadikan setiap perjalanan Anda lebih bermakna dengan layanan open trip premium, fasilitas lengkap, dan teman perjalanan yang seru.
           </p>
           
@@ -298,17 +298,17 @@ export default function LandingPage() {
             </div>
 
             {/* 2. Dokumentasi Estetik (Wide) */}
-            <div className="md:col-span-2 md:row-span-1 bg-gradient-to-br from-[#FB8000] to-[#1092B6] rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between overflow-hidden relative group min-h-[280px]">
+            <div className="md:col-span-2 md:row-span-1 bg-gradient-to-br from-[#FB8000] to-[#1092B6] rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between overflow-hidden relative group min-h-[280px]">
               <div className="relative z-20 md:w-3/5 text-white">
-                <h3 className="text-3xl font-medium mb-3 tracking-tight">Dokumentasi Estetik</h3>
-                <p className="text-white/90 leading-relaxed text-sm mb-6 pr-4">Abadikan momen epik Anda. Kamera mirrorless profesional & drone (Mavic) siap mendokumentasikan setiap sudut keindahan tanpa biaya tambahan.</p>
+                <h3 className="text-2xl sm:text-3xl font-medium mb-3 tracking-tight">Dokumentasi Estetik</h3>
+                <p className="text-white/90 leading-relaxed text-sm mb-6 md:pr-4">Abadikan momen epik Anda. Kamera mirrorless profesional & drone (Mavic) siap mendokumentasikan setiap sudut keindahan tanpa biaya tambahan.</p>
                 <div className="flex flex-wrap gap-3">
                   <span className="px-5 py-2 bg-white/20 backdrop-blur-md rounded-full text-xs font-semibold">Mirrorless</span>
                   <span className="px-5 py-2 bg-white/20 backdrop-blur-md rounded-full text-xs font-semibold">Drone 4K</span>
                 </div>
               </div>
-              <div className="w-full md:w-1/2 h-48 md:h-[130%] absolute right-0 bottom-0 md:bottom-auto md:top-1/2 md:-translate-y-1/2 translate-x-12 translate-y-12 md:translate-y-0 group-hover:translate-x-6 transition-transform duration-700 ease-out z-10">
-                <img src="https://images.unsplash.com/photo-1516961642265-531546e84af2?auto=format&fit=crop&q=80&w=800" className="w-full h-full object-cover rounded-tl-3xl shadow-2xl -rotate-6 md:-rotate-12 group-hover:-rotate-6 transition-transform duration-700" alt="Kamera" />
+              <div className="w-full md:w-1/2 h-44 mt-6 md:mt-0 md:h-[130%] relative md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2 md:translate-x-12 group-hover:md:translate-x-6 transition-transform duration-700 ease-out z-10">
+                <img src="https://images.unsplash.com/photo-1516961642265-531546e84af2?auto=format&fit=crop&q=80&w=800" className="w-full h-full object-cover rounded-2xl md:rounded-tl-3xl shadow-2xl md:-rotate-12 group-hover:md:-rotate-6 transition-transform duration-700" alt="Kamera" />
               </div>
             </div>
 

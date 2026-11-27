@@ -86,16 +86,27 @@ const COLOR_DOTS = {
 
 /* ── Styles ─────────────────────────────────────────────────────────────── */
 const s = {
+  container: {
+    background: '#fff', border: '1.5px solid #e2eaed', borderRadius: 16,
+    boxShadow: '0 2px 10px rgba(0,0,0,.04)', maxWidth: 920, margin: '0 auto', width: '100%',
+    display: 'flex', flexDirection: 'column', overflow: 'hidden',
+  },
   header: {
-    padding: '24px 32px 20px', borderBottom: '1px solid #f3f4f6',
-    background: '#fff', position: 'relative', flexShrink: 0,
+    padding: '14px 20px', borderBottom: '1px solid #e2eaed',
+    background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexShrink: 0,
+  },
+  headerTitle: { fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0 },
+  closeBtn: {
+    background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 8,
+    width: 34, height: 34, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    color: '#475569', cursor: 'pointer', flexShrink: 0,
   },
   title: { fontSize: 20, fontWeight: 800, color: '#111827', margin: 0, marginBottom: 20 },
   footer: {
-    display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
-    gap: 10, padding: '14px 24px 20px', borderTop: '1.5px solid #f3f4f6', flexShrink: 0,
+    display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap',
+    gap: 10, padding: '14px 20px', borderTop: '1px solid #e2eaed', background: '#f8fafc', flexShrink: 0,
   },
-  body: { flex: 1, overflowY: 'auto', padding: '20px 24px' },
+  body: { flex: 1, padding: '18px 20px' },
   label: { display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 5 },
   input: {
     background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 9,
@@ -109,7 +120,7 @@ const s = {
     boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none', cursor: 'pointer',
     transition: 'border-color .15s',
   },
-  grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
+  grid2: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 14 },
   grid1: { display: 'grid', gridTemplateColumns: '1fr', gap: 14 },
   section: {
     background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 12,
@@ -121,7 +132,7 @@ const s = {
     width: 20, height: 20, borderRadius: '50%', background: BLUE,
     color: '#fff', fontSize: 11, fontWeight: 700, marginRight: 8, flexShrink: 0,
   },
-  categoryGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 },
+  categoryGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12, marginBottom: 16 },
   categoryCard: {
     border: '2px solid #e5e7eb', borderRadius: 12, padding: '14px 16px',
     cursor: 'pointer', transition: 'all .18s', background: '#fff',
@@ -255,21 +266,34 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
   }
 
   return (
-    <div style={s.overlay} onClick={onClose}>
-      <div style={s.modal} onClick={e => e.stopPropagation()}>
-
-        {/* Header */}
-        <div style={s.header}>
-          <h2 style={s.headerTitle}>{isEdit ? 'Edit Trip' : 'Tambah Trip'}</h2>
-          <button style={s.closeBtn} onClick={onClose} type="button"
-            onMouseEnter={e => e.currentTarget.style.background = '#e5e7eb'}
-            onMouseLeave={e => e.currentTarget.style.background = '#f3f4f6'}>
-            <X size={18} />
+    <div style={s.container}>
+      {/* Header */}
+      <div style={s.header}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ ...s.btnSecondary, minHeight: 34, padding: '0 12px', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+          >
+            ← Kembali
           </button>
+          <h2 style={s.headerTitle}>{isEdit ? 'Edit Trip' : 'Tambah Trip'}</h2>
         </div>
+        <button
+          style={s.closeBtn}
+          onClick={onClose}
+          type="button"
+          title="Tutup"
+          aria-label="Tutup"
+          onMouseEnter={e => e.currentTarget.style.background = '#e2e8f0'}
+          onMouseLeave={e => e.currentTarget.style.background = '#f1f5f9'}
+        >
+          <X size={18} />
+        </button>
+      </div>
 
-        {/* Body */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+      {/* Body */}
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
           <div style={s.body}>
 
             {/* STEP 1 — Jenis Trip */}
@@ -531,13 +555,12 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
 
           {/* Footer */}
           <div style={s.footer}>
-            <button style={s.cancelBtn} type="button" onClick={onClose}>Batal</button>
-            <button style={{ ...s.submitBtn, opacity: loading ? 0.6 : 1 }} type="submit" disabled={loading}>
-              {isEdit ? 'Simpan Perubahan' : 'Tambah Trip'}
+            <button style={s.btnSecondary} type="button" onClick={onClose}>Batal</button>
+            <button style={{ ...s.btnPrimary, opacity: loading ? 0.6 : 1 }} type="submit" disabled={loading}>
+              {loading ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Tambah Trip')}
             </button>
           </div>
         </form>
-      </div>
     </div>
   );
 }

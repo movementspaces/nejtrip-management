@@ -381,7 +381,12 @@ Ditunggu ya, Kak! 🚢
   return encodeURIComponent(message);
 }
 export function formatMessageItineraryUpdate(trip, itineraries) {
-  const itineraryList = itineraries.map((it, idx) => `${idx + 1}. ${it.notes}`).join('\n');
+  const itineraryList = itineraries
+    .map((it, idx) => {
+      const cleanNotes = String(it.notes || '').replace(/\s*\[Team:\s*[^\]]+\]/gi, '');
+      return `${idx + 1}. ${cleanNotes}`;
+    })
+    .join('\n');
   const message = `
 *UPDATE ITINERARY - ${trip.trip_name}*
 Halo semua peserta Nejtrip ${trip.trip_name}!

@@ -11,7 +11,7 @@ const s = {
     bottom: 0, left: 0, right: 0, top: 0,
     display: 'flex',
     justifyContent: 'center',
-    padding: 24,
+    padding: 12,
     position: 'fixed',
     zIndex: 50,
   },
@@ -21,9 +21,9 @@ const s = {
     boxShadow: '0 24px 80px rgba(0,0,0,.18)',
     display: 'flex',
     flexDirection: 'column',
-    maxHeight: '95vh',
+    maxHeight: '95dvh',
     maxWidth: 680,
-    minWidth: 320,
+    minWidth: 0,
     width: '100%',
     overflow: 'visible',
   },
@@ -33,7 +33,7 @@ const s = {
     display: 'flex',
     flexShrink: 0,
     justifyContent: 'space-between',
-    padding: '18px 24px',
+    padding: '16px 20px',
   },
   headerTitle: { fontSize: 16, fontWeight: 700, margin: 0, color: '#111827' },
   closeBtn: {
@@ -100,7 +100,7 @@ export function Modal({
 }) {
   if (!isModalOpen) return null;
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
 
   return (
     <div style={s.overlay} onClick={onClose}>

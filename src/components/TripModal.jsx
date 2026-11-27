@@ -90,18 +90,18 @@ const s = {
     position: 'fixed', inset: 0,
     background: 'rgba(0,0,0,0.5)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
-    padding: 24, zIndex: 50,
+    padding: 12, zIndex: 50,
   },
   modal: {
     background: '#fff', borderRadius: 20,
     boxShadow: '0 24px 80px rgba(0,0,0,.2)',
     display: 'flex', flexDirection: 'column',
-    maxHeight: '95vh', width: '100%', maxWidth: 640,
+    maxHeight: '95dvh', width: '100%', maxWidth: 640,
     overflow: 'hidden',
   },
   header: {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    padding: '18px 24px', borderBottom: '1.5px solid #f3f4f6', flexShrink: 0,
+    padding: '16px 20px', borderBottom: '1.5px solid #f3f4f6', flexShrink: 0,
   },
   headerTitle: { margin: 0, fontSize: 16, fontWeight: 700, color: '#111827' },
   closeBtn: {
@@ -109,7 +109,7 @@ const s = {
     cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
     width: 32, height: 32, transition: 'background .15s',
   },
-  body: { flex: 1, overflowY: 'auto', padding: '20px 24px' },
+  body: { flex: 1, overflowY: 'auto', padding: '16px 20px' },
   footer: {
     display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
     gap: 10, padding: '14px 24px 20px', borderTop: '1.5px solid #f3f4f6', flexShrink: 0,
@@ -137,7 +137,7 @@ const s = {
     boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none', cursor: 'pointer',
     transition: 'border-color .15s',
   },
-  grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
+  grid2: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 14 },
   grid1: { display: 'grid', gridTemplateColumns: '1fr', gap: 14 },
   section: {
     background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 12,
@@ -151,7 +151,7 @@ const s = {
   },
 
   /* Category selector cards */
-  categoryGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 },
+  categoryGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12, marginBottom: 16 },
   categoryCard: {
     border: '2px solid #e5e7eb', borderRadius: 12, padding: '14px 16px',
     cursor: 'pointer', transition: 'all .18s', background: '#fff',

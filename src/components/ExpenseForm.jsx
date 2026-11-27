@@ -38,9 +38,9 @@ const s = {
     padding: '14px', display: 'grid', gridTemplateColumns: '1fr auto', gap: 14, alignItems: 'start'
   },
   expenseInner: { display: 'flex', flexDirection: 'column', gap: 12 },
-  expenseTypeRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
-  expenseMainRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
-  expenseBottomRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
+  expenseTypeRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 10 },
+  expenseMainRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 10 },
+  expenseBottomRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 10 },
 
   typeTab: (active) => ({
     background: active ? BLUE : '#e5e7eb',
@@ -388,7 +388,7 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
                           onChange={e => updateVendorExpense(idx, 'employee_id', e.target.value)}
                           style={s.input}
                         >
-                          <option value="">-- Pilih Karyawan --</option>
+                          <option value="">-- Pilih Tim --</option>
                           {employees.map(e => (
                             <option key={e.id} value={e.id}>{e.full_name}</option>
                           ))}
@@ -519,13 +519,13 @@ export function ExpenseForm({ editing = null, trips = [], vendors = [], employee
                   <div style={s.expenseInner}>
                     <div style={s.expenseTypeRow}>
                       <div style={s.formGroup}>
-                        <label style={s.label}>Karyawan</label>
+                        <label style={s.label}>Tim</label>
                         <select
                           value={exp.employee_id}
                           onChange={e => updateSalaryExpense(idx, 'employee_id', e.target.value)}
                           style={s.input}
                         >
-                          <option value="">-- Pilih Karyawan --</option>
+                          <option value="">-- Pilih Tim --</option>
                           {employees.map(e => (
                             <option key={e.id} value={e.id}>{e.full_name}</option>
                           ))}

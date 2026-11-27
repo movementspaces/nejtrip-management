@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { TripSelectionModal } from './TripSelectionModal.jsx';
-import { Lightbulb, Check } from 'lucide-react';
+import { ItineraryBoard, parseNotesToDays, serializeDaysToNotes } from './ItineraryBoard.jsx';
+import { Check } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
 
 const s = {
-  wrapper: { display: 'flex', flexDirection: 'column', gap: 20 },
+  wrapper: { display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 760, width: '100%', margin: '0 auto' },
   
   card: {
     background: '#fff',
@@ -108,14 +108,15 @@ const s = {
   }
 };
 
-export function ItinerarySimpleEditForm({ trip, existingItineraries = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
+export function ItinerarySimpleEditForm({ trip, employees = [], existingItineraries = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
   // Extract notes from existing itineraries (should only be one record per trip)
   const existingRecord = existingItineraries.length > 0 ? existingItineraries[0] : null;
-  const [description, setDescription] = useState(existingRecord?.notes || '');
+  const [days, setDays] = useState(() => parseNotesToDays(existingRecord?.notes, trip?.duration));
 
   const handleSave = async () => {
-    if (!description.trim()) {
-      alert('Masukkan deskripsi itinerary');
+    const serialized = serializeDaysToNotes(days);
+    if (!serialized.trim()) {
+      alert('Masukkan minimal satu kegiatan itinerary');
       return;
     }
 
@@ -126,7 +127,7 @@ export function ItinerarySimpleEditForm({ trip, existingItineraries = [], loadin
       day_number: 1,
       activity_title: `Itinerary ${trip.trip_name}`,
       activity_time: null,
-      notes: description.trim()
+      notes: serialized.trim()
     }];
 
     await onSave({ itemsToInsert, itemsToDelete });
@@ -134,6 +135,26 @@ export function ItinerarySimpleEditForm({ trip, existingItineraries = [], loadin
 
   return (
     <div style={s.wrapper}>
+      {/* Top Action Bar */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <button
+          style={{ ...s.btn('secondary'), background: '#fff', padding: '8px 14px', minHeight: 38 }}
+          onClick={onCancel}
+          disabled={loading}
+          type="button"
+        >
+          ← Kembali
+        </button>
+        <button
+          style={{ ...s.btn('primary'), padding: '8px 16px', minHeight: 38, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          onClick={handleSave}
+          disabled={loading}
+          type="button"
+        >
+          {loading ? 'Menyimpan...' : <><Check size={15} /> Simpan Perubahan</>}
+        </button>
+      </div>
+
       {message && (
         <div style={{
           ...s.message,
@@ -154,41 +175,10 @@ export function ItinerarySimpleEditForm({ trip, existingItineraries = [], loadin
         )}
       </div>
 
-      {/* Itinerary Description */}
+      {/* Itinerary Drag & Drop Board */}
       <div style={s.card}>
-        <div style={s.label}>Edit Deskripsi Itinerary</div>
-        <textarea
-          value={description}
-          onChange={e => setDescription(e.target.value)}
-          placeholder={`Masukkan semua kegiatan di sini. Contoh:\n\nHari 1:\n• 08:00 - Kumpul di meeting point\n• 10:00 - Berangkat ke destinasi\n• 12:00 - Makan siang\n• 14:00 - Snorkeling\n• 18:00 - Kembali ke penginapan\n\nHari 2:\n• 07:00 - Sarapan\n• 08:00 - Hiking ke bukit\n• 12:00 - Makan siang\n• 18:00 - Makan malam`}
-          style={s.textarea}
-          onFocus={e => e.target.style.borderColor = BLUE}
-          onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-        />
-        <div style={s.hint} className="flex gap-2">
-          <Lightbulb size={16} className="shrink-0 mt-0.5" />
-          <span>Tips: Gunakan Enter untuk baris baru, •/- untuk bullet points. Anda bisa menambahkan waktu (08:00), aktivitas, catatan apapun dalam format bebas.</span>
-        </div>
-      </div>
-
-      {/* Buttons */}
-      <div style={s.buttonGroup}>
-        <button
-          style={s.btn('secondary')}
-          onClick={onCancel}
-          disabled={loading}
-          type="button"
-        >
-          ← Batal
-        </button>
-        <button
-          style={s.btn('primary')}
-          onClick={handleSave}
-          disabled={loading}
-          type="button"
-        >
-          {loading ? 'Menyimpan...' : <><Check size={16} /> Simpan Perubahan</>}
-        </button>
+        <div style={s.label}>Edit &amp; Atur Urutan Itinerary</div>
+        <ItineraryBoard days={days} onChange={setDays} employees={employees} />
       </div>
     </div>
   );

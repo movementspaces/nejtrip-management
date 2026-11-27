@@ -29,6 +29,7 @@ import { ItinerariesPanel } from './components/ItinerariesPanel.jsx';
 import { EvaluationForm } from './components/EvaluationForm.jsx';
 import { EvaluationsPanel } from './components/EvaluationsPanel.jsx';
 import { ParticipantFormView } from './components/ParticipantFormView.jsx';
+import { ParticipantEditView } from './components/ParticipantEditView.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
 import { ParticipantsPanel } from './components/ParticipantsPanel.jsx';
 import { TripFormView }    from './components/TripFormView.jsx';
@@ -707,8 +708,11 @@ function App() {
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [profileForm, setProfileForm] = useState({ full_name: '', username: '', editMode: null });
   const [editingTrip, setEditingTrip] = useState(null); // For itinerary edit mode
+  const [itineraryInitialTrip, setItineraryInitialTrip] = useState(null); // For direct itinerary creation
+  const [expenseInitialTripId, setExpenseInitialTripId] = useState(null); // For direct expense creation per trip
   const [showTripModal, setShowTripModal] = useState(false);
   const [editingTripData, setEditingTripData] = useState(null);
+  const [editingParticipantData, setEditingParticipantData] = useState(null);
   
   // Participant group form state
   const [showParticipantGroupForm, setShowParticipantGroupForm] = useState(false);
@@ -796,6 +800,10 @@ function App() {
   }, [active, currentRows, query, relationOptions]);
 
   useEffect(() => {
+    if (activeKey === 'participants_edit') {
+      setSidebarOpen(false);
+      return;
+    }
     if (!active) return;
     setEditing(null);
     setForm(defaultForm(active));
@@ -806,7 +814,9 @@ function App() {
 
   // Save activeKey to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem('nejtrip_activeKey', activeKey);
+    if (!['participants_edit', 'participants_form', 'trips_form'].includes(activeKey)) {
+      localStorage.setItem('nejtrip_activeKey', activeKey);
+    }
   }, [activeKey]);
 
   useEffect(() => {
@@ -1013,19 +1023,23 @@ function App() {
     if (!supabase) { showToast('error', 'Konfigurasi Error', 'Isi env Supabase di .env.local.'); return; }
     if (!session)  { showToast('error', 'Auth Error', 'Masuk terlebih dahulu.'); return; }
 
-    const payload = normalizePayload(active, form);
+    const targetSection = activeKey === 'participants_edit'
+      ? (tables.find(t => t.key === 'participants') || active)
+      : active;
+    const editTarget = activeKey === 'participants_edit' ? editingParticipantData : editing;
+    const payload = normalizePayload(targetSection, form);
     setLoading(true); setMessage('');
     try {
-      const req = editing
-        ? supabase.from(active.key).update(payload).eq('id', editing.id).select().single()
-        : supabase.from(active.key).insert(payload).select().single();
+      const req = editTarget
+        ? supabase.from(targetSection.key).update(payload).eq('id', editTarget.id).select().single()
+        : supabase.from(targetSection.key).insert(payload).select().single();
       const { data, error } = await req;
       if (error) throw error;
 
-      console.log('Saved:', { activeKey: active.key, participantStatus: form.participant_status, packagePrice: form.package_price });
+      console.log('Saved:', { activeKey: targetSection.key, participantStatus: form.participant_status, packagePrice: form.package_price });
 
       // Handle payment creation/update for participants
-      if (active.key === 'participants') {
+      if (targetSection.key === 'participants') {
         const ps = String(form.participant_status || '').toLowerCase().trim();
         console.log('Participant status value:', ps);
         
@@ -1115,7 +1129,7 @@ function App() {
                 
                 // Only send individual email if the status ACTUALLY changed AND it's not a group registrant
                 // (Group registrants will get the summary email instead)
-                const oldStatus = editing ? String(editing.participant_status || '').toLowerCase().trim() : '';
+                const oldStatus = editTarget ? String(editTarget.participant_status || '').toLowerCase().trim() : '';
                 if (oldStatus !== ps && !(data.group_id && data.email)) {
                   if (ps === 'dp') {
                     sendInvoiceEmail(payload, 'SISA');
@@ -1135,7 +1149,7 @@ function App() {
         // ── Sinkronisasi Status Grup ──────────────────────────────────────
         // Jika peserta adalah pendaftar grup (punya email & group_id) dan status berubah,
         // update semua anggota grup & kirim email ringkasan ke pendaftar
-        const oldStatus = editing ? String(editing.participant_status || '').toLowerCase().trim() : '';
+        const oldStatus = editTarget ? String(editTarget.participant_status || '').toLowerCase().trim() : '';
         const statusChanged = oldStatus !== ps;
 
         if (data.group_id && data.email && statusChanged && (ps === 'dp' || ps === 'lunas' || ps === 'isi formulir')) {
@@ -1285,17 +1299,22 @@ function App() {
         }));
       } else {
         // For all other tables, reload the affected table
-        const { data: updatedTable, error: tableError } = await supabase.from(active.key).select('*').order('created_at', { ascending: false });
+        const { data: updatedTable, error: tableError } = await supabase.from(targetSection.key).select('*').order('created_at', { ascending: false });
         if (!tableError) {
           setRecords(prev => ({
             ...prev,
-            [active.key]: updatedTable || []
+            [targetSection.key]: updatedTable || []
           }));
         }
       }
 
-      closeModal();
-      showToast('success', editing ? 'Data Diperbarui' : 'Data Ditambahkan', editing ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
+      if (activeKey === 'participants_edit') {
+        setEditingParticipantData(null);
+        setActiveKey('participants');
+      } else {
+        closeModal();
+      }
+      showToast('success', editTarget ? 'Data Diperbarui' : 'Data Ditambahkan', editTarget ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
     } catch (e) {
       console.error('Error:', e);
       showToast('error', 'Gagal Menyimpan', e.message);
@@ -1593,6 +1612,12 @@ function App() {
       setActiveKey('trips_form');
       return;
     }
+    if (active.key === 'participants') {
+      setEditingParticipantData(row);
+      setForm(active.columns.reduce((acc, col) => ({ ...acc, [col.name]: inputValue(col, row[col.name]) }), {}));
+      setActiveKey('participants_edit');
+      return;
+    }
     setEditing(row);
     setModalMode('edit');
     setForm(active.columns.reduce((acc, col) => ({ ...acc, [col.name]: inputValue(col, row[col.name]) }), {}));
@@ -1822,13 +1847,13 @@ function App() {
   /* ── Main shell ── */
   return (
     <main className={`
-      grid h-screen overflow-hidden
+      grid h-dvh overflow-hidden
       ${isMobile ? 'grid-cols-1 grid-rows-[auto_1fr]' : 'grid-cols-[260px_minmax(0,1fr)]'}
     `}>
 
       {/* Mobile Header */}
       {isMobile && (
-        <header className="flex items-center justify-between bg-gradient-to-r from-nejtrip-dark via-nejtrip-dark-light to-nejtrip-dark text-white h-16 px-4 relative z-[1001] shadow-xl">
+        <header className="flex items-center justify-between bg-[var(--color-tailadmin-dark)] border-b border-[#2e3a47] text-white h-[72px] shrink-0 px-4 relative z-[1001] shadow-md">
           <div className="flex items-center gap-3">
             <img
               src="/logo.png"
@@ -1859,7 +1884,7 @@ function App() {
       {isMobile && sidebarOpen && (
         <div 
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[999] transition-opacity duration-300"
-          style={{ top: '64px' }}
+          style={{ top: '72px' }}
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -1868,14 +1893,14 @@ function App() {
       <aside className={`
         bg-[var(--color-tailadmin-dark)]
         text-[#8A99AF] flex flex-col justify-between 
-        px-4 pb-4 overflow-y-auto
+        px-4 pb-5 overflow-y-auto
         transition-all duration-300 ease-in-out
         scrollbar-none
         ${isMobile 
-          ? `fixed top-16 w-64 h-[calc(100vh-64px)] z-[1000] transform ${
-              sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          ? `fixed top-[72px] bottom-0 right-0 w-64 pt-4 z-[1000] border-l border-[#2e3a47] transform ${
+              sidebarOpen ? 'translate-x-0' : 'translate-x-full'
             }`
-          : 'sticky top-0 h-screen border-r border-[#2e3a47]'
+          : 'sticky top-0 h-dvh border-r border-[#2e3a47]'
         }
       `}>
         {/* Desktop Logo */}
@@ -1984,7 +2009,10 @@ function App() {
               text-[#8A99AF] font-medium text-sm
               transition-all duration-300 
               hover:bg-[var(--color-tailadmin-dark-hover)] hover:text-white"
-            onClick={() => setShowProfileModal(true)}
+            onClick={() => {
+              setShowProfileModal(true);
+              if (isMobile) setSidebarOpen(false);
+            }}
             type="button"
           >
             <div className="flex items-center justify-center transition-all duration-300 text-[#8A99AF] group-hover:text-white">
@@ -2022,23 +2050,23 @@ function App() {
       <section className={`
         bg-[var(--color-tailadmin-bg)]
         flex flex-col min-w-0 overflow-y-auto
-        ${isMobile ? 'h-[calc(100vh-64px)]' : 'h-screen'}
+        ${isMobile ? 'h-[calc(100dvh-64px)]' : 'h-dvh'}
       `}>
 
         {/* Topbar / Header */}
-        <header className="sticky top-0 z-[900] bg-white border-b border-[var(--color-tailadmin-stroke)] px-6 py-4 flex items-center justify-between shadow-sm w-full">
+        <header className="sticky top-0 z-[900] bg-white border-b border-[var(--color-tailadmin-stroke)] px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between gap-3 shadow-sm w-full">
           {/* Left side - Welcome & User Info */}
-            <div>
-              <p className="text-gray-500 text-sm font-normal mb-1">
+            <div className="min-w-0 flex-1">
+              <p className="text-gray-500 text-xs sm:text-sm font-normal mb-0.5 sm:mb-1">
                 Selamat datang kembali
               </p>
-              <div className="flex items-center gap-3">
-                <h1 className="text-gray-900 text-2xl font-bold">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <h1 className="text-gray-900 text-lg sm:text-2xl font-bold truncate">
                   {userFullName || username}
                 </h1>
                 {userRole && (
                   <span className={`
-                    text-xs font-bold px-3 py-1 rounded-full
+                    shrink-0 text-[10px] sm:text-xs font-bold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full
                     ${userRole === 'owner' 
                       ? 'bg-orange-100 text-orange-700' 
                       : 'bg-blue-100 text-blue-700'
@@ -2051,9 +2079,9 @@ function App() {
             </div>
             
             {/* Right side - Date, Day & Clock in one row */}
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3 sm:gap-6 shrink-0">
               {/* Date */}
-              <div className="flex flex-col items-end">
+              <div className="hidden sm:flex flex-col items-end">
                 <span className="text-gray-900 text-lg font-bold">
                   {(() => {
                     const d = new Date();
@@ -2070,14 +2098,14 @@ function App() {
               </div>
               
               {/* Clock */}
-              <div className="bg-[#f1f5f9] px-4 py-2 rounded border border-[#e2e8f0]">
+              <div className="bg-[#f1f5f9] px-2.5 py-1.5 sm:px-4 sm:py-2 rounded border border-[#e2e8f0] text-xs sm:text-sm">
                 <RealtimeClock />
               </div>
             </div>
         </header>
 
         {/* Main Content Area */}
-        <div className={`flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full`}>
+        <div className={`flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto w-full`}>
 
         {/* Dashboard, Expenses, Itineraries, atau Table biasa */}
         {activeKey === 'dashboard' ? (
@@ -2093,21 +2121,33 @@ function App() {
         ) : activeKey === 'participants_form' ? (
           <ParticipantFormView
             trip={participantFormTrip}
+            trips={records.trips || []}
             onClose={() => { setActiveKey('participants'); setParticipantFormTrip(null); }}
             onSubmit={handleParticipantGroupSubmit}
+            loading={loading}
+          />
+        ) : activeKey === 'participants_edit' && editingParticipantData ? (
+          <ParticipantEditView
+            participant={editingParticipantData}
+            trips={records.trips || []}
+            form={form}
+            onChange={setForm}
+            onSubmit={handleSubmit}
+            onCancel={() => { setEditingParticipantData(null); setActiveKey('participants'); }}
             loading={loading}
           />
         ) : activeKey === 'expenses' && isModalOpen ? (
           <ExpenseModal
             isOpen={isModalOpen}
             editing={editing}
+            initialTripId={expenseInitialTripId}
             trips={records.trips || []}
             vendorOptions={(records.vendors || []).map(v => ({ id: v.id, label: `${v.vendor_name} - ${v.vendor_type || ''}` }))}
             vendorRecords={records.vendors || []}
             employeeOptions={(records.employees || []).map(e => ({ id: e.id, label: e.full_name }))}
             loading={loading}
             message={message}
-            onClose={closeModal}
+            onClose={() => { setExpenseInitialTripId(null); closeModal(); }}
             onSave={async (items) => {
               if (!supabase || !session) return;
               setLoading(true); setMessage('');
@@ -2122,6 +2162,7 @@ function App() {
                   if (error) throw error;
                 }
                 await loadAll();
+                setExpenseInitialTripId(null);
                 closeModal();
                 showToast('success', 'Pengeluaran Disimpan', `${items.length} pengeluaran berhasil disimpan.`);
               } catch (e) {
@@ -2140,12 +2181,14 @@ function App() {
             vendors={records.vendors || []}
             query={query}
             onQueryChange={setQuery}
-            onOpenCreateModal={openCreateModal}
+            onOpenCreateModal={(tripId = null) => { setExpenseInitialTripId(tripId); openCreateModal(); }}
             onBulkUpdate={handleBulkUpdateExpenses}
           />
         ) : activeKey === 'itineraries' && isModalOpen ? (
           <ItinerarySimpleForm
             trips={records.trips || []}
+            employees={records.employees || []}
+            initialTrip={itineraryInitialTrip}
             existingItineraries={records.itineraries || []}
             loading={loading}
             message={message}
@@ -2158,6 +2201,7 @@ function App() {
                   if (error) throw error;
                 }
                 await loadAll();
+                setItineraryInitialTrip(null);
                 closeModal();
                 showToast('success', 'Itinerary Disimpan', 'Itinerary berhasil disimpan.');
               } catch (e) {
@@ -2166,7 +2210,7 @@ function App() {
                 setLoading(false);
               }
             }}
-            onCancel={closeModal}
+            onCancel={() => { setItineraryInitialTrip(null); closeModal(); }}
           />
         ) : activeKey === 'evaluations' && isModalOpen ? (
           <EvaluationForm
@@ -2212,6 +2256,7 @@ function App() {
         ) : activeKey === 'itineraries' && editingTrip ? (
           <ItinerarySimpleEditForm
             trip={editingTrip}
+            employees={records.employees || []}
             existingItineraries={filteredRows.filter(it => it.trip_id === editingTrip.id)}
             loading={loading}
             message={message}
@@ -2242,9 +2287,12 @@ function App() {
           <ItinerariesPanel
             itineraries={filteredRows}
             trips={records.trips || []}
+            participants={records.participants || []}
+            employees={records.employees || []}
             query={query}
             onQueryChange={setQuery}
-            onOpenCreateModal={openCreateModal}
+            onOpenCreateModal={() => { setItineraryInitialTrip(null); openCreateModal(); }}
+            onCreateForTrip={(trip) => { setItineraryInitialTrip(trip); openCreateModal(); }}
             onDelete={handleDelete}
             onEdit={(trip) => setEditingTrip(trip)}
             onFollowUp={(trip) => {
@@ -2703,13 +2751,18 @@ function App() {
         }} onClick={() => setShowProfileModal(false)}>
           <div style={{
             background: '#fff', borderRadius: 18, padding: 0,
-            maxWidth: 500, width: '90%', boxShadow: '0 4px 12px rgba(0,0,0,.15)',
-            display: 'flex', overflow: 'hidden'
+            maxWidth: 500, width: '94%', maxHeight: '90dvh', overflowY: 'auto',
+            boxShadow: '0 4px 12px rgba(0,0,0,.15)',
+            display: 'flex', flexDirection: isMobile ? 'column' : 'row'
           }} onClick={e => e.stopPropagation()}>
             {/* Left side - Actions */}
             <div style={{
-              background: '#f3f4f6', padding: '24px 16px', display: 'flex',
-              flexDirection: 'column', gap: 12, minWidth: 120
+              background: '#f3f4f6',
+              padding: isMobile ? '12px 16px' : '24px 16px',
+              display: 'flex',
+              flexDirection: isMobile ? 'row' : 'column',
+              gap: 8,
+              minWidth: isMobile ? 'auto' : 140
             }}>
               <button
                 onClick={() => {

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Download, ChevronRight, ChevronDown, Search, Trash2, Edit, MessageCircle, FileText, Calendar } from 'lucide-react';
+import { Download, ChevronRight, ChevronDown, Search, Trash2, Edit, MessageCircle, FileText, Calendar, Ship, Plane, Compass, Clock, SlidersHorizontal } from 'lucide-react';
 import { displayValue, formatMessageNewParticipant } from '../utils.js';
 import { money } from '../config.js';
 
@@ -23,46 +23,46 @@ const s = {
     marginBottom: 24,
     display: 'flex',
     flexDirection: 'column',
-    maxHeight: 'calc(100vh - 150px)',
+    maxHeight: 'calc(100dvh - 140px)',
   },
   toolbar: {
     alignItems: 'center',
     borderBottom: '1px solid var(--color-tailadmin-stroke)',
     display: 'flex',
     justifyContent: 'space-between',
-    padding: '16px 20px',
+    padding: '14px 16px',
     gap: 12,
     flexWrap: 'wrap',
     flexShrink: 0,
   },
   toolbarTitle: { fontSize: 15, fontWeight: 700, margin: 0, color: '#111827' },
   toolbarSub: { color: '#9ca3af', fontSize: 12, margin: '2px 0 0' },
-  toolbarRight: { display: 'flex', alignItems: 'center', gap: 10 },
+  toolbarRight: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: '1 1 auto', justifyContent: 'flex-end' },
   addBtn: {
     background: `linear-gradient(135deg,${BLUE},#27b5d8)`,
     border: 0, borderRadius: 9, boxShadow: `0 2px 8px rgba(30,157,191,.25)`,
     color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 13,
-    minHeight: 38, padding: '0 16px',
+    minHeight: 38, padding: '0 14px', whiteSpace: 'nowrap',
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
   },
   bulkDeleteBtn: {
     background: '#fee2e2', border: '1.5px solid #fca5a5', borderRadius: 9,
     color: '#dc2626', cursor: 'pointer', fontWeight: 600, fontSize: 13,
-    minHeight: 38, padding: '0 16px',
+    minHeight: 38, padding: '0 14px', whiteSpace: 'nowrap',
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
   },
   search: {
     background: '#f9fafb', border: '1px solid var(--color-tailadmin-stroke)', borderRadius: 9,
-    color: '#111827', height: 38, padding: '0 12px', width: 200,
+    color: '#111827', height: 38, padding: '0 12px', flex: '1 1 150px', minWidth: 130, maxWidth: 220,
     fontSize: 13, outline: 'none', fontFamily: 'inherit',
   },
 
   /* Card Grid Layout */
   cardsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-    gap: 16,
-    padding: 20,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
+    gap: 14,
+    padding: 16,
   },
   tripCard: {
     background: '#fff',
@@ -172,20 +172,20 @@ const s = {
   
   /* Table Styles */
   wrap: { overflowX: 'auto', overflowY: 'auto', flex: 1, minHeight: 0 },
-  table: { borderCollapse: 'collapse', width: '100%', minWidth: 1000 },
+  table: { borderCollapse: 'collapse', width: '100%', minWidth: 780 },
   th: {
-    background: '#f9fafb', borderBottom: '1px solid var(--color-tailadmin-stroke)',
-    color: '#6b7280', fontSize: 10, fontWeight: 700, letterSpacing: '.06em',
-    padding: '12px 18px', textAlign: 'left', textTransform: 'uppercase', whiteSpace: 'nowrap',
+    background: '#f8fafc', borderBottom: '1px solid var(--color-tailadmin-stroke)',
+    color: '#64748b', fontSize: 10.5, fontWeight: 700, letterSpacing: '.05em',
+    padding: '11px 12px', textAlign: 'left', textTransform: 'uppercase', whiteSpace: 'nowrap',
     position: 'sticky', top: 0, zIndex: 10,
   },
   td: {
-    borderBottom: '1px solid #f3f4f6',
-    color: '#374151', fontSize: 12, padding: '12px 18px',
+    borderBottom: '1px solid #f1f5f9',
+    color: '#334155', fontSize: 12.5, padding: '11px 12px',
     whiteSpace: 'nowrap',
   },
   checkboxCell: {
-    width: 40,
+    width: 38,
     textAlign: 'center',
   },
   checkbox: {
@@ -193,17 +193,18 @@ const s = {
     accentColor: BLUE,
   },
   actionsCell: {
-    display: 'flex', gap: 6, alignItems: 'center',
+    display: 'flex', gap: 5, alignItems: 'center', justifyContent: 'flex-start',
   },
   actionBtn: {
-    border: 0, cursor: 'pointer',
-    padding: '6px', borderRadius: '7px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-    transition: 'background .15s',
+    border: '1px solid transparent', cursor: 'pointer',
+    padding: '5px 9px', borderRadius: 7, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    gap: 4, fontSize: 11.5, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap',
+    transition: 'all .15s',
   },
-  actionEdit: { background: '#eff6ff', color: '#3b82f6' },
-  actionDelete: { background: '#fef2f2', color: '#ef4444' },
-  actionWA: { background: '#f0fdf4', color: '#22c55e' },
-  actionInvoice: { background: '#ffedd5', color: '#ea580c' },
+  actionEdit: { background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' },
+  actionDelete: { background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' },
+  actionWA: { background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0' },
+  actionInvoice: { background: '#fff7ed', color: '#ea580c', border: '1px solid #fed7aa' },
 };
 
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -230,34 +231,48 @@ const getTransportHeaderBg = (type) => {
   return '#1e9dbf'; // Default BLUE
 };
 
+const getTransportCardTheme = (type) => {
+  const t = (type || '').toLowerCase();
+  if (t.includes('pelni')) return { bg: '#ecfdf5', border: '#a7f3d0', accent: '#059669', badgeBg: '#d1fae5', badgeText: '#065f46' };
+  if (t.includes('fastboat')) return { bg: '#f0f9ff', border: '#bae6fd', accent: '#0284c7', badgeBg: '#e0f2fe', badgeText: '#075985' };
+  if (t.includes('pesawat')) return { bg: '#fffbeb', border: '#fde68a', accent: '#d97706', badgeBg: '#fef3c7', badgeText: '#92400e' };
+  return { bg: '#f8fafc', border: '#e2e8f0', accent: '#1e9dbf', badgeBg: '#e0f2fe', badgeText: '#0369a1' };
+};
+
 function TripCard({ trip, count, onClick }) {
   const [hover, setHover] = useState(false);
-  
+
   const tripName = trip ? trip.trip_name : 'Trip Tidak Diketahui';
-  const tripCode = trip && trip.trip_code ? trip.trip_code : '-';
+  const tripCode = trip && trip.trip_code ? trip.trip_code : '';
   const sd = trip?.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
   const ed = trip?.end_date ? new Date(trip.end_date + 'T00:00:00') : null;
-  
+
   const rangeStr = sd && ed
     ? `${sd.getDate()} ${MONTH_NAMES[sd.getMonth()]} — ${ed.getDate()} ${MONTH_NAMES[ed.getMonth()]} ${ed.getFullYear()}`
     : 'Tanggal belum ditentukan';
-    
-  const monthStr = sd ? `${MONTH_NAMES[sd.getMonth()].toUpperCase()} ${sd.getFullYear()}` : 'TANGGAL';
+
+  const transportLabel = trip?.trip_type && trip?.trip_type !== trip?.trip_category ? trip.trip_type : null;
+  const tLower = (transportLabel || '').toLowerCase();
+  const TransportIcon = tLower.includes('pelni') ? Ship : tLower.includes('pesawat') ? Plane : Compass;
+  const theme = getTransportCardTheme(trip?.trip_type);
+  const hasParticipants = count > 0;
 
   return (
-    <div 
+    <div
       style={{
-        border: hover ? '2px solid #1e9dbf' : '2px solid #e5e7eb',
+        border: hover ? `1.5px solid ${theme.accent}` : `1.5px solid ${theme.border}`,
         borderRadius: 12,
-        overflow: 'hidden',
+        padding: '14px 16px',
         cursor: 'pointer',
-        transition: 'all 0.2s ease',
-        background: '#fff',
-        boxShadow: hover ? '0 4px 16px rgba(0, 0, 0, 0.08)' : '0 1px 3px rgba(0,0,0,0.07)',
-        transform: hover ? 'translateY(-2px)' : 'none',
+        transition: 'all 0.18s ease',
+        background: theme.bg,
+        boxShadow: hover ? '0 4px 14px rgba(0, 0, 0, 0.08)' : '0 1px 2px rgba(0,0,0,0.03)',
+        transform: hover ? 'translateY(-1px)' : 'none',
         display: 'flex',
         flexDirection: 'column',
+        gap: 9,
         height: '100%',
+        opacity: hasParticipants ? 1 : 0.72,
       }}
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
@@ -266,58 +281,68 @@ function TripCard({ trip, count, onClick }) {
       role="button"
       onKeyDown={(e) => e.key === 'Enter' && onClick()}
     >
-      <div style={{
-        padding: '7px 12px',
-        fontSize: 11,
-        fontWeight: 800,
-        letterSpacing: 1.5,
-        color: 'white',
-        background: getTransportHeaderBg(trip?.trip_type),
-        textTransform: 'uppercase',
-        textAlign: 'center'
-      }}>
-        {monthStr}
-      </div>
-      <div style={{ padding: '14px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ fontSize: 14, color: '#111827', fontWeight: 800, marginBottom: 4, lineHeight: 1.3 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ fontSize: 14, color: '#111827', fontWeight: 700, lineHeight: 1.35, minWidth: 0 }}>
           {tripName}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, alignItems: 'center' }}>
-          {trip?.trip_category && (() => {
-            const c = getCategoryColor(trip.trip_category);
-            return (
-              <span style={{ background: c.bg, color: c.text, padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
-                {trip.trip_category}
-              </span>
-            );
-          })()}
-          {trip?.trip_type && trip.trip_type !== trip.trip_category && (() => {
-            const c = getTransportColor(trip.trip_type);
-            return (
-              <span style={{ background: c.bg, color: c.text, padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
-                {trip.trip_type}
-              </span>
-            );
-          })()}
-          {trip?.duration && (
-            <span style={{ background: '#f3f4f6', color: '#4b5563', padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700 }}>
-              {trip.duration}
-            </span>
-          )}
-          <span style={{ color: '#9ca3af', fontSize: 11, fontWeight: 600 }}>
-            {tripCode}
+        <span style={{
+          flexShrink: 0,
+          background: hasParticipants ? theme.badgeBg : 'rgba(255,255,255,0.8)',
+          color: hasParticipants ? theme.badgeText : '#6b7280',
+          border: `1px solid ${hasParticipants ? theme.border : '#e5e7eb'}`,
+          padding: '3px 9px',
+          borderRadius: 999,
+          fontSize: 11,
+          fontWeight: 700,
+          whiteSpace: 'nowrap',
+        }}>
+          {count} Orang
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+        {transportLabel && (
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            background: theme.accent,
+            color: '#fff',
+            padding: '3px 10px',
+            borderRadius: 999,
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: '.01em',
+          }}>
+            <TransportIcon size={12} />
+            <span>{transportLabel}</span>
           </span>
-        </div>
-        
-        <div style={{ fontSize: 12, fontWeight: 700, color: '#374151', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-           <Calendar size={14} style={{color: '#1e9dbf', flexShrink: 0}} />
-           <span>{rangeStr}</span>
-        </div>
-        
-        <div style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px dashed #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>Total Peserta</span>
-          <span style={{ fontSize: 14, fontWeight: 800, color: '#1e9dbf' }}>{count} Orang</span>
-        </div>
+        )}
+        {trip?.duration && (
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            background: '#fff',
+            color: '#374151',
+            border: '1px solid #d1d5db',
+            padding: '3px 8px',
+            borderRadius: 999,
+            fontSize: 11,
+            fontWeight: 700,
+          }}>
+            <Clock size={11} />
+            <span>{trip.duration}</span>
+          </span>
+        )}
+        {tripCode && (
+          <span style={{ color: '#6b7280', fontSize: 11, fontWeight: 500 }}>{tripCode}</span>
+        )}
+      </div>
+
+      <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto', paddingTop: 4 }}>
+        <Calendar size={13} style={{ color: theme.accent, flexShrink: 0 }} />
+        <span>{rangeStr}</span>
       </div>
     </div>
   );
@@ -341,12 +366,20 @@ export function ParticipantsPanel({
   const [selectedTripId, setSelectedTripId] = useState(() => {
     return localStorage.getItem('nejtrip_selectedTripId_participants') || null;
   });
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  });
+  const [selectedMonth, setSelectedMonth] = useState('__all__');
+  const [onlyWithParticipants, setOnlyWithParticipants] = useState(true);
   const [selectedTransport, setSelectedTransport] = useState('__all__');
   const [selectedDuration, setSelectedDuration] = useState('__all__');
+  const [detailStatusFilter, setDetailStatusFilter] = useState('__all__');
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [activeMobileCardId, setActiveMobileCardId] = useState(null);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+
+  React.useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -449,7 +482,13 @@ export function ParticipantsPanel({
   // Render detail view if a trip is selected
   if (selectedTripId) {
     const trip = trips.find(t => t.id === selectedTripId);
-    let pList = grouped[selectedTripId]?.participants || [];
+    const allTripParticipants = grouped[selectedTripId]?.participants || [];
+    const detailColumns = activeColumns.filter(col => col.name !== 'trip_id');
+
+    let pList = allTripParticipants.filter(p => {
+      if (detailStatusFilter !== '__all__' && p.participant_status !== detailStatusFilter) return false;
+      return true;
+    });
     
     if (sortField) {
       pList.sort((a, b) => {
@@ -519,11 +558,11 @@ export function ParticipantsPanel({
               onChange={e => toggleOne(row.id, e.target.checked)}
             />
           </td>
-          {activeColumns.map(col => {
+          {detailColumns.map(col => {
             const value = displayValue(col, row[col.name], relationOptions || {}, row);
             
             let content;
-            if (col.name === 'full_name' && isGroupParent) {
+            if (col.name === 'full_name' && isGroupParent && groupInfo.childCount > 0) {
               content = (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', userSelect: 'none' }} onClick={onToggleGroup}>
                   {isExpanded ? <ChevronDown size={14} color="#6b7280" /> : <ChevronRight size={14} color="#6b7280" />}
@@ -564,6 +603,8 @@ export function ParticipantsPanel({
                   {value || '-'}
                 </span>
               );
+            } else if (col.name === 'full_name') {
+              content = <span style={{ fontWeight: 600, color: '#0f172a' }}>{value}</span>;
             } else {
               content = value;
             }
@@ -576,10 +617,20 @@ export function ParticipantsPanel({
           })}
           <td style={s.td}>
             <div style={s.actionsCell}>
-              <button style={s.actionEdit} onClick={() => onEdit(row)} type="button" title="Edit"><Edit size={14} /></button>
-              <button style={s.actionDelete} onClick={() => onDelete(row)} type="button" title="Hapus"><Trash2 size={14} /></button>
+              <button
+                style={{ ...s.actionBtn, ...s.actionEdit }}
+                onClick={() => onEdit(row)}
+                type="button"
+                title="Edit data peserta"
+              >
+                <Edit size={13} />
+                <span>Edit</span>
+              </button>
               {row.phone && (
-                <button style={s.actionWA} type="button" title="WhatsApp"
+                <button
+                  style={{ ...s.actionBtn, ...s.actionWA }}
+                  type="button"
+                  title="Kirim pesan WhatsApp"
                   onClick={() => {
                     if (trip) {
                       const encodedMessage = formatMessageNewParticipant(row, trip);
@@ -589,7 +640,7 @@ export function ParticipantsPanel({
                       else normalized = '+' + normalized.replace(/[^0-9]/g, '');
                       const phoneNumber = normalized.replace(/^\+/, '');
                       const waLink = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
-                      
+
                       if (onShowChatPreview) {
                         onShowChatPreview({
                           title: `Pesan untuk ${row.full_name}`,
@@ -600,20 +651,38 @@ export function ParticipantsPanel({
                     } else {
                       alert('Informasi trip tidak ditemukan untuk peserta ini.');
                     }
-                  }} 
-                ><MessageCircle size={14} /></button>
+                  }}
+                >
+                  <MessageCircle size={13} />
+                  <span>WA</span>
+                </button>
               )}
               {row.phone && row.participant_status && (row.participant_status === 'DP' || row.participant_status === 'Lunas') && (
-                <button style={s.actionInvoice} type="button" title="Kirim Invoice"
-                  onClick={() => onSendInvoice && onSendInvoice(row)} 
-                ><FileText size={14} /></button>
+                <button
+                  style={{ ...s.actionBtn, ...s.actionInvoice }}
+                  type="button"
+                  title="Kirim Invoice ke WhatsApp"
+                  onClick={() => onSendInvoice && onSendInvoice(row)}
+                >
+                  <FileText size={13} />
+                  <span>Invoice</span>
+                </button>
               )}
+              <button
+                style={{ ...s.actionBtn, ...s.actionDelete, padding: '5px 7px' }}
+                onClick={() => onDelete(row)}
+                type="button"
+                title="Hapus peserta"
+                aria-label="Hapus peserta"
+              >
+                <Trash2 size={13} />
+              </button>
             </div>
           </td>
         </tr>
         {row.participant_status === 'Menunggu Refund' && (
           <tr style={{ background: '#fffbeb', borderBottom: '1px solid #fde68a' }}>
-            <td colSpan={activeColumns.length + 2} style={{ padding: '12px 16px' }}>
+            <td colSpan={detailColumns.length + 2} style={{ padding: '12px 16px' }}>
               <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ color: '#b45309', fontWeight: 600, fontSize: '13px' }}>
                   <i data-lucide="alert-circle" style={{width: 14, height: 14, display: 'inline-block', verticalAlign: '-2px', marginRight: 4}}></i> 
@@ -654,66 +723,364 @@ export function ParticipantsPanel({
       );
     };
 
+    const getStatusColors = (st) => {
+      if (st === 'Isi formulir') return { bg: '#eff6ff', color: '#2563eb' };
+      if (st === 'DP') return { bg: '#fff7ed', color: '#ea580c' };
+      if (st === 'Lunas') return { bg: '#f0fdf4', color: '#16a34a' };
+      if (st === 'Menunggu Refund') return { bg: '#fdf4ff', color: '#c026d3' };
+      if (st === 'Batal' || st === 'Cancelled') return { bg: '#fef2f2', color: '#dc2626' };
+      if (st === 'Batal & Refunded') return { bg: '#f1f5f9', color: '#475569' };
+      return { bg: '#f3f4f6', color: '#4b5563' };
+    };
+
+    const openWhatsAppPreview = (row) => {
+      if (!trip) {
+        alert('Informasi trip tidak ditemukan untuk peserta ini.');
+        return;
+      }
+      const encodedMessage = formatMessageNewParticipant(row, trip);
+      let normalized = String(row.phone).trim();
+      if (normalized.startsWith('0')) normalized = '+62' + normalized.substring(1);
+      if (!normalized.startsWith('+')) normalized = '+62' + normalized.replace(/[^0-9]/g, '');
+      else normalized = '+' + normalized.replace(/[^0-9]/g, '');
+      const phoneNumber = normalized.replace(/^\+/, '');
+      const waLink = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+      if (onShowChatPreview) {
+        onShowChatPreview({
+          title: `Pesan untuk ${row.full_name}`,
+          message: encodedMessage,
+          whatsappLink: waLink,
+        });
+      }
+    };
+
+    const renderPMobileCard = (row, isChild = false, groupInfo = null) => {
+      const st = getStatusColors(row.participant_status);
+      const isGroupParent = groupInfo?.isParent && groupInfo.childCount > 0;
+      const isExpanded = groupInfo?.isExpanded;
+      const isCardSelected = activeMobileCardId === row.id;
+      const pkgCol = detailColumns.find(c => c.name === 'package_price');
+      const priceText = pkgCol ? displayValue(pkgCol, row.package_price, relationOptions || {}, row) : '';
+
+      return (
+        <div
+          key={row.id}
+          onClick={() => setActiveMobileCardId(prev => prev === row.id ? null : row.id)}
+          style={{
+            background: isChild ? '#f8fafc' : '#fff',
+            border: isCardSelected ? '1.5px solid #1e9dbf' : '1px solid #e2e8f0',
+            borderLeft: isChild ? '3px solid #94a3b8' : (isCardSelected ? '1.5px solid #1e9dbf' : '1px solid #e2e8f0'),
+            borderRadius: 12,
+            padding: '12px 14px',
+            marginLeft: isChild ? 12 : 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            cursor: 'pointer',
+            boxShadow: isCardSelected ? '0 4px 12px rgba(30, 157, 191, 0.12)' : '0 1px 2px rgba(0,0,0,0.03)',
+            transition: 'all 0.15s ease',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, flex: 1 }}>
+              <input
+                type="checkbox"
+                style={{ ...s.checkbox, width: 16, height: 16, marginTop: 2, flexShrink: 0 }}
+                checked={selectedIds.has(row.id)}
+                onClick={e => e.stopPropagation()}
+                onChange={e => toggleOne(row.id, e.target.checked)}
+              />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span>{row.full_name || 'Unnamed'}</span>
+                  {isGroupParent && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); groupInfo.toggleGroup(); }}
+                      style={{
+                        background: '#e0e7ff', color: '#4338ca', border: 0,
+                        fontSize: 11, padding: '2px 8px', borderRadius: 999, fontWeight: 700,
+                        display: 'inline-flex', alignItems: 'center', gap: 4,
+                      }}
+                    >
+                      +{groupInfo.childCount} Orang {isExpanded ? '▲' : '▼'}
+                    </button>
+                  )}
+                </div>
+                {row.booking_ref && (
+                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', marginTop: 1 }}>{row.booking_ref}</div>
+                )}
+              </div>
+            </div>
+            <span style={{
+              backgroundColor: st.bg, color: st.color, border: `1px solid ${st.color}30`,
+              padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0,
+            }}>
+              {row.participant_status || '-'}
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12, color: '#475569', paddingLeft: 26 }}>
+            <span style={{ truncate: true }}>{row.phone ? `WA: ${row.phone}` : (row.email || '—')}</span>
+            {priceText && <span style={{ fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap' }}>{priceText}</span>}
+          </div>
+
+          {isCardSelected && (
+            <div
+              onClick={e => e.stopPropagation()}
+              style={{
+                marginTop: 4,
+                paddingTop: 10,
+                borderTop: '1px dashed #e2e8f0',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              {(row.email || row.id_number) && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, color: '#475569', background: '#f8fafc', padding: '8px 10px', borderRadius: 8 }}>
+                  {row.email && <span style={{ wordBreak: 'break-all' }}>Email: <b>{row.email}</b></span>}
+                  {row.id_number && <span>NIK: <b>{row.id_number}</b></span>}
+                </div>
+              )}
+              {(() => {
+                const hasWA = Boolean(row.phone);
+                const hasInvoice = Boolean(row.phone && (row.participant_status === 'DP' || row.participant_status === 'Lunas'));
+                const cols = hasWA && hasInvoice ? '1fr 1fr' : (hasWA ? 'repeat(3, 1fr)' : '1fr 1fr');
+                const btnBase = {
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  height: 36,
+                  padding: '0 10px',
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  width: '100%',
+                };
+                return (
+                  <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 8 }}>
+                    <button style={{ ...s.actionEdit, ...btnBase }} onClick={() => onEdit(row)} type="button">
+                      <Edit size={14} /> <span>Edit</span>
+                    </button>
+                    {hasWA && (
+                      <button style={{ ...s.actionWA, ...btnBase }} type="button" onClick={() => openWhatsAppPreview(row)}>
+                        <MessageCircle size={14} /> <span>WhatsApp</span>
+                      </button>
+                    )}
+                    {hasInvoice && (
+                      <button style={{ ...s.actionInvoice, ...btnBase }} type="button" onClick={() => onSendInvoice && onSendInvoice(row)}>
+                        <FileText size={14} /> <span>Invoice</span>
+                      </button>
+                    )}
+                    <button style={{ ...s.actionDelete, ...btnBase }} onClick={() => onDelete(row)} type="button">
+                      <Trash2 size={14} /> <span>Hapus</span>
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const availableStatuses = Array.from(new Set(allTripParticipants.map(p => p.participant_status).filter(Boolean)));
+    const activeDetailFilterCount = (detailStatusFilter !== '__all__' ? 1 : 0) + (sortField ? 1 : 0);
+
     return (
-      <section style={s.panel}>
-        <div style={s.detailToolbar}>
-          <button style={s.backBtn} onClick={() => setSelectedTripId(null)} type="button">
+      <>
+      {isMobile && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+          <button
+            style={{ ...s.backBtn, background: '#fff', minHeight: 36, padding: '0 14px', fontSize: 13 }}
+            onClick={() => { setSelectedTripId(null); setDetailStatusFilter('__all__'); setMobileFilterOpen(false); }}
+            type="button"
+          >
+            &larr; Kembali
+          </button>
+          <button
+            style={{ ...s.addBtn, minHeight: 36, padding: '0 14px', fontSize: 13 }}
+            onClick={() => onOpenCreateModal(selectedTripId)}
+            type="button"
+          >
+            + Tambah Peserta
+          </button>
+        </div>
+      )}
+      <section style={{ ...s.panel, maxHeight: isMobile ? 'none' : s.panel.maxHeight }}>
+        {isMobile ? (
+          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--color-tailadmin-stroke)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ minWidth: 0 }}>
+                <h2 style={{ ...s.detailTitle, fontSize: 15, lineHeight: 1.3 }}>{trip ? trip.trip_name : 'Trip Tidak Diketahui'}</h2>
+                <p style={s.detailSub}>{pList.length} dari {allTripParticipants.length} Peserta</p>
+              </div>
+              {selectedIds.size > 0 && (
+                <button style={{ ...s.bulkDeleteBtn, minHeight: 34, padding: '0 10px', fontSize: 12, flexShrink: 0 }} onClick={handleBulkDelete} type="button">
+                  <Trash2 size={14} /> Hapus ({selectedIds.size})
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input
+                style={{ ...s.search, flex: 1, minWidth: 0, maxWidth: 'none', height: 36 }}
+                value={query}
+                onChange={e => onQueryChange(e.target.value)}
+                placeholder="Cari nama, hp..."
+                type="search"
+              />
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(v => !v)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 36,
+                  padding: '0 12px',
+                  borderRadius: 9,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  border: mobileFilterOpen || activeDetailFilterCount > 0 ? '1.5px solid #1e9dbf' : '1.5px solid #e5e7eb',
+                  background: mobileFilterOpen || activeDetailFilterCount > 0 ? '#e0f2fe' : '#f9fafb',
+                  color: mobileFilterOpen || activeDetailFilterCount > 0 ? '#0369a1' : '#374151',
+                  cursor: 'pointer',
+                }}
+              >
+                <SlidersHorizontal size={14} />
+                <span>Filter</span>
+                {activeDetailFilterCount > 0 && (
+                  <span style={{
+                    background: '#0284c7', color: '#fff', borderRadius: 999,
+                    fontSize: 10, fontWeight: 700, padding: '1px 6px', lineHeight: 1.3,
+                  }}>
+                    {activeDetailFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {mobileFilterOpen && (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 8,
+                paddingTop: 8,
+                borderTop: '1px solid #f1f5f9',
+              }}>
+                <select
+                  value={detailStatusFilter}
+                  onChange={(e) => { setDetailStatusFilter(e.target.value); setCurrentPage(1); }}
+                  style={{ ...s.search, maxWidth: 'none', height: 36, fontSize: 12, background: '#fff' }}
+                >
+                  <option value="__all__">Semua Status</option>
+                  {availableStatuses.map(st => <option key={st} value={st}>{st}</option>)}
+                </select>
+                <select
+                  value={sortField}
+                  onChange={(e) => { setSortField(e.target.value); setCurrentPage(1); }}
+                  style={{ ...s.search, maxWidth: 'none', height: 36, fontSize: 12, background: '#fff' }}
+                >
+                  <option value="">Urutkan (Default)</option>
+                  {detailColumns.map(col => (
+                    <option key={col.name} value={col.name}>{col.label}</option>
+                  ))}
+                </select>
+                {sortField && (
+                  <button
+                    type="button"
+                    onClick={() => setSortOrder(o => o === 'asc' ? 'desc' : 'asc')}
+                    style={{
+                      gridColumn: activeDetailFilterCount > 0 ? 'span 1' : 'span 2',
+                      background: '#eff6ff', border: '1.5px solid #bfdbfe', borderRadius: 8,
+                      padding: '7px 10px', fontSize: 12, fontWeight: 700, color: '#1d4ed8', cursor: 'pointer',
+                    }}
+                  >
+                    Urutan: {sortOrder === 'asc' ? '↑ A-Z' : '↓ Z-A'}
+                  </button>
+                )}
+                {activeDetailFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDetailStatusFilter('__all__');
+                      setSortField('');
+                      setCurrentPage(1);
+                    }}
+                    style={{
+                      gridColumn: sortField ? 'span 1' : 'span 2',
+                      padding: '7px 10px',
+                      borderRadius: 8,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      background: '#fee2e2',
+                      color: '#b91c1c',
+                      border: '1px solid #fecaca',
+                    }}
+                  >
+                    Reset Filter
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+        <div style={{ ...s.detailToolbar, padding: '16px 20px' }}>
+          <button style={s.backBtn} onClick={() => { setSelectedTripId(null); setDetailStatusFilter('__all__'); }} type="button">
             &larr; Kembali
           </button>
           <div style={s.detailTitleBox}>
             <h2 style={s.detailTitle}>{trip ? trip.trip_name : 'Trip Tidak Diketahui'}</h2>
-            <p style={s.detailSub}>{pList.length} Peserta</p>
+            <p style={s.detailSub}>{pList.length} dari {allTripParticipants.length} Peserta</p>
           </div>
           <div style={s.toolbarRight}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <select
-                value={sortField}
-                onChange={(e) => {
-                  setSortField(e.target.value);
-                  setCurrentPage(1);
-                }}
+            <select
+              value={detailStatusFilter}
+              onChange={(e) => { setDetailStatusFilter(e.target.value); setCurrentPage(1); }}
+              style={{ ...s.search, flex: '1 1 120px', maxWidth: 160, height: 36, fontSize: 12 }}
+            >
+              <option value="__all__">Semua Status</option>
+              {availableStatuses.map(st => <option key={st} value={st}>{st}</option>)}
+            </select>
+            <input
+              style={{ ...s.search, flex: '1 1 140px', maxWidth: 200, height: 36, fontSize: 12 }}
+              value={query}
+              onChange={e => onQueryChange(e.target.value)}
+              placeholder="Cari nama, hp..."
+              type="search"
+            />
+            <select
+              value={sortField}
+              onChange={(e) => {
+                setSortField(e.target.value);
+                setCurrentPage(1);
+              }}
+              style={{ ...s.search, flex: '1 1 120px', maxWidth: 160, height: 36, fontSize: 12 }}
+            >
+              <option value="">Urutkan (Default)</option>
+              {detailColumns.map(col => (
+                <option key={col.name} value={col.name}>{col.label}</option>
+              ))}
+            </select>
+            {sortField && (
+              <button
+                type="button"
+                onClick={() => setSortOrder(o => o === 'asc' ? 'desc' : 'asc')}
                 style={{
-                  background: '#f9fafb',
-                  border: '1px solid var(--color-tailadmin-stroke)',
-                  borderRadius: 8,
-                  padding: '6px 10px',
-                  fontSize: 12,
-                  color: '#374151',
-                  cursor: 'pointer',
-                  fontWeight: 600,
+                  background: '#eff6ff', border: '1.5px solid #bfdbfe', borderRadius: 8,
+                  padding: '6px 10px', fontSize: 12, fontWeight: 700, color: '#1d4ed8', cursor: 'pointer',
                 }}
               >
-                <option value="">Urutkan (Default)</option>
-                {activeColumns.map(col => (
-                  <option key={col.name} value={col.name}>{col.label}</option>
-                ))}
-              </select>
-              {sortField && (
-                <button
-                  type="button"
-                  onClick={() => setSortOrder(o => o === 'asc' ? 'desc' : 'asc')}
-                  title={sortOrder === 'asc' ? 'Urutan: Naik (A-Z / 0-9)' : 'Urutan: Turun (Z-A / 9-0)'}
-                  style={{
-                    background: '#eff6ff',
-                    border: '1.5px solid #bfdbfe',
-                    borderRadius: 8,
-                    padding: '6px 10px',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: '#1d4ed8',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  {sortOrder === 'asc' ? '↑ A-Z' : '↓ Z-A'}
-                </button>
-              )}
-            </div>
+                {sortOrder === 'asc' ? '↑ A-Z' : '↓ Z-A'}
+              </button>
+            )}
             {selectedIds.size > 0 && (
               <button style={s.bulkDeleteBtn} onClick={handleBulkDelete} type="button">
-                <Trash2 size={16} /> Hapus {selectedIds.size} Pilihan
+                <Trash2 size={16} /> Hapus {selectedIds.size}
               </button>
             )}
             <button style={s.addBtn} onClick={() => onOpenCreateModal(selectedTripId)} type="button">
@@ -721,7 +1088,39 @@ export function ParticipantsPanel({
             </button>
           </div>
         </div>
+        )}
 
+        {isMobile ? (
+          <div style={{ padding: 12, background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {pList.length === 0 ? (
+              <div style={s.emptyState}>Belum ada peserta untuk trip ini.</div>
+            ) : (
+              paginatedPGroups.map((item) => {
+                if (item.type === 'single') return renderPMobileCard(item.row);
+                const isExpanded = expandedGroups.has(item.group_id);
+                const sortedRows = [...item.rows].sort((a, b) => {
+                  const aHas = (a.phone || a.email) ? 1 : 0;
+                  const bHas = (b.phone || b.email) ? 1 : 0;
+                  if (aHas !== bHas) return bHas - aHas;
+                  return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+                });
+                const mainRow = sortedRows[0];
+                const children = sortedRows.slice(1);
+                return (
+                  <React.Fragment key={item.group_id}>
+                    {renderPMobileCard(mainRow, false, {
+                      isParent: children.length > 0,
+                      isExpanded,
+                      childCount: children.length,
+                      toggleGroup: () => toggleGroup(item.group_id),
+                    })}
+                    {isExpanded && children.map(c => renderPMobileCard(c, true))}
+                  </React.Fragment>
+                );
+              })
+            )}
+          </div>
+        ) : (
         <div style={s.wrap}>
           <table style={s.table}>
             <thead>
@@ -735,7 +1134,7 @@ export function ParticipantsPanel({
                     onChange={e => toggleAll(selectedTripId, e.target.checked)}
                   />
                 </th>
-                {activeColumns.map(col => (
+                {detailColumns.map(col => (
                   <th
                     key={col.name}
                     style={{ ...s.th, cursor: 'pointer', userSelect: 'none' }}
@@ -766,7 +1165,7 @@ export function ParticipantsPanel({
             <tbody>
               {pList.length === 0 ? (
                 <tr>
-                  <td colSpan={activeColumns.length + 2} style={s.emptyState}>
+                  <td colSpan={detailColumns.length + 2} style={s.emptyState}>
                     Belum ada peserta untuk trip ini.
                   </td>
                 </tr>
@@ -790,7 +1189,7 @@ export function ParticipantsPanel({
                     return (
                       <React.Fragment key={item.group_id}>
                         {renderPTableRow(mainRow, index, false, { 
-                          isParent: true, 
+                          isParent: children.length > 0, 
                           isExpanded, 
                           childCount: children.length, 
                           toggleGroup: () => toggleGroup(item.group_id) 
@@ -806,6 +1205,7 @@ export function ParticipantsPanel({
             </tbody>
           </table>
         </div>
+        )}
 
         {/* Pagination Footer */}
         {pList.length > 0 && (
@@ -892,6 +1292,7 @@ export function ParticipantsPanel({
           </div>
         )}
       </section>
+      </>
     );
   }
 
@@ -909,6 +1310,7 @@ export function ParticipantsPanel({
   const availableTransports = new Set();
   const availableDurations = new Set();
   let totalTripsCount = 0;
+  let filledTripsCount = 0;
 
   groupEntries.forEach(([tripId, data]) => {
     // Sembunyikan trip yang pesertanya 0 JIKA user sedang melakukan pencarian query
@@ -935,9 +1337,13 @@ export function ParticipantsPanel({
     if (selectedTransport !== '__all__' && data.trip?.trip_type !== selectedTransport) return;
     if (selectedDuration !== '__all__' && data.trip?.duration !== selectedDuration) return;
 
+    totalTripsCount += 1;
+    if (data.count > 0) filledTripsCount += 1;
+
+    if (onlyWithParticipants && !query && data.count === 0) return;
+
     if (!availableMonths[mKey]) availableMonths[mKey] = { label: mLabel, count: 0 };
     availableMonths[mKey].count += 1;
-    totalTripsCount += 1;
 
     // Terapkan filter bulan
     if (selectedMonth !== '__all__' && mKey !== selectedMonth) return;
@@ -969,8 +1375,145 @@ export function ParticipantsPanel({
   // Hanya tampilkan kategori yang ada isinya
   const activeCategories = ['Open Trip', 'Private Trip'].filter(key => typeGroups[key].length > 0);
 
+  const activeMobileFilterCount =
+    (selectedMonth !== '__all__' ? 1 : 0) +
+    (selectedTransport !== '__all__' ? 1 : 0) +
+    (selectedDuration !== '__all__' ? 1 : 0);
+
   return (
-    <section style={s.panel}>
+    <section style={{ ...s.panel, maxHeight: isMobile ? 'none' : s.panel.maxHeight }}>
+      {isMobile ? (
+        <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--color-tailadmin-stroke)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ ...s.toolbarTitle, fontSize: 15 }}>Data Peserta</h2>
+              <p style={{ ...s.toolbarSub, fontSize: 12 }}>{filteredParticipants.length} total peserta</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setOnlyWithParticipants(v => !v); setSelectedMonth('__all__'); }}
+              style={{
+                height: 34,
+                padding: '0 12px',
+                borderRadius: 9,
+                fontSize: 12,
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                border: `1.5px solid ${onlyWithParticipants ? '#059669' : '#e5e7eb'}`,
+                background: onlyWithParticipants ? '#ecfdf5' : '#fff',
+                color: onlyWithParticipants ? '#047857' : '#374151',
+                cursor: 'pointer',
+              }}
+            >
+              {onlyWithParticipants ? `Ada Peserta (${filledTripsCount})` : `Semua Trip (${totalTripsCount})`}
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input
+              style={{ ...s.search, flex: 1, minWidth: 0, maxWidth: 'none', height: 36 }}
+              value={query}
+              onChange={e => onQueryChange(e.target.value)}
+              placeholder="Cari nama, hp..."
+              type="search"
+            />
+            <button
+              type="button"
+              onClick={() => setMobileFilterOpen(v => !v)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                height: 36,
+                padding: '0 12px',
+                borderRadius: 9,
+                fontSize: 12,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                border: mobileFilterOpen || activeMobileFilterCount > 0 ? '1.5px solid #1e9dbf' : '1.5px solid #e5e7eb',
+                background: mobileFilterOpen || activeMobileFilterCount > 0 ? '#e0f2fe' : '#f9fafb',
+                color: mobileFilterOpen || activeMobileFilterCount > 0 ? '#0369a1' : '#374151',
+                cursor: 'pointer',
+              }}
+            >
+              <SlidersHorizontal size={14} />
+              <span>Filter</span>
+              {activeMobileFilterCount > 0 && (
+                <span style={{
+                  background: '#0284c7', color: '#fff', borderRadius: 999,
+                  fontSize: 10, fontWeight: 700, padding: '1px 6px', lineHeight: 1.3,
+                }}>
+                  {activeMobileFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {mobileFilterOpen && (
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 8,
+              paddingTop: 8,
+              borderTop: '1px solid #f1f5f9',
+            }}>
+              <select
+                style={{ ...s.search, gridColumn: 'span 2', maxWidth: 'none', height: 36, fontSize: 12, background: '#fff' }}
+                value={selectedMonth}
+                onChange={e => setSelectedMonth(e.target.value)}
+              >
+                <option value="__all__">Semua Bulan</option>
+                {Object.entries(availableMonths).sort(([a],[b]) => b.localeCompare(a)).map(([mKey, mData]) => (
+                  <option key={mKey} value={mKey}>{mData.label} ({mData.count})</option>
+                ))}
+              </select>
+              <select
+                style={{ ...s.search, maxWidth: 'none', height: 36, fontSize: 12, background: '#fff' }}
+                value={selectedTransport}
+                onChange={e => setSelectedTransport(e.target.value)}
+              >
+                <option value="__all__">Semua Transport</option>
+                {Array.from(availableTransports).filter(Boolean).map(t => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+              <select
+                style={{ ...s.search, maxWidth: 'none', height: 36, fontSize: 12, background: '#fff' }}
+                value={selectedDuration}
+                onChange={e => setSelectedDuration(e.target.value)}
+              >
+                <option value="__all__">Semua Durasi</option>
+                {Array.from(availableDurations).filter(Boolean).map(d => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+              {activeMobileFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMonth('__all__');
+                    setSelectedTransport('__all__');
+                    setSelectedDuration('__all__');
+                  }}
+                  style={{
+                    gridColumn: 'span 2',
+                    padding: '7px 10px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: '#fee2e2',
+                    color: '#b91c1c',
+                    border: '1px solid #fecaca',
+                  }}
+                >
+                  Reset Filter
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
       <div style={s.toolbar}>
         <div>
           <h2 style={s.toolbarTitle}>Data Peserta Berdasarkan Trip</h2>
@@ -982,8 +1525,36 @@ export function ParticipantsPanel({
               <Trash2 size={16} /> Hapus {selectedIds.size} Pilihan
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => { setOnlyWithParticipants(v => !v); setSelectedMonth('__all__'); }}
+            style={{
+              height: 38,
+              padding: '0 14px',
+              borderRadius: 9,
+              fontSize: 12,
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              border: `1.5px solid ${onlyWithParticipants ? '#059669' : '#e5e7eb'}`,
+              background: onlyWithParticipants ? '#ecfdf5' : '#fff',
+              color: onlyWithParticipants ? '#047857' : '#374151',
+              cursor: 'pointer',
+            }}
+          >
+            {onlyWithParticipants ? `Ada Peserta (${filledTripsCount})` : `Semua Trip (${totalTripsCount})`}
+          </button>
+          <select
+            style={{ ...s.search, flex: '1 1 140px', maxWidth: 190, cursor: 'pointer' }}
+            value={selectedMonth}
+            onChange={e => setSelectedMonth(e.target.value)}
+          >
+            <option value="__all__">Semua Bulan</option>
+            {Object.entries(availableMonths).sort(([a],[b]) => b.localeCompare(a)).map(([mKey, mData]) => (
+              <option key={mKey} value={mKey}>{mData.label} ({mData.count})</option>
+            ))}
+          </select>
           <select 
-            style={{...s.search, maxWidth: 160, cursor: 'pointer'}} 
+            style={{...s.search, flex: '1 1 130px', maxWidth: 170, cursor: 'pointer'}} 
             value={selectedTransport} 
             onChange={e => setSelectedTransport(e.target.value)}
           >
@@ -993,7 +1564,7 @@ export function ParticipantsPanel({
             ))}
           </select>
           <select 
-            style={{...s.search, maxWidth: 140, cursor: 'pointer'}} 
+            style={{...s.search, flex: '1 1 120px', maxWidth: 150, cursor: 'pointer'}} 
             value={selectedDuration} 
             onChange={e => setSelectedDuration(e.target.value)}
           >
@@ -1011,82 +1582,23 @@ export function ParticipantsPanel({
           />
         </div>
       </div>
-      
-      {/* Month Filter Badges */}
-      <div style={{ padding: '24px 20px 0', marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <button
-          type="button"
-          onClick={() => setSelectedMonth('__all__')}
-          style={{
-            padding: '8px 16px',
-            borderRadius: 24,
-            fontSize: 13,
-            fontWeight: 700,
-            border: `1.5px solid ${selectedMonth === '__all__' ? '#1e9dbf' : '#e5e7eb'}`,
-            background: selectedMonth === '__all__' ? '#1e9dbf' : '#fff',
-            color: selectedMonth === '__all__' ? '#fff' : '#374151',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            boxShadow: selectedMonth === '__all__' ? '0 3px 10px rgba(2,132,199,0.25)' : 'none'
-          }}
-        >
-          Semua Bulan ({totalTripsCount})
-        </button>
-        {Object.entries(availableMonths).sort(([a],[b]) => b.localeCompare(a)).map(([mKey, mData]) => (
-          <button
-            key={mKey}
-            type="button"
-            onClick={() => setSelectedMonth(mKey)}
-            style={{
-              padding: '8px 16px',
-              borderRadius: 24,
-              fontSize: 13,
-              fontWeight: 700,
-              border: `1.5px solid ${selectedMonth === mKey ? '#1e9dbf' : '#e5e7eb'}`,
-              background: selectedMonth === mKey ? '#1e9dbf' : '#fff',
-              color: selectedMonth === mKey ? '#fff' : '#374151',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              boxShadow: selectedMonth === mKey ? '0 3px 10px rgba(2,132,199,0.25)' : 'none'
-            }}
-          >
-            <Calendar size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: 4 }} /> {mData.label} ({mData.count})
-          </button>
-        ))}
-      </div>
-
-      {/* Legend Transport */}
-      <div style={{ padding: '0 20px', marginBottom: 24, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', fontSize: 12, color: '#6b7280' }}>
-        <span style={{ fontWeight: 600 }}>Keterangan Warna Header (Tipe Transport):</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#059669' }}></div> Via Pelni
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#0284c7' }}></div> Via Fastboat
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#d97706' }}></div> Pesawat
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#1e9dbf' }}></div> Lainnya
-        </div>
-      </div>
+      )}
 
       {activeCategories.length === 0 ? (
         <div style={s.emptyState}>
           Tidak ada peserta atau trip ditemukan.
         </div>
       ) : (
-        <div style={{ padding: '0 20px 20px', display: 'flex', flexDirection: 'column', gap: 32, overflowY: 'auto' }}>
+        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 24, overflowY: 'auto' }}>
           {activeCategories.map(categoryName => (
             <div key={categoryName}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                  {categoryName}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  {categoryName} ({typeGroups[categoryName].length})
                 </h3>
                 <div style={{ height: 1, flex: 1, background: '#e5e7eb' }}></div>
               </div>
-              <div style={s.cardsGrid}>
+              <div style={{ ...s.cardsGrid, padding: 0 }}>
                 {typeGroups[categoryName].map(([tripId, { trip, count }]) => (
                   <TripCard 
                     key={tripId}

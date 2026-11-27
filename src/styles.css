@@ -46,7 +46,7 @@ body {
 }
 
 main {
-  width: 100vw;
+  width: 100%;
   max-width: 100%;
 }
 
@@ -172,12 +172,12 @@ label {
 /* Mobile (below 768px) */
 @media (max-width: 767px) {
   :root {
-    --content-padding: 16px 12px;
+    --content-padding: 12px;
     --gap-default: 12px;
   }
 
   body, html {
-    font-size: 13px;
+    font-size: 14px;
     overflow-x: hidden; /* Prevent horizontal scroll */
   }
 
@@ -186,50 +186,9 @@ label {
     overflow: hidden;
   }
 
-  /* Better touch targets */
-  button, input, select, textarea {
-    min-height: 44px;
-    font-size: 16px; /* Prevent iOS zoom on input focus */
-  }
-
-  /* Touch-friendly buttons */
-  button {
-    padding: 12px 16px !important;
-  }
-
+  /* Prevent iOS zoom on input focus while keeping compact layout */
   input, select, textarea {
-    padding: 10px 12px !important;
-  }
-
-  /* Mobile layout adjustments */
-  .shell {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Responsive dashboard grids */
-  [style*="repeat(5"] {
-    grid-template-columns: repeat(2, minmax(0,1fr)) !important;
-  }
-
-  [style*="2fr 1fr"] {
-    grid-template-columns: 1fr !important;
-  }
-
-  [style*="1fr 1fr 1fr 1fr"] {
-    grid-template-columns: repeat(2, minmax(0,1fr)) !important;
-  }
-
-  /* Responsive table */
-  table {
-    font-size: 12px;
-    overflow-x: auto;
-    display: block;
-    white-space: nowrap;
-  }
-
-  th, td {
-    padding: 8px 12px !important;
-    white-space: nowrap;
+    font-size: 16px;
   }
 
   /* Better table scrolling */
@@ -238,106 +197,19 @@ label {
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Stack button groups vertically */
-  [style*="buttonGroup"] {
-    flex-direction: column !important;
-    gap: 8px !important;
-  }
-
-  [style*="buttonGroup"] button {
-    width: 100%;
-  }
-
-  /* Reduce padding on cards */
-  [style*="padding: '20px"] {
-    padding: 16px !important;
-  }
-
-  [style*="padding: '22px"] {
-    padding: 18px !important;
-  }
-
-  /* Make modals more mobile-friendly */
-  [style*="maxWidth: 400"] {
-    max-width: 95vw !important;
-    margin: 0 auto !important;
-  }
-
-  /* Responsive topbar */
-  [style*="gridTemplateColumns: '1fr auto'"] {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-  }
-
-  /* Stack topbar content vertically */
-  [style*="topbarRight"] {
-    align-items: flex-start !important;
-  }
-
-  /* Mobile form improvements */
-  form {
-    gap: 12px !important;
-  }
-
   /* Mobile modal adjustments */
   [role="dialog"] {
     margin: 8px !important;
-    max-height: calc(100vh - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
     overflow-y: auto !important;
   }
-
-  /* Font size overrides removed to allow Tailwind classes to work */
 }
 
 /* Small mobile (below 480px) */
 @media (max-width: 479px) {
-  body, html {
-    font-size: 12px;
-  }
-
   :root {
-    --content-padding: 12px 8px;
+    --content-padding: 10px 8px;
     --gap-default: 8px;
-  }
-
-  /* Even smaller touch targets for tiny screens */
-  button, input, select, textarea {
-    min-height: 40px;
-    font-size: 14px;
-  }
-
-  /* Single column everything */
-  [style*="repeat(2"] {
-    grid-template-columns: 1fr !important;
-  }
-
-  [style*="repeat(5"] {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Aggressive padding reduction */
-  [style*="padding: '16px"] {
-    padding: 12px !important;
-  }
-
-  [style*="padding: '18px"] {
-    padding: 14px !important;
-  }
-
-  /* Font size overrides removed to allow Tailwind classes to work */
-  
-  /* Reduce gaps */
-  [style*="gap: 16"] {
-    gap: 8px !important;
-  }
-
-  [style*="gap: 20"] {
-    gap: 12px !important;
-  }
-
-  /* Mobile chart adjustments */
-  svg text {
-    font-size: 8px !important;
   }
 }
 
@@ -348,8 +220,8 @@ label {
 @media (max-width: 767px) {
   /* Smooth sidebar transitions */
   aside {
-    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: -2px 0 12px rgba(0,0,0,0.2);
   }
 
   /* Mobile header styles */
@@ -370,7 +242,7 @@ label {
 
   /* Better sidebar positioning */
   aside[style*="position: fixed"] {
-    box-shadow: 2px 0 10px rgba(0,0,0,0.15);
+    box-shadow: -2px 0 12px rgba(0,0,0,0.2);
   }
 }
 
@@ -424,13 +296,13 @@ label {
     outline: none;
   }
 
-  /* Better checkbox/radio for touch */
+  /* Better checkbox/radio alignment */
   input[type="checkbox"],
   input[type="radio"] {
-    width: 24px !important;
-    height: 24px !important;
-    min-height: 24px !important;
-    min-width: 24px !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-height: 16px !important;
+    min-width: 16px !important;
     padding: 0 !important;
     cursor: pointer;
   }

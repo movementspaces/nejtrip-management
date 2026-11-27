@@ -185,9 +185,9 @@ export const tables = [
   },
   {
     key: 'employees',
-    label: 'Karyawan',
-    title: 'Data Karyawan',
-    description: 'Rekam karyawan, bonus, dan PIC untuk trip.',
+    label: 'Tim',
+    title: 'Data Tim',
+    description: 'Rekam tim, bonus, dan PIC untuk trip.',
     columns: [
       field('full_name', 'Nama Lengkap', 'text', true),
       field('position', 'Posisi'),
@@ -247,7 +247,7 @@ export const tables = [
     description: 'Penugasan kru atau tour leader untuk setiap trip.',
     columns: [
       relation('trip_id', 'Trip', 'trips'),
-      relation('employee_id', 'Karyawan', 'employees'),
+      relation('employee_id', 'Tim', 'employees'),
       field('role', 'Peran'),
       field('fee', 'Fee', 'currency')
     ]
@@ -264,11 +264,11 @@ export const tables = [
   },
   {
     key: 'employee_earnings',
-    label: 'Penghasilan Karyawan',
-    title: 'Tracking Penghasilan Karyawan',
-    description: 'Catat gaji, bonus, kasbon, dan slip penghasilan karyawan per bulan.',
+    label: 'Penghasilan Tim',
+    title: 'Tracking Penghasilan Tim',
+    description: 'Catat gaji, bonus, kasbon, dan slip penghasilan tim per bulan.',
     columns: [
-      relation('employee_id', 'Karyawan', 'employees'),
+      relation('employee_id', 'Tim', 'employees'),
       field('period_month', 'Periode (YYYY-MM)', 'text', true),
       field('salary_amount', 'Gaji Pokok', 'currency'),
       field('bonus_amount', 'Bonus', 'currency'),

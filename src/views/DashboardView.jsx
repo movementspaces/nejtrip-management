@@ -28,24 +28,24 @@ export function RealtimeClock() {
   const bandaTime = formatTime(time, 'Asia/Jayapura');  // WIT - UTC+9 (Banda Neira, Maluku)
 
   return (
-    <div className="flex items-center gap-6 justify-center">
+    <div className="flex items-center gap-2.5 sm:gap-5 justify-center">
       {/* Jakarta */}
       <div className="flex flex-col items-center">
-        <div className="text-lg font-bold text-blue-600 font-mono">
+        <div className="text-xs sm:text-base lg:text-lg font-bold text-blue-600 font-mono leading-tight">
           {jakartaTime}
         </div>
-        <p className="text-gray-600 text-xs font-semibold mt-0.5">Jakarta</p>
+        <p className="text-gray-600 text-[10px] sm:text-xs font-semibold mt-0.5 leading-none">Jakarta</p>
       </div>
 
       {/* Divider */}
-      <div className="h-6 w-px bg-gray-300"></div>
+      <div className="h-5 sm:h-6 w-px bg-gray-300"></div>
 
       {/* Banda Neira */}
       <div className="flex flex-col items-center">
-        <div className="text-lg font-bold text-orange-600 font-mono">
+        <div className="text-xs sm:text-base lg:text-lg font-bold text-orange-600 font-mono leading-tight">
           {bandaTime}
         </div>
-        <p className="text-gray-600 text-xs font-semibold mt-1">Banda Neira</p>
+        <p className="text-gray-600 text-[10px] sm:text-xs font-semibold mt-0.5 leading-none">Banda Neira</p>
       </div>
     </div>
   );
@@ -63,11 +63,25 @@ function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600,
   const isEmpty = data.every(v => v === 0);
   const fmt = formatValue || (v => String(v));
 
-  const padL = 52, padR = 16, padT = 16, padB = 32;
+  const padL = isMobile ? 34 : 42, padR = isMobile ? 10 : 14, padT = 14, padB = 24;
   const chartW = chartWidth - padL - padR;
   const chartH = chartHeight - padT - padB;
 
-  const maxVal = isEmpty ? 100 : Math.max(...data) * 1.15;
+  /* Clean nice round maxVal for readable Y-axis ticks */
+  const rawMax = isEmpty ? 100 : Math.max(...data) * 1.15;
+  const ticks = 4;
+  let maxVal = rawMax;
+  if (!isEmpty && rawMax > 0) {
+    const rawStep = rawMax / ticks;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const niceFraction = rawStep / magnitude;
+    const niceStep =
+      niceFraction <= 1 ? 1 * magnitude :
+      niceFraction <= 2 ? 2 * magnitude :
+      niceFraction <= 2.5 ? 2.5 * magnitude :
+      niceFraction <= 5 ? 5 * magnitude : 10 * magnitude;
+    maxVal = niceStep * ticks;
+  }
   const minVal = 0;
 
   const xStep = chartW / (data.length - 1);
@@ -89,13 +103,12 @@ function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600,
   const areaPath = `${linePath} L ${pts[pts.length-1].x} ${padT + chartH} L ${pts[0].x} ${padT + chartH} Z`;
 
   /* y-axis grid ticks */
-  const ticks = 4;
   const gridLines = Array.from({ length: ticks + 1 }, (_, i) => {
     const v = minVal + ((maxVal - minVal) * i) / ticks;
     const label = isEmpty ? '' : v >= 1_000_000
-      ? `${(v / 1_000_000).toFixed(0)}jt`
+      ? `${Number((v / 1_000_000).toFixed(1))}jt`
       : v >= 1_000
-      ? `${(v / 1_000).toFixed(0)}k`
+      ? `${Math.round(v / 1_000)}k`
       : Math.round(v);
     return { y: toY(v), label };
   });
@@ -158,16 +171,31 @@ function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600,
       <path d={linePath} fill="none" stroke={color} strokeWidth="2.5"
         strokeLinecap="round" strokeLinejoin="round" />
 
+      {/* Subtle data points on active months */}
+      {pts.map((pt, i) => data[i] > 0 && (
+        <circle
+          key={`dot-${i}`}
+          cx={pt.x}
+          cy={pt.y}
+          r={hover === i ? 5 : 3}
+          fill="#fff"
+          stroke={color}
+          strokeWidth={hover === i ? 2.5 : 2}
+          style={{ pointerEvents: 'none' }}
+        />
+      ))}
+
       {/* X-axis labels + hover targets */}
       {pts.map((pt, i) => (
         <g key={i}>
-          {/* invisible wide hit area */}
+          {/* invisible wide hit area (hover + tap for mobile) */}
           <rect
             x={pt.x - xStep / 2} y={padT}
             width={xStep} height={chartH}
             fill="transparent"
             style={{ cursor: 'crosshair' }}
             onMouseEnter={() => setHover(i)}
+            onClick={() => setHover(hover === i ? null : i)}
           />
           {/* x labels */}
           <text x={pt.x} y={padT + chartH + 18} textAnchor="middle"
@@ -193,7 +221,7 @@ function LineChart({ data, labels, color = '#1e9dbf', height = 200, width = 600,
         let tx = pt.x - bw / 2;
         if (tx < padL) tx = padL;
         if (tx + bw > padL + chartW) tx = padL + chartW - bw;
-        const ty = pt.y - bh - 14;
+        const ty = pt.y - bh - 12 < 2 ? pt.y + 12 : pt.y - bh - 12;
 
         return (
           <>
@@ -461,7 +489,7 @@ export function DashboardView({ records, stats }) {
     { label: 'Total Peserta',    value: stats.participants, note: 'Peserta terdaftar',     color: '#f5921e' },
     { label: 'Total Inventaris', value: stats.inventory,    note: 'Jumlah total aset',     color: '#34d399' },
     { label: 'Total Vendor',     value: stats.vendors,      note: 'Vendor terdaftar',      color: '#8b5cf6' },
-    { label: 'Total Karyawan',   value: stats.employees,    note: 'Karyawan aktif',        color: '#ec4899' },
+    { label: 'Total Tim',   value: stats.employees,    note: 'Tim aktif',        color: '#ec4899' },
   ];
 
   const payItems = [
@@ -471,62 +499,54 @@ export function DashboardView({ records, stats }) {
   ];
 
   return (
-    <div className="flex flex-col gap-8 relative">
-      {/* Background decorative elements - dihapus agar lebih clean (TailAdmin style) */}
-      
+    <div className="flex flex-col gap-4 sm:gap-6 relative">
       {/* Stat cards */}
-      <div className={`
-        grid gap-4
-        ${isSmallMobile 
-          ? 'grid-cols-1' 
-          : isMobile 
-            ? 'grid-cols-2' 
-            : 'grid-cols-5'
-        }
-      `}>
-        {statCards.map((c) => (
-          <div key={c.label} className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)] hover:shadow-md transition-shadow duration-200">
-            <div className="flex items-center gap-3 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        {statCards.map((c, idx) => (
+          <div
+            key={c.label}
+            className={`bg-white rounded-xl p-3.5 sm:p-5 shadow-sm border border-[var(--color-tailadmin-stroke)] hover:shadow-md transition-shadow duration-200 ${
+              idx === statCards.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+            }`}
+          >
+            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
               <div 
-                className="w-2.5 h-2.5 rounded-full"
+                className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: c.color }}
               />
-              <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">
+              <p className="text-gray-600 text-[11px] sm:text-xs font-semibold uppercase tracking-wide truncate">
                 {c.label}
               </p>
             </div>
             
             <p 
-              className="text-3xl font-bold mb-2"
+              className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 leading-tight"
               style={{ color: c.color }}
             >
               {c.value}
             </p>
             
-            <p className="text-gray-500 text-sm">{c.note}</p>
+            <p className="text-gray-500 text-xs sm:text-sm truncate">{c.note}</p>
           </div>
         ))}
       </div>
 
       {/* Chart + Trip Hari Ini */}
-      <div className={`
-        grid gap-6
-        ${isMobile ? 'grid-cols-1' : 'grid-cols-[2fr_1fr]'}
-      `}>
+      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 sm:gap-6">
 
         {/* Line chart + Arus Kas */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)] flex flex-col">
-          <div className="flex items-center justify-between mb-6">
+        <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-[var(--color-tailadmin-stroke)] flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
             <div>
-              <h3 className="text-lg font-bold text-gray-900">Tren Pendapatan & Arus Kas</h3>
-              <p className="text-gray-500 text-sm mt-1">Ringkasan 12 bulan terakhir</p>
+              <h3 className="text-base sm:text-lg font-bold text-gray-900">Tren Pendapatan & Arus Kas</h3>
+              <p className="text-gray-500 text-xs sm:text-sm mt-0.5">Ringkasan 12 bulan terakhir (tap titik untuk detail)</p>
             </div>
-            <div className="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-sm font-bold border border-blue-100 shadow-sm">
-              12 Bulan Terakhir
-            </div>
+            <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full text-xs font-semibold border border-blue-100 shrink-0">
+              12 Bulan
+            </span>
           </div>
           
-          <div className="flex-1 min-h-[220px] mb-6 relative z-10">
+          <div className="flex-1 min-h-[165px] sm:min-h-[210px] mb-3 sm:mb-5 relative z-10">
             <LineChart
               data={revenueByMonth}
               labels={monthLabels}
@@ -539,33 +559,30 @@ export function DashboardView({ records, stats }) {
           </div>
           
           {/* Arus Kas summary */}
-          <div className={`
-            grid gap-4 p-5 bg-gray-50 rounded-xl mt-6
-            ${isSmallMobile ? 'grid-cols-1' : 'grid-cols-3'}
-          `}>
-            <div>
-              <p className="text-gray-600 text-xs font-semibold uppercase mb-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-5 bg-gray-50 rounded-xl mt-2 sm:mt-4">
+            <div className="flex sm:block items-center justify-between gap-2 border-b sm:border-b-0 border-gray-200/70 pb-2 sm:pb-0">
+              <p className="text-gray-600 text-xs font-semibold uppercase sm:mb-1.5">
                 Pendapatan
               </p>
-              <p className="text-2xl font-bold text-green-600">
+              <p className="text-base sm:text-xl lg:text-2xl font-bold text-green-600">
                 {money.format(stats.income)}
               </p>
             </div>
             
-            <div>
-              <p className="text-gray-600 text-xs font-semibold uppercase mb-2">
+            <div className="flex sm:block items-center justify-between gap-2 border-b sm:border-b-0 border-gray-200/70 pb-2 sm:pb-0">
+              <p className="text-gray-600 text-xs font-semibold uppercase sm:mb-1.5">
                 Pengeluaran
               </p>
-              <p className="text-2xl font-bold text-red-600">
+              <p className="text-base sm:text-xl lg:text-2xl font-bold text-red-600">
                 {money.format(stats.expense)}
               </p>
             </div>
             
-            <div>
-              <p className="text-gray-600 text-xs font-semibold uppercase mb-2">
+            <div className="flex sm:block items-center justify-between gap-2">
+              <p className="text-gray-600 text-xs font-semibold uppercase sm:mb-1.5">
                 Profit Bersih
               </p>
-              <p className={`text-2xl font-bold ${
+              <p className={`text-base sm:text-xl lg:text-2xl font-bold ${
                 stats.income - stats.expense >= 0 ? 'text-blue-600' : 'text-red-600'
               }`}>
                 {money.format(stats.income - stats.expense)}
@@ -575,10 +592,10 @@ export function DashboardView({ records, stats }) {
         </div>
 
         {/* Trip Hari Ini */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-          <div className="mb-4">
-            <h3 className="text-lg font-bold text-gray-900 mb-1 flex items-center gap-2">
-              <Rocket size={20} className="text-orange-500" /> Trip Hari Ini
+        <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
+          <div className="mb-3 sm:mb-4">
+            <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-1 flex items-center gap-2">
+              <Rocket size={18} className="text-orange-500 shrink-0" /> Trip Hari Ini
             </h3>
             <p className="text-gray-600 text-xs">
               {(() => {
@@ -638,23 +655,15 @@ export function DashboardView({ records, stats }) {
       </div>
 
       {/* Bottom row: Profit + Status Pembayaran + Recent trips + Recent participants */}
-      <div className={`
-        grid gap-4
-        ${isSmallMobile 
-          ? 'grid-cols-1' 
-          : isMobile 
-            ? 'grid-cols-2' 
-            : 'grid-cols-4'
-        }
-      `}>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 
         {/* Profit card */}
-        <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl text-white p-5 flex flex-col gap-3">
+        <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl text-white p-4 sm:p-5 flex flex-col gap-3">
           <div>
             <p className="text-gray-300 text-xs font-semibold uppercase tracking-wide mb-1">
               Total Profit Bersih
             </p>
-            <p className="text-3xl font-bold">
+            <p className="text-2xl sm:text-3xl font-bold">
               {money.format(Math.max(0, stats.income - stats.expense))}
             </p>
           </div>
@@ -668,7 +677,7 @@ export function DashboardView({ records, stats }) {
               { label: 'Darurat (10%)', val: netProfit * 0.10, color: '#fbbf24' },
             ];
             return (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex h-2 rounded-full overflow-hidden bg-gray-700">
                   {breakdown.map((b, i) => (
                     <div 
@@ -681,14 +690,14 @@ export function DashboardView({ records, stats }) {
                     />
                   ))}
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {breakdown.map((b, i) => (
-                    <div key={i} className="flex justify-between text-base">
-                      <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: b.color }} />
-                        <span className="text-gray-300 text-base font-medium">{b.label}</span>
+                    <div key={i} className="flex justify-between items-center text-xs sm:text-sm gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
+                        <span className="text-gray-300 font-medium truncate">{b.label}</span>
                       </div>
-                      <span className="text-white font-semibold text-base">{money.format(b.val)}</span>
+                      <span className="text-white font-semibold shrink-0">{money.format(b.val)}</span>
                     </div>
                   ))}
                 </div>
@@ -698,11 +707,11 @@ export function DashboardView({ records, stats }) {
         </div>
 
         {/* Status Pembayaran */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
-          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Wallet size={20} className="text-blue-500" /> Status Pembayaran
+        <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
+          <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
+            <Wallet size={18} className="text-blue-500 shrink-0" /> Status Pembayaran
           </h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
             {payItems.map((item) => {
               const count = (records.participants || []).filter(p => {
                 if (item.key === 'lunas') return p.participant_status === 'Lunas';
@@ -711,15 +720,13 @@ export function DashboardView({ records, stats }) {
                 return false;
               }).length;
               return (
-                <div key={item.key} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 flex-1">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                    <span className="text-gray-700 text-sm font-medium">{item.label}</span>
+                <div key={item.key} className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                    <span className="text-gray-700 text-xs sm:text-sm font-medium truncate">{item.label}</span>
                   </div>
-                  <div className="text-right">
-                    <div className="text-3xl font-bold" style={{ color: item.color }}>
-                      {count}
-                    </div>
+                  <div className="text-xl sm:text-2xl font-bold shrink-0" style={{ color: item.color }}>
+                    {count}
                   </div>
                 </div>
               );
@@ -728,27 +735,58 @@ export function DashboardView({ records, stats }) {
         </div>
 
         {/* Recent trips */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
-          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <MapPin size={20} className="text-red-500" /> Trip Terbaru
+        <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
+          <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
+            <MapPin size={18} className="text-red-500 shrink-0" /> Trip Terbaru
           </h3>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {(records.trips || []).slice(0, 3).map(trip => {
               const statusStyle = STATUS_COLOR[trip.status] || { background: '#f3f4f6', color: '#6b7280' };
+              let durationLabel = trip.duration;
+              if (!durationLabel && trip.start_date && trip.end_date) {
+                const diffDays = Math.round((new Date(trip.end_date) - new Date(trip.start_date)) / (1000 * 60 * 60 * 24)) + 1;
+                if (diffDays > 0) durationLabel = `${diffDays} Hari`;
+              }
               return (
-                <div key={trip.id} className="bg-gray-50 rounded-lg p-3 grid grid-cols-[1fr_auto_auto] gap-3 items-center">
-                  <span className="text-gray-700 text-sm font-medium truncate">
-                    {trip.trip_name || 'Unnamed Trip'}
-                  </span>
-                  <span className="text-gray-500 text-xs font-semibold">
-                    {money.format(trip.package_price || 0)}
-                  </span>
-                  <span 
-                    className="rounded-full text-xs font-bold px-2 py-1"
-                    style={statusStyle}
-                  >
-                    {trip.status || 'Planning'}
-                  </span>
+                <div key={trip.id} className="bg-gray-50 rounded-lg p-3 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-gray-800 text-xs sm:text-sm font-semibold truncate">
+                      {trip.trip_name || 'Unnamed Trip'}
+                    </span>
+                    <span 
+                      className="rounded-full text-[11px] font-bold px-2 py-0.5 shrink-0"
+                      style={statusStyle}
+                    >
+                      {trip.status || 'Planning'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {trip.trip_category && (
+                        <span className="bg-sky-50 text-sky-700 border border-sky-200/80 rounded px-1.5 py-0.5 text-[11px] font-semibold">
+                          {trip.trip_category}
+                        </span>
+                      )}
+                      {trip.trip_type && trip.trip_type !== trip.trip_category && (
+                        <span className="bg-amber-50 text-amber-700 border border-amber-200/80 rounded px-1.5 py-0.5 text-[11px] font-semibold">
+                          {trip.trip_type}
+                        </span>
+                      )}
+                      {durationLabel && (
+                        <span className="bg-gray-200/70 text-gray-700 rounded px-1.5 py-0.5 text-[11px] font-semibold">
+                          {durationLabel}
+                        </span>
+                      )}
+                      {!trip.trip_category && !trip.trip_type && !durationLabel && (
+                        <span className="text-gray-400 text-[11px]">Detail trip belum diisi</span>
+                      )}
+                    </div>
+                    {Number(trip.package_price) > 0 && (
+                      <span className="text-gray-600 text-xs font-semibold shrink-0">
+                        {money.format(trip.package_price)}
+                      </span>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -761,19 +799,19 @@ export function DashboardView({ records, stats }) {
         </div>
 
         {/* Recent participants */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
-          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Users size={20} className="text-blue-500" /> Peserta Terbaru
+        <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-[var(--color-tailadmin-stroke)]">
+          <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
+            <Users size={18} className="text-blue-500 shrink-0" /> Peserta Terbaru
           </h3>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {(records.participants || []).slice(0, 5).map(p => {
               const trip = (records.trips || []).find(t => t.id === p.trip_id);
               return (
-                <div key={p.id} className="bg-gray-50 rounded-lg p-3 grid grid-cols-2 gap-3 items-center">
-                  <span className="text-gray-700 text-sm font-medium truncate">
+                <div key={p.id} className="bg-gray-50 rounded-lg p-3 flex items-center justify-between gap-3">
+                  <span className="text-gray-800 text-xs sm:text-sm font-medium truncate">
                     {p.full_name || 'Unnamed'}
                   </span>
-                  <span className="text-gray-500 text-xs font-semibold truncate">
+                  <span className="text-gray-500 text-xs font-semibold truncate text-right max-w-[45%]">
                     {trip ? trip.trip_name : '—'}
                   </span>
                 </div>

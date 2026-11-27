@@ -289,13 +289,13 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     },
     grid2: {
       display: 'grid',
-      gridTemplateColumns: '1fr 1fr',
-      gap: '16px'
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
+      gap: '14px'
     },
     grid3: {
       display: 'grid',
-      gridTemplateColumns: '1fr 1fr 1fr',
-      gap: '16px'
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
+      gap: '14px'
     },
     addBtn: {
       width: '100%',

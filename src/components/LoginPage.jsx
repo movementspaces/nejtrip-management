@@ -14,7 +14,7 @@ const s = {
     border: '1.5px solid #e5e7eb',
     borderRadius: 20,
     boxShadow: '0 10px 30px rgba(0, 0, 0, 0.04)',
-    padding: '40px 36px',
+    padding: '32px 24px',
     width: '100%',
     maxWidth: 400,
     display: 'flex',

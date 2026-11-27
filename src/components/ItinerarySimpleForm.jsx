@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { TripSelectionModal } from './TripSelectionModal.jsx';
-import { Lightbulb, Check } from 'lucide-react';
+import { ItineraryBoard, buildTemplateDays, parseNotesToDays, serializeDaysToNotes } from './ItineraryBoard.jsx';
+import { Check, Copy } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
 
 const s = {
-  wrapper: { display: 'flex', flexDirection: 'column', gap: 20 },
+  wrapper: { display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 760, width: '100%', margin: '0 auto' },
   
   card: {
     background: '#fff',
@@ -115,11 +116,14 @@ const s = {
   }
 };
 
-export function ItinerarySimpleForm({ trips = [], existingItineraries = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
-  const [showTripModal, setShowTripModal] = useState(true);
-  const [tripSelected, setTripSelected] = useState(false);
-  const [tripId, setTripId] = useState('');
-  const [description, setDescription] = useState('');
+export function ItinerarySimpleForm({ trips = [], employees = [], initialTrip = null, existingItineraries = [], loading = false, message = '', onSave = () => {}, onCancel = () => {} }) {
+  const [showTripModal, setShowTripModal] = useState(!initialTrip);
+  const [tripSelected, setTripSelected] = useState(Boolean(initialTrip));
+  const [tripId, setTripId] = useState(initialTrip?.id || '');
+  const [days, setDays] = useState(() => {
+    const preset = String(initialTrip?.duration || '').toUpperCase().includes('5D') ? '5D4N' : '4D3N';
+    return buildTemplateDays(preset);
+  });
 
   if (!trips.length) {
     return (
@@ -134,9 +138,11 @@ export function ItinerarySimpleForm({ trips = [], existingItineraries = [], load
   const trip = trips.find(t => t.id === tripId);
 
   const handleTripModalSelect = (mode, value) => {
+    let chosenTrip = null;
     if (mode === 'trip') {
       setTripId(value);
       setTripSelected(true);
+      chosenTrip = trips.find(t => t.id === value);
     } else if (mode === 'batch') {
       // For batch, use first trip in batch as reference
       const batchTrips = trips.filter(t => {
@@ -146,9 +152,12 @@ export function ItinerarySimpleForm({ trips = [], existingItineraries = [], load
       });
       if (batchTrips.length > 0) {
         setTripId(batchTrips[0].id);
+        chosenTrip = batchTrips[0];
       }
       setTripSelected(true);
     }
+    const preset = String(chosenTrip?.duration || '').toUpperCase().includes('5D') ? '5D4N' : '4D3N';
+    setDays(buildTemplateDays(preset));
     setShowTripModal(false);
   };
 
@@ -162,8 +171,9 @@ export function ItinerarySimpleForm({ trips = [], existingItineraries = [], load
       return;
     }
 
-    if (!description.trim()) {
-      alert('Masukkan deskripsi itinerary');
+    const serialized = serializeDaysToNotes(days);
+    if (!serialized.trim()) {
+      alert('Masukkan minimal satu kegiatan itinerary');
       return;
     }
 
@@ -171,7 +181,7 @@ export function ItinerarySimpleForm({ trips = [], existingItineraries = [], load
     const payload = {
       trip_id: tripId,
       activity_title: 'Itinerary',
-      notes: description.trim()
+      notes: serialized.trim()
     };
 
     await onSave([payload]);
@@ -199,49 +209,10 @@ export function ItinerarySimpleForm({ trips = [], existingItineraries = [], load
 
       {tripSelected && trip ? (
         <>
-          {/* Trip Info */}
-          <div style={s.tripInfo}>
-            <p style={s.tripCode}>{trip.trip_code}</p>
-            <p style={s.tripName}>{trip.trip_name}</p>
-            {trip.trip_type && (
-              <p style={{ fontSize: 11, color: '#6b7280', margin: '6px 0 0' }}>
-                {trip.trip_type} • {trip.trip_category}
-              </p>
-            )}
+          {/* Top Action Bar */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <button
-              style={{
-                background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 8,
-                color: '#374151', fontWeight: 600, padding: '9px 16px', fontSize: 12,
-                cursor: 'pointer', transition: 'background .15s', marginTop: 10
-              }}
-              onClick={handleChangeTripSelection}
-              type="button"
-            >
-              Ubah Trip
-            </button>
-          </div>
-
-          {/* Itinerary Description */}
-          <div style={s.card}>
-            <div style={s.label}>Deskripsi Itinerary</div>
-            <textarea
-              value={description}
-              onChange={e => setDescription(e.target.value)}
-              placeholder={`Hari 1:\n• 08:00 - Kumpul di meeting point\n• 10:00 - Berangkat ke destinasi`}
-              style={s.textarea}
-              onFocus={e => e.target.style.borderColor = BLUE}
-              onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-            />
-            <div style={s.hint} className="flex gap-2">
-              <Lightbulb size={16} className="shrink-0 mt-0.5" />
-              <span>Tips: Gunakan Enter untuk baris baru, •/- untuk bullet points. Anda bisa menambahkan waktu (08:00), aktivitas, catatan apapun dalam format bebas.</span>
-            </div>
-          </div>
-
-          {/* Buttons */}
-          <div style={s.buttonGroup}>
-            <button
-              style={s.btn('secondary')}
+              style={{ ...s.btn('secondary'), background: '#fff', padding: '8px 14px', minHeight: 38 }}
               onClick={onCancel}
               disabled={loading}
               type="button"
@@ -249,13 +220,76 @@ export function ItinerarySimpleForm({ trips = [], existingItineraries = [], load
               ← Kembali
             </button>
             <button
-              style={s.btn('primary')}
+              style={{ ...s.btn('primary'), padding: '8px 16px', minHeight: 38, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               onClick={handleSave}
               disabled={loading || !tripId}
               type="button"
             >
-              {loading ? 'Menyimpan...' : <><Check size={16} /> Simpan Itinerary</>}
+              {loading ? 'Menyimpan...' : <><Check size={15} /> Simpan Itinerary</>}
             </button>
+          </div>
+
+          {/* Trip Info & Copy Template */}
+          <div style={s.tripInfo}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div>
+                <p style={s.tripCode}>{trip.trip_code}</p>
+                <p style={s.tripName}>{trip.trip_name}</p>
+                {(trip.trip_type || trip.duration) && (
+                  <p style={{ fontSize: 11, color: '#6b7280', margin: '4px 0 0' }}>
+                    {[trip.trip_category, trip.trip_type, trip.duration].filter(Boolean).join(' • ')}
+                  </p>
+                )}
+              </div>
+              <button
+                style={{
+                  background: '#fff', border: '1px solid #d1d5db', borderRadius: 8,
+                  color: '#374151', fontWeight: 600, padding: '8px 14px', fontSize: 12,
+                  cursor: 'pointer', transition: 'background .15s',
+                }}
+                onClick={handleChangeTripSelection}
+                type="button"
+              >
+                Ganti Trip
+              </button>
+            </div>
+
+            {existingItineraries.length > 0 && (
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px dashed #a5dae8', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: '#0f7a96', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <Copy size={13} /> Salin dari trip lain:
+                </span>
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    const src = existingItineraries.find(it => it.id === e.target.value);
+                    if (src) {
+                      setDays(parseNotesToDays(src.notes, trip.duration));
+                    }
+                  }}
+                  style={{
+                    background: '#fff', border: '1px solid #bae6fd', borderRadius: 8,
+                    padding: '6px 10px', fontSize: 12, color: '#111827', flex: '1 1 200px', maxWidth: 340,
+                  }}
+                >
+                  <option value="">-- Pilih template itinerary yang sudah ada --</option>
+                  {existingItineraries.map(it => {
+                    const srcTrip = trips.find(t => t.id === it.trip_id);
+                    return (
+                      <option key={it.id} value={it.id}>
+                        {srcTrip ? `${srcTrip.trip_code} - ${srcTrip.trip_name}` : it.activity_title}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* Itinerary Drag & Drop Board */}
+          <div style={s.card}>
+            <div style={s.label}>Susun Itinerary</div>
+            <ItineraryBoard days={days} onChange={setDays} employees={employees} />
           </div>
         </>
       ) : (
