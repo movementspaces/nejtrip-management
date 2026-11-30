@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/booking", "destination": "/booking/index.html" },
+    { "source": "/booking/", "destination": "/booking/index.html" },
+    { "source": "/cek-pesanan", "destination": "/cek-pesanan/index.html" },
+    { "source": "/cek-pesanan/", "destination": "/cek-pesanan/index.html" },
+    { "source": "/app", "destination": "/index.html" },
+    { "source": "/app/(.*)", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
