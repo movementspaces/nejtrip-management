@@ -83,6 +83,9 @@ export const tables = [
       field('medical_history', 'Riwayat Penyakit', 'text'),
       field('jenis_kelamin', 'Jenis Kelamin', 'select', false, ['Laki-laki', 'Perempuan']),
       field('alergi_makanan', 'Alergi Makanan', 'text'),
+      field('fins_size', 'Nomer Fins', 'text'),
+      field('departure_flight', 'Keberangkatan Peserta', 'text'),
+      field('return_flight', 'Kepulangan (Request / Add-On)', 'text'),
       field('instagram', 'Instagram', 'text'),
       field('meeting_point', 'Meeting Point', 'select', false, ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda', 'Banda Neira']),
       field('booking_source', 'Sumber', 'select', false, ['admin', 'public_form']),
@@ -126,9 +129,9 @@ export const tables = [
   },
   {
     key: 'profit_distributions',
-    label: 'Dana & Profit',
-    title: 'Dana Darurat dan Laba',
-    description: 'Kelola dana cadangan, dana darurat, pembagian bonus, dan proyeksi laba.',
+    label: 'Arus Kas & Profit',
+    title: 'Arus Kas, Gaji Tim & Laporan Kuartal',
+    description: 'Kelola arus kas per trip, gaji tim per trip, pembagian laba, dan laporan kuartal.',
     columns: [
       relation('trip_id', 'Trip', 'trips'),
       field('total_income', 'Total Pendapatan', 'currency'),

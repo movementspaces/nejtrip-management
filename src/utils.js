@@ -52,7 +52,33 @@ export function usernameToEmail(username) {
 export function emailToUsername(email = '') {
   return email.endsWith('@nejtrip.local') ? email.replace('@nejtrip.local', '') : email;
 }
+const PARTICIPANT_EXTRA_PREFIXES = {
+  fins_size: 'Nomer Fins: ',
+  departure_flight: 'Keberangkatan: ',
+  return_flight: 'Kepulangan (Add-On Pesawat): ',
+};
+
+export function extractParticipantExtraField(row, fieldName) {
+  if (!row) return '';
+  if (row[fieldName]) return String(row[fieldName]);
+  const prefix = PARTICIPANT_EXTRA_PREFIXES[fieldName];
+  if (!prefix || !row.additional_charges) return '';
+  try {
+    const charges = typeof row.additional_charges === 'string'
+      ? JSON.parse(row.additional_charges)
+      : row.additional_charges;
+    if (!Array.isArray(charges)) return '';
+    const found = charges.find(c => typeof c?.name === 'string' && c.name.startsWith(prefix));
+    return found ? found.name.slice(prefix.length).trim() : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 export function displayValue(column, value, relationOptions, row) {
+  if ((value === null || value === undefined || value === '') && row && PARTICIPANT_EXTRA_PREFIXES[column.name]) {
+    return extractParticipantExtraField(row, column.name) || '-';
+  }
   if (value === null || value === undefined || value === '') return '-';
   if (column.type === 'relation') {
     return relationOptions[column.target]?.find((option) => option.id === value)?.label || value;

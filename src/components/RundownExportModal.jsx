@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { parseNotesToDays } from './ItineraryBoard.jsx';
 import { formatMessageItineraryUpdate } from '../utils.js';
+import { SearchableSelect } from './SearchableSelect.jsx';
 
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const DAY_NAMES = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -570,19 +571,21 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
               <label style={{ fontSize: 12, fontWeight: 600, color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
                 Tour Leader
                 {!manualTlMode && (employees || []).length > 0 ? (
-                  <select
+                  <SearchableSelect
                     value={meta.tourLeader}
-                    onChange={e => handleSelectTourLeader(e.target.value)}
-                    style={{ minHeight: 36, background: '#fff' }}
-                  >
-                    <option value="">-- Pilih dari Data Tim --</option>
-                    {(employees || []).map(emp => (
-                      <option key={emp.id} value={emp.full_name}>
-                        {emp.full_name}{emp.position ? ` (${emp.position})` : ''}
-                      </option>
-                    ))}
-                    <option value="__manual__">+ Ketik manual...</option>
-                  </select>
+                    onChange={val => handleSelectTourLeader(val)}
+                    placeholder="-- Pilih dari Data Tim --"
+                    searchPlaceholder="Cari nama Tour Leader..."
+                    style={{ minHeight: 36, height: 36 }}
+                    options={[
+                      ...(employees || []).map(emp => ({
+                        value: emp.full_name,
+                        label: emp.full_name,
+                        sub: emp.position || '',
+                      })),
+                      { value: '__manual__', label: '+ Ketik manual...' },
+                    ]}
+                  />
                 ) : (
                   <div style={{ display: 'flex', gap: 6 }}>
                     <input
@@ -836,24 +839,27 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
                       ))}
 
                       {availableToPick.length > 0 && (
-                        <select
-                          value=""
-                          onChange={e => {
-                            if (e.target.value) addGuestToRoom(idx, e.target.value);
-                          }}
-                          style={{ height: 28, fontSize: 11, padding: '0 8px', borderRadius: 999, border: '1px dashed #94a3b8', background: '#f8fafc', color: '#475569' }}
-                        >
-                          <option value="">+ Tambah peserta...</option>
-                          {availableToPick.map(p => {
-                            const cleanName = (p.full_name || '').trim();
-                            const assigned = guestRoomMap[cleanName.toLowerCase()];
-                            return (
-                              <option key={p.id} value={cleanName}>
-                                {cleanName}{assigned ? ` (${assigned.label})` : ''}
-                              </option>
-                            );
-                          })}
-                        </select>
+                        <div style={{ minWidth: 165 }}>
+                          <SearchableSelect
+                            value=""
+                            clearable={false}
+                            onChange={val => {
+                              if (val) addGuestToRoom(idx, val);
+                            }}
+                            placeholder="+ Tambah peserta..."
+                            searchPlaceholder="Cari nama peserta..."
+                            style={{ minHeight: 28, height: 28, fontSize: 11, borderRadius: 999, border: '1px dashed #94a3b8', background: '#f8fafc' }}
+                            options={availableToPick.map(p => {
+                              const cleanName = (p.full_name || '').trim();
+                              const assigned = guestRoomMap[cleanName.toLowerCase()];
+                              return {
+                                value: cleanName,
+                                label: cleanName,
+                                sub: assigned ? `Saat ini di ${assigned.label}` : 'Belum dapat kamar',
+                              };
+                            })}
+                          />
+                        </div>
                       )}
 
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>

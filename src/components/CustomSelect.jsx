@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
 
@@ -69,6 +69,7 @@ const s = {
 
 export function CustomSelect({ column, value, options, onChange, required }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [hoveredIndex, setHoveredIndex] = useState(-1);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 200 });
   const containerRef = useRef(null);
@@ -78,6 +79,10 @@ export function CustomSelect({ column, value, options, onChange, required }) {
   const opts = column.type === 'relation'
     ? options.map(o => ({ id: o.id, label: o.label }))
     : (column.selectOptions || []).map(o => ({ id: o, label: o }));
+
+  const filteredOpts = searchQuery.trim()
+    ? opts.filter(o => String(o.label || '').toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    : opts;
 
   const selectedOption = opts.find(o => o.id === value);
   const displayValue = selectedOption?.label || '';
@@ -167,27 +172,44 @@ export function CustomSelect({ column, value, options, onChange, required }) {
       </button>
 
       {isOpen && dropdownPos.top > 0 && (
-        <div style={{ ...s.dropdown, top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }} ref={dropdownRef}>
-          {opts.map((opt, idx) => (
-            <div
-              key={opt.id}
-              style={{
-                ...s.option,
-                ...(hoveredIndex === idx ? s.optionHover : {}),
-                ...(value === opt.id ? s.optionSelected : {}),
-              }}
-              onMouseEnter={() => setHoveredIndex(idx)}
-              onMouseLeave={() => setHoveredIndex(-1)}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onChange(opt.id);
-                setIsOpen(false);
-              }}
-            >
-              {opt.label}
-            </div>
-          ))}
+        <div style={{ ...s.dropdown, top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, overflow: 'hidden', display: 'flex', flexDirection: 'column' }} ref={dropdownRef}>
+          <div style={{ padding: 6, borderBottom: '1px solid #f1f5f9', position: 'relative' }}>
+            <Search size={13} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#9ca3af', pointerEvents: 'none' }} />
+            <input
+              type="search"
+              autoFocus
+              placeholder={`Cari ${column.label}...`}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              onMouseDown={e => e.stopPropagation()}
+              style={{ width: '100%', minHeight: 32, height: 32, paddingLeft: 26, fontSize: 12.5, background: '#f9fafb' }}
+            />
+          </div>
+          <div style={{ overflowY: 'auto', maxHeight: 200 }}>
+            {filteredOpts.length === 0 ? (
+              <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: '#9ca3af' }}>Tidak ada hasil</div>
+            ) : filteredOpts.map((opt, idx) => (
+              <div
+                key={opt.id}
+                style={{
+                  ...s.option,
+                  ...(hoveredIndex === idx ? s.optionHover : {}),
+                  ...(value === opt.id ? s.optionSelected : {}),
+                }}
+                onMouseEnter={() => setHoveredIndex(idx)}
+                onMouseLeave={() => setHoveredIndex(-1)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onChange(opt.id);
+                  setIsOpen(false);
+                  setSearchQuery('');
+                }}
+              >
+                {opt.label}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

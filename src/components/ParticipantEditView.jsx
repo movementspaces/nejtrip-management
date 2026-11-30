@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowLeft, Check, ChevronDown, ChevronUp, User, Compass, Info, Search } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronUp, User, Compass, Info } from 'lucide-react';
+import { SearchableSelect } from './SearchableSelect.jsx';
 
 const BLUE = '#1e9dbf';
 
@@ -207,33 +208,17 @@ export function ParticipantEditView({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 10 }}>
             <div style={{ fontSize: 11.5, fontWeight: 700, color: '#475569', marginBottom: 6 }}>Pilih Trip</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ position: 'relative', flex: '1 1 180px' }}>
-                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                <input
-                  type="search"
-                  placeholder="Cari nama / kode trip..."
-                  value={tripSearch}
-                  onChange={e => setTripSearch(e.target.value)}
-                  style={{ paddingLeft: 30, fontSize: 12.5, background: '#fff' }}
-                />
-              </div>
-              <select
-                value={form.trip_id || ''}
-                onChange={e => {
-                  const newTripId = e.target.value;
-                  setField('trip_id', newTripId);
-                }}
-                style={{ flex: '2 1 260px', background: '#fff' }}
-              >
-                <option value="">-- Pilih Trip --</option>
-                {filteredTrips.map(t => (
-                  <option key={t.id} value={t.id}>
-                    {[t.trip_code, t.trip_name].filter(Boolean).join(' - ')}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SearchableSelect
+              value={form.trip_id || ''}
+              onChange={val => setField('trip_id', val)}
+              placeholder="-- Pilih Trip --"
+              searchPlaceholder="Cari nama trip..."
+              options={(trips || []).map(t => ({
+                value: t.id,
+                label: t.trip_name || 'Trip',
+                sub: [t.start_date, t.trip_type].filter(Boolean).join(' · '),
+              }))}
+            />
           </div>
 
           <div style={gridStyle}>
@@ -376,6 +361,25 @@ export function ParticipantEditView({
 
         {showExtra && (
           <div style={{ ...gridStyle, marginTop: 14, paddingTop: 14, borderTop: '1px dashed #e2e8f0' }}>
+            <label style={labelStyle}>
+              Nomer Fins (Kaki Bebek)
+              <select value={form.fins_size || ''} onChange={e => setField('fins_size', e.target.value)}>
+                <option value="">-- Pilih Ukuran Fins --</option>
+                <option value="36-38">36 - 38</option>
+                <option value="38-40">38 - 40</option>
+                <option value="40-42">40 - 42</option>
+                <option value="42-44">42 - 44</option>
+                <option value="Bawa Sendiri">Bawa Sendiri / Tidak Perlu</option>
+              </select>
+            </label>
+            <label style={labelStyle}>
+              Keberangkatan Peserta
+              <input type="text" value={form.departure_flight || ''} onChange={e => setField('departure_flight', e.target.value)} placeholder="Pesawat / jadwal tiba" />
+            </label>
+            <label style={labelStyle}>
+              Kepulangan (Request / Add-On)
+              <input type="text" value={form.return_flight || ''} onChange={e => setField('return_flight', e.target.value)} placeholder="Sesuai Trip / Lanjut Pesawat Add-On" />
+            </label>
             <label style={labelStyle}>
               Riwayat Penyakit
               <input type="text" value={form.medical_history || ''} onChange={e => setField('medical_history', e.target.value)} placeholder="-" />

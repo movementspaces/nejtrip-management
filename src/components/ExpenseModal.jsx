@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Check, Plus, Trash2, Search, Compass, Briefcase, Calendar } from 'lucide-react';
+import { ArrowLeft, Check, Plus, Trash2, Compass, Briefcase, Calendar } from 'lucide-react';
+import { SearchableSelect } from './SearchableSelect.jsx';
 
 const BLUE = '#1e9dbf';
 
@@ -36,7 +37,7 @@ function buildDropdownOptions(trips) {
     options.push({
       key: `trip::${t.id}`,
       trip: t,
-      label: [t.trip_code, t.trip_name].filter(Boolean).join(' — '),
+      label: t.trip_name || 'Trip',
       tripIds: [t.id],
     });
   });
@@ -411,41 +412,31 @@ export function ExpenseModal({
             {expenseType === 'Trip' ? (
               <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 12, padding: 12 }}>
                 <span style={{ ...s.colLabel, color: '#0369a1' }}>Pilih Trip</span>
-                <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 8 }}>
-                  <div style={{ position: 'relative', flex: isMobile ? '1 1 auto' : '0 0 220px' }}>
-                    <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                    <input
-                      type="search"
-                      placeholder="Cari nama/kode trip..."
-                      value={tripSearch}
-                      onChange={e => setTripSearch(e.target.value)}
-                      style={{ ...s.input, paddingLeft: 30, fontSize: 12 }}
-                    />
-                  </div>
-                  <select
-                    style={{ ...s.select, flex: 1 }}
-                    value={selectedKey}
-                    onChange={e => {
-                      setSelectedKey(e.target.value);
-                      if (e.target.value) setChangingTrip(false);
-                    }}
-                  >
-                    <option value="">— Pilih Trip ({filteredDropdownOptions.length}) —</option>
-                    {filteredDropdownOptions.map(o => (
-                      <option key={o.key} value={o.key}>{o.label}</option>
-                    ))}
-                  </select>
-                </div>
+                <SearchableSelect
+                  value={selectedKey}
+                  onChange={val => {
+                    setSelectedKey(val);
+                    if (val) setChangingTrip(false);
+                  }}
+                  placeholder={`— Pilih Trip (${dropdownOptions.length}) —`}
+                  searchPlaceholder="Cari nama trip..."
+                  options={dropdownOptions.map(o => ({
+                    value: o.key,
+                    label: o.label,
+                    sub: o.trip?.start_date ? `${o.trip.start_date}${o.trip.trip_type ? ` · ${o.trip.trip_type}` : ''}` : '',
+                  }))}
+                />
               </div>
             ) : (
               <div>
                 <span style={s.colLabel}>Kategori Operasional</span>
-                <select style={s.select} value={operationalCategory} onChange={e => setOperationalCategory(e.target.value)}>
-                  <option value="">— Pilih Kategori —</option>
-                  {OPERATIONAL_CATEGORIES.map(c => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  value={operationalCategory}
+                  onChange={setOperationalCategory}
+                  placeholder="— Pilih Kategori —"
+                  searchPlaceholder="Cari kategori..."
+                  options={OPERATIONAL_CATEGORIES}
+                />
               </div>
             )}
           </div>
@@ -481,15 +472,21 @@ export function ExpenseModal({
                     <Trash2 size={14} />
                   </button>
                 </div>
-                <select style={s.select} value={row.vendor_id} onChange={e => updateVendor(row.id, 'vendor_id', e.target.value)}>
-                  <option value="">— Pilih Vendor —</option>
-                  {vendorOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                </select>
+                <SearchableSelect
+                  value={row.vendor_id}
+                  onChange={val => updateVendor(row.id, 'vendor_id', val)}
+                  placeholder="— Pilih Vendor —"
+                  searchPlaceholder="Cari vendor..."
+                  options={vendorOptions.map(o => ({ value: o.id, label: o.label }))}
+                />
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <select style={s.select} value={row.employee_id} onChange={e => updateVendor(row.id, 'employee_id', e.target.value)}>
-                    <option value="">— Tim (opsional) —</option>
-                    {employeeOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                  </select>
+                  <SearchableSelect
+                    value={row.employee_id}
+                    onChange={val => updateVendor(row.id, 'employee_id', val)}
+                    placeholder="— Tim (opsional) —"
+                    searchPlaceholder="Cari tim..."
+                    options={employeeOptions.map(o => ({ value: o.id, label: o.label }))}
+                  />
                   <div style={{ position: 'relative' }}>
                     <input
                       style={autoPrice && !row._edited ? s.inputReadonly : s.input}
@@ -519,14 +516,20 @@ export function ExpenseModal({
               </div>
             ) : (
               <div key={row.id} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '8px 10px', display: 'grid', gridTemplateColumns: '2fr 1.6fr 1.4fr 1.8fr auto', gap: 8, alignItems: 'center' }}>
-                <select style={s.select} value={row.vendor_id} onChange={e => updateVendor(row.id, 'vendor_id', e.target.value)}>
-                  <option value="">— Pilih Vendor —</option>
-                  {vendorOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                </select>
-                <select style={s.select} value={row.employee_id} onChange={e => updateVendor(row.id, 'employee_id', e.target.value)}>
-                  <option value="">— Pilih Tim —</option>
-                  {employeeOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                </select>
+                <SearchableSelect
+                  value={row.vendor_id}
+                  onChange={val => updateVendor(row.id, 'vendor_id', val)}
+                  placeholder="— Pilih Vendor —"
+                  searchPlaceholder="Cari vendor..."
+                  options={vendorOptions.map(o => ({ value: o.id, label: o.label }))}
+                />
+                <SearchableSelect
+                  value={row.employee_id}
+                  onChange={val => updateVendor(row.id, 'employee_id', val)}
+                  placeholder="— Pilih Tim —"
+                  searchPlaceholder="Cari tim..."
+                  options={employeeOptions.map(o => ({ value: o.id, label: o.label }))}
+                />
                 <div style={{ position: 'relative' }}>
                   <input
                     style={autoPrice && !row._edited ? s.inputReadonly : s.input}
@@ -594,10 +597,13 @@ export function ExpenseModal({
                   </button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <select style={s.select} value={row.expense_category} onChange={e => updateCustom(row.id, 'expense_category', e.target.value)}>
-                    <option value="">— Kategori —</option>
-                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                  <SearchableSelect
+                    value={row.expense_category}
+                    onChange={val => updateCustom(row.id, 'expense_category', val)}
+                    placeholder="— Kategori —"
+                    searchPlaceholder="Cari kategori..."
+                    options={CATEGORIES}
+                  />
                   <input
                     style={s.input}
                     type="text"
@@ -617,10 +623,13 @@ export function ExpenseModal({
               </div>
             ) : (
               <div key={row.id} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '8px 10px', display: 'grid', gridTemplateColumns: '1.5fr 2fr 1.5fr auto', gap: 8, alignItems: 'center' }}>
-                <select style={s.select} value={row.expense_category} onChange={e => updateCustom(row.id, 'expense_category', e.target.value)}>
-                  <option value="">— Kategori —</option>
-                  {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
+                <SearchableSelect
+                  value={row.expense_category}
+                  onChange={val => updateCustom(row.id, 'expense_category', val)}
+                  placeholder="— Kategori —"
+                  searchPlaceholder="Cari kategori..."
+                  options={CATEGORIES}
+                />
                 <input
                   style={s.input}
                   type="text"

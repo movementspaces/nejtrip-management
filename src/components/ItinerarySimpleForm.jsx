@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { TripSelectionModal } from './TripSelectionModal.jsx';
 import { ItineraryBoard, buildTemplateDays, parseNotesToDays, serializeDaysToNotes } from './ItineraryBoard.jsx';
 import { Check, Copy } from 'lucide-react';
+import { SearchableSelect } from './SearchableSelect.jsx';
 
 const BLUE = '#1e9dbf';
 
@@ -259,29 +260,28 @@ export function ItinerarySimpleForm({ trips = [], employees = [], initialTrip = 
                 <span style={{ fontSize: 12, fontWeight: 600, color: '#0f7a96', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                   <Copy size={13} /> Salin dari trip lain:
                 </span>
-                <select
-                  defaultValue=""
-                  onChange={(e) => {
-                    const src = existingItineraries.find(it => it.id === e.target.value);
-                    if (src) {
-                      setDays(parseNotesToDays(src.notes, trip.duration));
-                    }
-                  }}
-                  style={{
-                    background: '#fff', border: '1px solid #bae6fd', borderRadius: 8,
-                    padding: '6px 10px', fontSize: 12, color: '#111827', flex: '1 1 200px', maxWidth: 340,
-                  }}
-                >
-                  <option value="">-- Pilih template itinerary yang sudah ada --</option>
-                  {existingItineraries.map(it => {
-                    const srcTrip = trips.find(t => t.id === it.trip_id);
-                    return (
-                      <option key={it.id} value={it.id}>
-                        {srcTrip ? `${srcTrip.trip_code} - ${srcTrip.trip_name}` : it.activity_title}
-                      </option>
-                    );
-                  })}
-                </select>
+                <div style={{ flex: '1 1 220px', maxWidth: 340 }}>
+                  <SearchableSelect
+                    value=""
+                    clearable={false}
+                    onChange={val => {
+                      const src = existingItineraries.find(it => it.id === val);
+                      if (src) {
+                        setDays(parseNotesToDays(src.notes, trip.duration));
+                      }
+                    }}
+                    placeholder="-- Pilih template itinerary yang sudah ada --"
+                    searchPlaceholder="Cari trip template..."
+                    style={{ minHeight: 34, height: 34, fontSize: 12, borderColor: '#bae6fd' }}
+                    options={existingItineraries.map(it => {
+                      const srcTrip = trips.find(t => t.id === it.trip_id);
+                      return {
+                        value: it.id,
+                        label: srcTrip ? (srcTrip.trip_name || 'Trip') : it.activity_title,
+                      };
+                    })}
+                  />
+                </div>
               </div>
             )}
           </div>

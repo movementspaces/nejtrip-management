@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { money } from '../config.js';
+import { SearchableSelect } from './SearchableSelect.jsx';
 import {
   ChevronRight, Trash2, Edit, Save, Plus, FileText,
   Calendar, Ship, Plane, Compass, SlidersHorizontal, ArrowLeft, Download, Eye, EyeOff,
@@ -32,13 +33,21 @@ const selectStyle = {
 };
 
 function exportCSV(rows, tripLabel) {
-  const headers = 'Trip,Kategori,Vendor,Jumlah,Tanggal,Catatan';
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Trip', 'Tanggal', 'Kategori', 'Vendor', 'Jumlah (Rp)', 'Catatan'].map(esc).join(',');
+  const totalAmount = rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
   const body = rows.map(r =>
-    [tripLabel, r.expense_category, r._vendorName || '', r.amount, r.expense_date, r.notes || '']
-      .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`)
+    [tripLabel, r.expense_date || '-', r.expense_category || '-', r._vendorName || '-', Number(r.amount || 0), r.notes || '-']
+      .map(esc)
       .join(',')
-  ).join('\n');
-  const csv = [headers, body].join('\n');
+  );
+  const metaLines = [
+    esc(`LAPORAN PENGELUARAN - ${String(tripLabel).toUpperCase()}`),
+    esc(`Jumlah Item: ${rows.length} | Diekspor: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`),
+    '',
+  ];
+  const totalRow = ['', '', '', esc('TOTAL PENGELUARAN'), esc(totalAmount), ''].join(',');
+  const csv = '\uFEFF' + [...metaLines, headers, ...body, '', totalRow].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -538,10 +547,14 @@ export function ExpensesPanel({
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                         <input type="text" placeholder="Kategori" value={row.expense_category || ''} onChange={e => updateEditingExpense(idx, 'expense_category', e.target.value)} style={{ minHeight: 36, background: '#fff' }} />
-                        <select value={row.vendor_id || ''} onChange={e => updateEditingExpense(idx, 'vendor_id', e.target.value || null)} style={{ minHeight: 36, background: '#fff' }}>
-                          <option value="">- Vendor -</option>
-                          {(vendors || []).map(v => <option key={v.id} value={v.id}>{v.vendor_name}</option>)}
-                        </select>
+                        <SearchableSelect
+                          value={row.vendor_id || ''}
+                          onChange={val => updateEditingExpense(idx, 'vendor_id', val || null)}
+                          placeholder="- Vendor -"
+                          searchPlaceholder="Cari vendor..."
+                          style={{ minHeight: 36, height: 36, fontSize: 12 }}
+                          options={(vendors || []).map(v => ({ value: v.id, label: v.vendor_name }))}
+                        />
                       </div>
                       <input type="text" placeholder="Catatan..." value={row.notes || ''} onChange={e => updateEditingExpense(idx, 'notes', e.target.value)} style={{ minHeight: 36, background: '#fff' }} />
                     </div>
@@ -565,11 +578,15 @@ export function ExpensesPanel({
                         <tr key={`edit-${row.id}-${idx}`} style={{ background: row._isNew ? '#ecfdf5' : '#fefce8', borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: 8 }}><input type="date" value={row.expense_date || ''} onChange={e => updateEditingExpense(idx, 'expense_date', e.target.value)} style={{ minHeight: 34, background: '#fff' }} /></td>
                           <td style={{ padding: 8 }}><input type="text" placeholder="Kategori" value={row.expense_category || ''} onChange={e => updateEditingExpense(idx, 'expense_category', e.target.value)} style={{ minHeight: 34, background: '#fff' }} /></td>
-                          <td style={{ padding: 8 }}>
-                            <select value={row.vendor_id || ''} onChange={e => updateEditingExpense(idx, 'vendor_id', e.target.value || null)} style={{ minHeight: 34, background: '#fff', width: '100%' }}>
-                              <option value="">- Pilih Vendor -</option>
-                              {(vendors || []).map(v => <option key={v.id} value={v.id}>{v.vendor_name}</option>)}
-                            </select>
+                          <td style={{ padding: 8, minWidth: 160 }}>
+                            <SearchableSelect
+                              value={row.vendor_id || ''}
+                              onChange={val => updateEditingExpense(idx, 'vendor_id', val || null)}
+                              placeholder="- Pilih Vendor -"
+                              searchPlaceholder="Cari vendor..."
+                              style={{ minHeight: 34, height: 34, fontSize: 12 }}
+                              options={(vendors || []).map(v => ({ value: v.id, label: v.vendor_name }))}
+                            />
                           </td>
                           <td style={{ padding: 8 }}><input type="text" placeholder="Catatan" value={row.notes || ''} onChange={e => updateEditingExpense(idx, 'notes', e.target.value)} style={{ minHeight: 34, background: '#fff' }} /></td>
                           <td style={{ padding: 8 }}><input type="text" inputMode="numeric" placeholder="0" value={formatRupiah(row.amount)} onChange={e => updateEditingExpense(idx, 'amount', e.target.value)} style={{ minHeight: 34, fontWeight: 700, color: BLUE, background: '#fff' }} /></td>

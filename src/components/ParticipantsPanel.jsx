@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Download, ChevronRight, ChevronDown, Search, Trash2, Edit, MessageCircle, FileText, Calendar, Ship, Plane, Compass, Clock, SlidersHorizontal, Eye, EyeOff } from 'lucide-react';
-import { displayValue, formatMessageNewParticipant } from '../utils.js';
+import { Download, ChevronRight, ChevronDown, Search, Trash2, Edit, MessageCircle, FileText, Calendar, Ship, Plane, Compass, Clock, SlidersHorizontal, Eye, EyeOff, Printer } from 'lucide-react';
+import { displayValue, formatMessageNewParticipant, extractParticipantExtraField } from '../utils.js';
 import { money } from '../config.js';
 
 const BLUE   = '#1e9dbf';
@@ -890,6 +890,128 @@ export function ParticipantsPanel({
     const availableStatuses = Array.from(new Set(allTripParticipants.map(p => p.participant_status).filter(Boolean)));
     const activeDetailFilterCount = (detailStatusFilter !== '__all__' ? 1 : 0) + (sortField ? 1 : 0);
 
+    const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const handleExportParticipantsExcel = () => {
+      const tripTitle = trip ? `${trip.trip_code ? trip.trip_code + ' - ' : ''}${trip.trip_name}` : 'Peserta Trip';
+      const headers = [
+        'No', 'Kode Booking', 'Nama Lengkap', 'No. KTP / NIK', 'No. WhatsApp', 'Email',
+        'Jenis Kelamin', 'Kota Asal', 'Meeting Point', 'Nama Group', 'Nomer Fins',
+        'Keberangkatan', 'Kepulangan (Add-On)', 'Harga Paket (Rp)',
+        'Nominal DP (Rp)', 'Status Peserta', 'Alergi Makanan', 'Riwayat Penyakit', 'Kontak Darurat',
+      ];
+      let sumPrice = 0;
+      let sumDp = 0;
+      const rows = pList.map((p, idx) => {
+        const price = Number(p.package_price || 0);
+        const dp = Number(p.dp_amount || 0);
+        sumPrice += price;
+        sumDp += dp;
+        return [
+          idx + 1, p.booking_ref || '-', p.full_name || '-', p.id_number ? `'${p.id_number}` : '-',
+          p.phone ? `'${p.phone}` : '-', p.email || '-', p.jenis_kelamin || '-', p.city || '-',
+          p.meeting_point || '-', p.group_name || '-', extractParticipantExtraField(p, 'fins_size') || '-',
+          extractParticipantExtraField(p, 'departure_flight') || '-', extractParticipantExtraField(p, 'return_flight') || '-',
+          price, dp,
+          p.participant_status || '-', p.alergi_makanan || '-', p.medical_history || '-', p.emergency_contact || '-',
+        ].map(escCsv).join(',');
+      });
+      const meta = [
+        escCsv(`DATA PESERTA TRIP - ${tripTitle.toUpperCase()}`),
+        escCsv(`Periode: ${trip?.start_date || '-'} s/d ${trip?.end_date || '-'} | Total Peserta: ${pList.length} | Diekspor: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`),
+        '',
+      ];
+      const totalRow = [
+        '', '', escCsv(`TOTAL (${pList.length} Peserta)`), '', '', '', '', '', '', '', '', '', '',
+        escCsv(sumPrice), escCsv(sumDp), '', '', '', '',
+      ].join(',');
+      const csv = '\uFEFF' + [...meta, headers.map(escCsv).join(','), ...rows, '', totalRow].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = (trip?.trip_code || trip?.trip_name || 'peserta').replace(/[^a-zA-Z0-9_-]/g, '_');
+      a.download = `peserta_${safeName}_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    const handleExportParticipantsPdf = () => {
+      const tripTitle = trip ? `${trip.trip_code ? trip.trip_code + ' — ' : ''}${trip.trip_name}` : 'Data Peserta Trip';
+      const lunasCount = pList.filter(p => p.participant_status === 'Lunas').length;
+      const dpCount = pList.filter(p => p.participant_status === 'DP').length;
+      const rowsHtml = pList.map((p, idx) => `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td style="white-space:nowrap;">${escHtml(p.booking_ref || '-')}</td>
+          <td><b>${escHtml(p.full_name || '-')}</b><br><span style="font-size:10px;color:#64748b;">${escHtml(p.jenis_kelamin || '')}${p.city ? ` · ${escHtml(p.city)}` : ''}</span></td>
+          <td style="white-space:nowrap;">${escHtml(p.id_number || '-')}</td>
+          <td style="white-space:nowrap;">${escHtml(p.phone || '-')}</td>
+          <td>${escHtml(p.meeting_point || '-')}</td>
+          <td>${escHtml(extractParticipantExtraField(p, 'fins_size') || '-')}</td>
+          <td>${escHtml([extractParticipantExtraField(p, 'departure_flight') ? `Berangkat: ${extractParticipantExtraField(p, 'departure_flight')}` : '', extractParticipantExtraField(p, 'return_flight') ? `Pulang (Add-On): ${extractParticipantExtraField(p, 'return_flight')}` : ''].filter(Boolean).join(' · ') || '-')}</td>
+          <td style="text-align:right;white-space:nowrap;">${money.format(Number(p.package_price || 0))}</td>
+          <td style="text-align:center;"><b>${escHtml(p.participant_status || '-')}</b></td>
+          <td>${escHtml([p.alergi_makanan && p.alergi_makanan !== '-' ? `Alergi: ${p.alergi_makanan}` : '', p.group_name ? `Grup: ${p.group_name}` : ''].filter(Boolean).join(' · ') || '-')}</td>
+        </tr>
+      `).join('');
+
+      const html = `<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Data Peserta - ${escHtml(tripTitle)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; font-size: 11px; line-height: 1.4; margin: 0; }
+    h1 { font-size: 16px; margin: 0 0 3px; color: #0f172a; }
+    .sub { font-size: 11.5px; color: #0369a1; font-weight: 700; margin-bottom: 10px; }
+    .stats { display: flex; gap: 12px; margin-bottom: 12px; font-size: 11px; }
+    .stat { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-size: 10px; text-transform: uppercase; color: #334155; }
+    tr { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <h1>Daftar Peserta Trip — ${escHtml(tripTitle)}</h1>
+  <div class="sub">Periode: ${escHtml(trip?.start_date || '-')} s/d ${escHtml(trip?.end_date || '-')} · Dicetak ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+  <div class="stats">
+    <div class="stat">Total Peserta: <b>${pList.length}</b></div>
+    <div class="stat">Lunas: <b style="color:#16a34a;">${lunasCount}</b></div>
+    <div class="stat">DP: <b style="color:#ea580c;">${dpCount}</b></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:28px;text-align:center;">No</th>
+        <th>Kode Booking</th>
+        <th>Nama Lengkap</th>
+        <th>No. KTP / NIK</th>
+        <th>WhatsApp</th>
+        <th>MEPO</th>
+        <th>Fins</th>
+        <th>Penerbangan / Add-On</th>
+        <th style="text-align:right;">Harga Paket</th>
+        <th style="text-align:center;">Status</th>
+        <th>Catatan / Alergi</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml || '<tr><td colspan="11" style="text-align:center;color:#94a3b8;">Belum ada peserta</td></tr>'}</tbody>
+  </table>
+</body>
+</html>`;
+      const win = window.open('', '_blank', 'width=1050,height=720');
+      if (!win) return alert('Popup diblokir browser.');
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 300);
+    };
+
     return (
       <>
       {isMobile && (
@@ -923,6 +1045,24 @@ export function ParticipantsPanel({
                   <Trash2 size={14} /> Hapus ({selectedIds.size})
                 </button>
               )}
+              <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={handleExportParticipantsExcel}
+                  style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, color: '#15803d', padding: '6px 9px', fontSize: 11.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  title="Export Excel (.csv)"
+                >
+                  <Download size={13} /> Excel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportParticipantsPdf}
+                  style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, color: '#1d4ed8', padding: '6px 9px', fontSize: 11.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  title="Cetak / Simpan PDF"
+                >
+                  <Printer size={13} /> PDF
+                </button>
+              </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1084,6 +1224,30 @@ export function ParticipantsPanel({
                 <Trash2 size={16} /> Hapus {selectedIds.size}
               </button>
             )}
+            <button
+              type="button"
+              onClick={handleExportParticipantsExcel}
+              style={{
+                background: '#f0fdf4', border: '1.5px solid #bbf7d0', borderRadius: 9, color: '#15803d',
+                fontSize: 12, fontWeight: 700, height: 36, padding: '0 12px', cursor: 'pointer',
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+              }}
+              title="Export Peserta ke Excel (.csv)"
+            >
+              <Download size={14} /> Excel
+            </button>
+            <button
+              type="button"
+              onClick={handleExportParticipantsPdf}
+              style={{
+                background: '#eff6ff', border: '1.5px solid #bfdbfe', borderRadius: 9, color: '#1d4ed8',
+                fontSize: 12, fontWeight: 700, height: 36, padding: '0 12px', cursor: 'pointer',
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+              }}
+              title="Cetak / Simpan PDF Daftar Peserta"
+            >
+              <Printer size={14} /> PDF
+            </button>
             <button style={s.addBtn} onClick={() => onOpenCreateModal(selectedTripId)} type="button">
               + Tambah Peserta
             </button>

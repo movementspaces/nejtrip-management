@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { GripVertical, Plus, Trash2, ArrowUp, ArrowDown, Calendar, Clock, Eye, EyeOff } from 'lucide-react';
+import { SearchableSelect } from './SearchableSelect.jsx';
 
 const makeId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -201,10 +202,49 @@ export function serializeDaysToNotes(days, includeTeam = true) {
     .join('\n\n');
 }
 
+function formatTimeTyping(raw, prev = '') {
+  // Allow clearing or deleting smoothly (including backspacing past ':')
+  if (raw.length < prev.length) return raw;
+  // If user is typing a range like "08:00 - 10:00", leave '-' intact
+  if (raw.includes('-')) return raw;
+  const cleaned = raw.replace(/\./g, ':').replace(/[^\d:]/g, '');
+  if (/^\d{3,4}$/.test(cleaned)) {
+    const digits = cleaned.slice(0, 4);
+    const hh = digits.slice(0, 2);
+    const mm = digits.slice(2);
+    return mm ? `${hh}:${mm}` : `${hh}:`;
+  }
+  if (/^\d{2}$/.test(cleaned) && !prev.endsWith(':')) {
+    return `${cleaned}:`;
+  }
+  return cleaned.slice(0, 5);
+}
+
+function normalizeTimeBlur(raw) {
+  const s = String(raw || '').trim().replace(/\./g, ':');
+  if (!s) return '';
+  if (s.includes('-')) return s;
+  const digits = s.replace(/\D/g, '');
+  if (!digits) return s;
+  if (digits.length === 1 || digits.length === 2) {
+    const h = Math.min(23, Number(digits));
+    return `${String(h).padStart(2, '0')}:00`;
+  }
+  if (digits.length === 3) {
+    const h = Math.min(23, Number(digits.slice(0, 1)));
+    const m = Math.min(59, Number(digits.slice(1, 3)));
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+  const h = Math.min(23, Number(digits.slice(0, 2)));
+  const m = Math.min(59, Number(digits.slice(2, 4)));
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
 export function ItineraryBoard({ days, onChange, employees = [] }) {
   const [dragItem, setDragItem] = useState(null);
   const [dragOverTarget, setDragOverTarget] = useState(null);
   const [dragDayIndex, setDragDayIndex] = useState(null);
+  const [armedDrag, setArmedDrag] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
   const [pendingPreset, setPendingPreset] = useState(null);
   const [manualTeamIds, setManualTeamIds] = useState({});
@@ -394,7 +434,7 @@ export function ItineraryBoard({ days, onChange, employees = [] }) {
         {days.map((day, dayIdx) => (
           <div
             key={day.id}
-            draggable
+            draggable={armedDrag === `day-${dayIdx}`}
             onDragStart={(e) => {
               if (dragItem) return;
               setDragDayIndex(dayIdx);
@@ -404,11 +444,13 @@ export function ItineraryBoard({ days, onChange, employees = [] }) {
             onDrop={(e) => {
               e.preventDefault();
               handleDropOnDayEnd(dayIdx);
+              setArmedDrag(null);
             }}
             onDragEnd={() => {
               setDragDayIndex(null);
               setDragItem(null);
               setDragOverTarget(null);
+              setArmedDrag(null);
             }}
             style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden' }}
           >
@@ -418,7 +460,12 @@ export function ItineraryBoard({ days, onChange, employees = [] }) {
               padding: '8px 10px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 160 }}>
-                <span style={{ cursor: 'grab', color: '#94a3b8', display: 'flex', flexShrink: 0 }} title="Tarik untuk geser hari">
+                <span
+                  onMouseDown={() => setArmedDrag(`day-${dayIdx}`)}
+                  onMouseUp={() => setArmedDrag(null)}
+                  style={{ cursor: 'grab', color: '#94a3b8', display: 'flex', flexShrink: 0, padding: '4px 2px' }}
+                  title="Tarik untuk geser hari"
+                >
                   <GripVertical size={15} />
                 </span>
                 <input
@@ -479,7 +526,7 @@ export function ItineraryBoard({ days, onChange, employees = [] }) {
                 return (
                   <div
                     key={item.id}
-                    draggable
+                    draggable={armedDrag === `item-${dayIdx}-${itemIdx}`}
                     onDragStart={(e) => {
                       e.stopPropagation();
                       setDragItem({ dayIndex: dayIdx, itemIndex: itemIdx });
@@ -497,10 +544,12 @@ export function ItineraryBoard({ days, onChange, employees = [] }) {
                       e.preventDefault();
                       e.stopPropagation();
                       handleDropOnItem(dayIdx, itemIdx);
+                      setArmedDrag(null);
                     }}
                     onDragEnd={() => {
                       setDragItem(null);
                       setDragOverTarget(null);
+                      setArmedDrag(null);
                     }}
                     style={{
                       display: 'flex',
@@ -513,21 +562,61 @@ export function ItineraryBoard({ days, onChange, employees = [] }) {
                       background: isOver ? '#f0f9ff' : '#f8fafc',
                     }}
                   >
-                    <span style={{ cursor: 'grab', color: '#94a3b8', display: 'flex', flexShrink: 0 }} title="Tarik untuk ubah urutan">
+                    <span
+                      onMouseDown={() => setArmedDrag(`item-${dayIdx}-${itemIdx}`)}
+                      onMouseUp={() => setArmedDrag(null)}
+                      style={{ cursor: 'grab', color: '#94a3b8', display: 'flex', flexShrink: 0, padding: '4px 2px' }}
+                      title="Tarik untuk ubah urutan"
+                    >
                       <GripVertical size={15} />
                     </span>
 
-                    {/* Time input with inline paddingLeft so icon NEVER overlaps */}
-                    <div style={{ position: 'relative', width: 90, flexShrink: 0 }}>
-                      <Clock size={12} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }} />
+                    {/* Time input with auto-format + clickable Clock Picker */}
+                    <div style={{ position: 'relative', width: 96, flexShrink: 0 }}>
+                      <label
+                        title="Pilih jam (Clock Picker)"
+                        style={{
+                          position: 'absolute',
+                          left: 4,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          width: 22,
+                          height: 24,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          color: '#0284c7',
+                        }}
+                      >
+                        <Clock size={13} />
+                        <input
+                          type="time"
+                          value={/^\d{2}:\d{2}$/.test(item.time || '') ? item.time : ''}
+                          onChange={(e) => updateItem(dayIdx, itemIdx, 'time', e.target.value)}
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            opacity: 0,
+                            cursor: 'pointer',
+                            width: '100%',
+                            height: '100%',
+                          }}
+                        />
+                      </label>
                       <input
                         type="text"
+                        inputMode="numeric"
                         value={item.time}
-                        onChange={(e) => updateItem(dayIdx, itemIdx, 'time', e.target.value)}
-                        placeholder="Jam"
+                        onChange={(e) => updateItem(dayIdx, itemIdx, 'time', formatTimeTyping(e.target.value, item.time))}
+                        onBlur={(e) => {
+                          const normalized = normalizeTimeBlur(e.target.value);
+                          if (normalized !== item.time) updateItem(dayIdx, itemIdx, 'time', normalized);
+                        }}
+                        placeholder="08:00"
                         style={{
                           width: '100%',
-                          paddingLeft: 26,
+                          paddingLeft: 28,
                           paddingRight: 6,
                           minHeight: 32,
                           fontSize: 12,
@@ -588,41 +677,33 @@ export function ItineraryBoard({ days, onChange, employees = [] }) {
                         )}
                       </div>
                     ) : (
-                      <select
-                        value={item.team || ''}
-                        onChange={(e) => {
-                          if (e.target.value === '__manual__') {
-                            setManualTeamIds(prev => ({ ...prev, [item.id]: true }));
-                            updateItem(dayIdx, itemIdx, 'team', '');
-                          } else {
-                            updateItem(dayIdx, itemIdx, 'team', e.target.value);
-                          }
-                        }}
-                        style={{
-                          flex: '1 1 135px',
-                          minWidth: 0,
-                          paddingLeft: 8,
-                          paddingRight: 8,
-                          minHeight: 32,
-                          height: 32,
-                          fontSize: 12,
-                          background: '#fff',
-                          border: '1px solid #cbd5e1',
-                          borderRadius: 7,
-                          color: item.team ? '#0f172a' : '#64748b',
-                        }}
-                      >
-                        <option value="">PIC / Tim (opsional)</option>
-                        {employees.map(emp => (
-                          <option key={emp.id} value={emp.full_name}>
-                            {emp.full_name}{emp.position ? ` (${emp.position})` : ''}
-                          </option>
-                        ))}
-                        {item.team && !employees.some(emp => emp.full_name === item.team) && (
-                          <option value={item.team}>{item.team}</option>
-                        )}
-                        <option value="__manual__">+ Ketik manual...</option>
-                      </select>
+                      <div style={{ flex: '1 1 150px', minWidth: 0 }}>
+                        <SearchableSelect
+                          value={item.team || ''}
+                          onChange={val => {
+                            if (val === '__manual__') {
+                              setManualTeamIds(prev => ({ ...prev, [item.id]: true }));
+                              updateItem(dayIdx, itemIdx, 'team', '');
+                            } else {
+                              updateItem(dayIdx, itemIdx, 'team', val);
+                            }
+                          }}
+                          placeholder="PIC / Tim (opsional)"
+                          searchPlaceholder="Cari nama tim..."
+                          style={{ minHeight: 32, height: 32, fontSize: 12 }}
+                          options={[
+                            ...employees.map(emp => ({
+                              value: emp.full_name,
+                              label: emp.full_name,
+                              sub: emp.position || '',
+                            })),
+                            ...(item.team && !employees.some(emp => emp.full_name === item.team)
+                              ? [{ value: item.team, label: item.team }]
+                              : []),
+                            { value: '__manual__', label: '+ Ketik manual...' },
+                          ]}
+                        />
+                      </div>
                     )}
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, marginLeft: 'auto' }}>

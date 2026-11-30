@@ -33,6 +33,7 @@ import { ParticipantEditView } from './components/ParticipantEditView.jsx';
 import { TablePanel }    from './components/TablePanel.jsx';
 import { ParticipantsPanel } from './components/ParticipantsPanel.jsx';
 import { TripFormView }    from './components/TripFormView.jsx';
+import { CashflowPanel }   from './components/CashflowPanel.jsx';
 import { DashboardView, RealtimeClock } from './views/DashboardView.jsx';
 
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
@@ -579,19 +580,47 @@ async function sendRefundCompletedEmail(participant, trip) {
     const refAcc = participant.refund_account || '-';
     const refName = participant.refund_name || '-';
 
-    const userHTML = `
-      <div style="font-family:sans-serif;max-width:550px;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
-        <h2 style="color:#16a34a;margin-top:0;">💸 Refund Dana Telah Ditransfer</h2>
-        <p>Halo <strong>${participant.full_name || ''}</strong>,</p>
-        <p>Dana pengembalian (refund) Anda untuk pesanan <strong>${participant.booking_ref || '-'}</strong> (Trip: <strong>${tripName}</strong>) telah berhasil ditransfer dan diselesaikan oleh tim Nejtrip:</p>
-        <table style="width:100%;border-collapse:collapse;margin:16px 0;background:#f9fafb;padding:12px;border-radius:8px;">
-          <tr><td style="padding:6px 0;color:#6b7280;">Total Nominal DP:</td><td style="font-weight:700;color:#16a34a;">${dpVal}</td></tr>
-          <tr><td style="padding:6px 0;color:#6b7280;">Rekening Tujuan:</td><td style="font-weight:600;">${refBank} - ${refAcc} a.n ${refName}</td></tr>
-        </table>
-        <p>Dana sudah dikirimkan oleh tim keuangan Nejtrip. Terima kasih telah berkoordinasi dengan kami.</p>
-        <p style="margin-top:24px;font-size:13px;color:#6b7280;">Salam hangat,<br><strong>Tim Nejtrip</strong></p>
-      </div>
-    `;
+    const userHTML = `<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;padding:16px 10px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;width:100%;background-color:#ffffff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
+        <tr>
+          <td style="background:linear-gradient(135deg,#16a34a 0%,#15803d 100%);padding:20px 24px;">
+            <span style="display:inline-block;background:rgba(255,255,255,0.2);color:#ffffff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;text-transform:uppercase;">Refund Selesai</span>
+            <h2 style="color:#ffffff;margin:8px 0 0;font-size:19px;font-weight:700;">Dana Refund Telah Ditransfer</h2>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:24px;">
+            <p style="color:#0f172a;font-size:15px;margin:0 0 8px;">Halo <strong>${participant.full_name || ''}</strong>,</p>
+            <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 18px;">
+              Dana pengembalian (refund) Anda untuk pesanan <strong>${participant.booking_ref || '-'}</strong> (Trip: <strong>${tripName}</strong>) telah berhasil ditransfer oleh tim keuangan Nejtrip:
+            </p>
+            <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:18px;">
+              <tr>
+                <td style="padding:10px 14px;color:#64748b;background:#f8fafc;border-bottom:1px solid #e2e8f0;width:36%;">Kode Booking</td>
+                <td style="padding:10px 14px;color:#0f172a;font-weight:700;text-align:right;border-bottom:1px solid #e2e8f0;">${participant.booking_ref || '-'}</td>
+              </tr>
+              <tr>
+                <td style="padding:10px 14px;color:#64748b;background:#f8fafc;border-bottom:1px solid #e2e8f0;">Total Nominal Refund</td>
+                <td style="padding:10px 14px;color:#16a34a;font-weight:800;text-align:right;border-bottom:1px solid #e2e8f0;">${dpVal}</td>
+              </tr>
+              <tr>
+                <td style="padding:10px 14px;color:#64748b;background:#f8fafc;">Rekening Tujuan</td>
+                <td style="padding:10px 14px;color:#0f172a;font-weight:600;text-align:right;">${refBank} - ${refAcc} a.n ${refName}</td>
+              </tr>
+            </table>
+            <p style="color:#64748b;font-size:13px;margin:0;">Terima kasih telah berkoordinasi dengan kami.<br/>Salam hangat,<br/><strong>Tim Nejtrip</strong></p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
 
     // 1. Kirim email ke Peserta (jika ada email)
     if (participant.email && participant.email.trim()) {
@@ -612,18 +641,47 @@ async function sendRefundCompletedEmail(participant, trip) {
     }
 
     // 2. Kirim email konfirmasi ke Admin
-    const adminHTML = `
-      <div style="font-family:sans-serif;max-width:550px;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
-        <h2 style="color:#16a34a;margin-top:0;">✅ Refund Selesai (Batal & Refunded)</h2>
-        <p>Status pengajuan refund untuk pesanan <strong>${participant.booking_ref || '-'}</strong> telah ditandai SELESAI:</p>
-        <ul>
-          <li><strong>Trip:</strong> ${tripName}</li>
-          <li><strong>Pemesan:</strong> ${participant.full_name || '-'} (${participant.phone || '-'})</li>
-          <li><strong>Nominal DP:</strong> ${dpVal}</li>
-          <li><strong>Rekening Refund:</strong> ${refBank} - ${refAcc} a.n ${refName}</li>
-        </ul>
-      </div>
-    `;
+    const adminHTML = `<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;padding:16px 10px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;width:100%;background-color:#ffffff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
+        <tr>
+          <td style="background:linear-gradient(135deg,#0f172a 0%,#16a34a 100%);padding:20px 24px;">
+            <span style="display:inline-block;background:rgba(255,255,255,0.2);color:#ffffff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;text-transform:uppercase;">Batal &amp; Refunded</span>
+            <h2 style="color:#ffffff;margin:8px 0 0;font-size:19px;font-weight:700;">Refund Selesai — ${participant.full_name || '-'}</h2>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:24px;">
+            <p style="color:#475569;font-size:14px;margin:0 0 16px;">Status pengajuan refund untuk pesanan <strong>${participant.booking_ref || '-'}</strong> telah ditandai selesai dan pembayaran di arus kas telah dibersihkan:</p>
+            <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+              <tr>
+                <td style="padding:10px 14px;color:#64748b;background:#f8fafc;border-bottom:1px solid #e2e8f0;width:36%;">Trip</td>
+                <td style="padding:10px 14px;color:#0f172a;font-weight:600;text-align:right;border-bottom:1px solid #e2e8f0;">${tripName}</td>
+              </tr>
+              <tr>
+                <td style="padding:10px 14px;color:#64748b;background:#f8fafc;border-bottom:1px solid #e2e8f0;">Pemesan</td>
+                <td style="padding:10px 14px;color:#0f172a;font-weight:600;text-align:right;border-bottom:1px solid #e2e8f0;">${participant.full_name || '-'} (${participant.phone || '-'})</td>
+              </tr>
+              <tr>
+                <td style="padding:10px 14px;color:#64748b;background:#f8fafc;border-bottom:1px solid #e2e8f0;">Nominal DP</td>
+                <td style="padding:10px 14px;color:#16a34a;font-weight:800;text-align:right;border-bottom:1px solid #e2e8f0;">${dpVal}</td>
+              </tr>
+              <tr>
+                <td style="padding:10px 14px;color:#64748b;background:#f8fafc;">Rekening Refund</td>
+                <td style="padding:10px 14px;color:#0f172a;font-weight:600;text-align:right;">${refBank} - ${refAcc} a.n ${refName}</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
 
     await fetch('https://api.emailjs.com/api/v1.0/email/send', {
       method: 'POST',
@@ -1047,12 +1105,12 @@ function App() {
         const { data: existing } = await supabase.from('payments').select('*').eq('participant_id', data.id);
         console.log('Existing payments:', existing?.length || 0);
         
-        // If status is Isi formulir (unpaid), delete any existing payments
-        if (ps === 'isi formulir' || !ps || ps === '') {
+        // If status is Isi formulir, Batal, or Batal & Refunded, delete any existing payments
+        if (ps === 'isi formulir' || ps === 'batal' || ps === 'batal & refunded' || !ps || ps === '') {
           if (existing?.length > 0) {
             // Delete all payments for this participant
             await supabase.from('payments').delete().eq('participant_id', data.id);
-            console.log('Deleted payments - participant changed to unpaid status');
+            console.log('Deleted payments - participant changed to unpaid/cancelled status');
           }
         }
         // Create/update payment if status is DP or Lunas
@@ -2352,6 +2410,10 @@ function App() {
                       .update({ participant_status: 'Batal & Refunded' })
                       .eq('id', participant.id);
                     if (error) throw error;
+                    await supabase
+                      .from('payments')
+                      .delete()
+                      .eq('participant_id', participant.id);
                     showToast('success', 'Berhasil', 'Status refund diselesaikan & email dikirim');
                     const trip = (records.trips || []).find(t => t.id === participant.trip_id);
                     await sendRefundCompletedEmail(participant, trip);
@@ -2385,6 +2447,14 @@ function App() {
                 defaultFacilities
               });
             }}
+          />
+        ) : activeKey === 'profit_distributions' ? (
+          <CashflowPanel
+            records={records}
+            userRole={userRole}
+            supabase={supabase}
+            onReload={loadAll}
+            onToast={showToast}
           />
         ) : (
           <TablePanel

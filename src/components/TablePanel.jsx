@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Download, Pencil, Trash2, MessageCircle, FileText, ChevronRight, ChevronDown, Calendar, MapPin, Layers, RotateCcw, SlidersHorizontal, Eye, EyeOff } from 'lucide-react';
+import { Download, Pencil, Trash2, MessageCircle, FileText, ChevronRight, ChevronDown, Calendar, MapPin, Layers, RotateCcw, SlidersHorizontal, Eye, EyeOff, Printer } from 'lucide-react';
 import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
 
 const MONTH_NAMES_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -44,17 +44,28 @@ const COLOR_MAP = {
   'Abu': { bg: '#f9fafb', hover: '#f3f4f6' },
 };
 
+function formatExportCell(col, row, relationOptions) {
+  if (col.name === 'mepo_prices' && row.mepo_prices && typeof row.mepo_prices === 'object') {
+    return Object.entries(row.mepo_prices)
+      .map(([k, v]) => `${k}: Rp ${Number(v || 0).toLocaleString('id-ID')}`)
+      .join(' | ');
+  }
+  return displayValue(col, row[col.name], relationOptions, row);
+}
+
 function exportCSV(active, filteredRows, relationOptions) {
-  // Filter out computed columns from export
   const exportColumns = active.columns.filter(col => !col.computed);
-  const headers = exportColumns.map(c => c.label).join(',');
-  const rows = filteredRows.map(row =>
-    exportColumns.map(col => {
-      const v = displayValue(col, row[col.name], relationOptions, row);
-      return `"${String(v).replace(/"/g, '""')}"`;
-    }).join(',')
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['No', ...exportColumns.map(c => c.label)].map(esc).join(',');
+  const rows = filteredRows.map((row, idx) =>
+    [idx + 1, ...exportColumns.map(col => formatExportCell(col, row, relationOptions))].map(esc).join(',')
   );
-  const csv = [headers, ...rows].join('\n');
+  const metaLines = [
+    esc(`LAPORAN ${String(active.title || active.label || active.key).toUpperCase()}`),
+    esc(`Total Data: ${filteredRows.length} | Diekspor: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`),
+    '',
+  ];
+  const csv = '\uFEFF' + [...metaLines, headers, ...rows].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -62,6 +73,50 @@ function exportCSV(active, filteredRows, relationOptions) {
   a.download = `${active.key}_${new Date().toISOString().split('T')[0]}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+function exportTablePDF(active, filteredRows, relationOptions) {
+  const exportColumns = active.columns.filter(col => !col.computed);
+  const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const title = active.title || active.label || active.key;
+  const thHtml = ['No', ...exportColumns.map(c => c.label)].map(h => `<th>${escHtml(h)}</th>`).join('');
+  const rowsHtml = filteredRows.map((row, idx) => {
+    const cells = [idx + 1, ...exportColumns.map(col => formatExportCell(col, row, relationOptions))];
+    return `<tr>${cells.map((c, ci) => `<td style="${ci === 0 ? 'text-align:center;width:28px;' : ''}">${escHtml(c || '-')}</td>`).join('')}</tr>`;
+  }).join('');
+
+  const html = `<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Laporan ${escHtml(title)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; font-size: 10.5px; line-height: 1.4; margin: 0; }
+    h1 { font-size: 16px; margin: 0 0 3px; color: #0f172a; }
+    .sub { font-size: 11.5px; color: #0369a1; font-weight: 700; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-size: 9.5px; text-transform: uppercase; color: #334155; }
+    tr { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <h1>Laporan ${escHtml(title)} — Nejtrip</h1>
+  <div class="sub">Total Data: ${filteredRows.length} · Dicetak ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+  <table>
+    <thead><tr>${thHtml}</tr></thead>
+    <tbody>${rowsHtml || `<tr><td colspan="${exportColumns.length + 1}" style="text-align:center;color:#94a3b8;">Belum ada data</td></tr>`}</tbody>
+  </table>
+</body>
+</html>`;
+  const win = window.open('', '_blank', 'width=1050,height=720');
+  if (!win) return alert('Popup diblokir browser.');
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 300);
 }
 
 const s = {
@@ -721,10 +776,19 @@ export function TablePanel({
                 style={{ ...s.exportBtn, height: 36, padding: '0 10px' }}
                 onClick={() => exportCSV(active, effectiveRows, relationOptions)}
                 type="button"
-                title={`Export ${active.label} ke CSV`}
-                aria-label="Export CSV"
+                title={`Export ${active.label} ke Excel`}
+                aria-label="Export Excel"
               >
                 <Download size={15} />
+              </button>
+              <button
+                style={{ ...s.exportBtn, height: 36, padding: '0 10px', background: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }}
+                onClick={() => exportTablePDF(active, effectiveRows, relationOptions)}
+                type="button"
+                title={`Cetak / PDF ${active.label}`}
+                aria-label="Export PDF"
+              >
+                <Printer size={15} />
               </button>
             </div>
           </div>
@@ -1007,9 +1071,17 @@ export function TablePanel({
             style={s.exportBtn}
             onClick={() => exportCSV(active, effectiveRows, relationOptions)}
             type="button"
-            title={`Export ${active.label} ke CSV`}
+            title={`Export ${active.label} ke Excel (.csv)`}
           >
-            <Download size={16} /> Export
+            <Download size={15} /> Excel
+          </button>
+          <button
+            style={{ ...s.exportBtn, background: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }}
+            onClick={() => exportTablePDF(active, effectiveRows, relationOptions)}
+            type="button"
+            title={`Cetak / Simpan PDF ${active.label}`}
+          >
+            <Printer size={15} /> PDF
           </button>
         </div>
       </div>
