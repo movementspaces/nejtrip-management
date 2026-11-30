@@ -382,24 +382,63 @@ Ditunggu ya, Kak! 🚢
   return encodeURIComponent(message);
 }
 export function formatMessageItineraryUpdate(trip, itineraries) {
-  const itineraryList = itineraries
-    .map((it, idx) => {
-      const cleanNotes = String(it.notes || '').replace(/\s*\[Team:\s*[^\]]+\]/gi, '');
-      return `${idx + 1}. ${cleanNotes}`;
+  const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+  const fmtShort = (dStr) => {
+    if (!dStr) return '';
+    const d = new Date(dStr + 'T00:00:00');
+    if (isNaN(d.getTime())) return dStr;
+    return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+  };
+
+  const sd = trip?.start_date ? new Date(trip.start_date + 'T00:00:00') : null;
+  const ed = trip?.end_date ? new Date(trip.end_date + 'T00:00:00') : null;
+  const periodLine = sd && ed
+    ? `_(${fmtShort(trip.start_date)} – ${fmtShort(trip.end_date)} ${ed.getFullYear()})_`
+    : '';
+
+  const rawNotes = (itineraries || [])
+    .map(it => String(it.notes || '').trim())
+    .filter(Boolean)
+    .join('\n\n');
+
+  // Bersihkan tag [Team: ...] dan rapikan format untuk peserta (versi sederhana)
+  const cleanLines = rawNotes
+    .split('\n')
+    .map(line => line.replace(/\s*\[Team:\s*[^\]]+\]/gi, '').trimEnd())
+    .filter(line => {
+      const lower = line.toLowerCase();
+      // Sembunyikan catatan internal guide/box/boat jika ada di notes
+      if (/^[•\-*]?\s*(lunch\s*(box\s*)?guide|dinner\s*(box\s*)?guide|ambil\s*lunch\s*box\s*guide|boat\s*:)/i.test(lower)) {
+        return false;
+      }
+      return true;
     })
-    .join('\n');
-  const message = `
-*UPDATE ITINERARY - ${trip.trip_name}*
-Halo semua peserta Nejtrip ${trip.trip_name}!
-Berikut adalah itinerary terbaru perjalanan kita:
-${itineraryList}
-*JADWAL*
-• Mulai: ${formatDate(trip.start_date, { format: 'long' })}
-• Selesai: ${formatDate(trip.end_date, { format: 'long' })}
-Mohon konfirmasi bahwa Anda sudah menerima update ini.
-Jika ada pertanyaan atau perubahan, segera hubungi kami!
-Sampai jumpa di lapangan!
-`.trim();
+    .map(line => {
+      const m = line.match(/^(DAY\s*\d+|HARI\s*\d+)(\s*\([^)]*\))?\s*:?$/i);
+      if (m) {
+        return `\n*${m[1].toUpperCase()}${m[2] ? ' ' + m[2].trim() : ''}*`;
+      }
+      return line;
+    })
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  const message = [
+    `*ITINERARY ${(trip?.trip_name || 'NEJTRIP').toUpperCase()}*`,
+    periodLine,
+    '',
+    'Halo Sobat Nejtrip! Berikut jadwal perjalanan kita:',
+    '',
+    cleanLines || '-',
+    '',
+    '_Note: Itinerary sewaktu-waktu dapat berubah menyesuaikan cuaca dan kondisi di lapangan._',
+    'Sampai jumpa di meeting point!',
+  ]
+    .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+    .join('\n')
+    .trim();
+
   return encodeURIComponent(message);
 }
 export function formatMessageGroupUpdate(trip) {

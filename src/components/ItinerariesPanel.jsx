@@ -224,6 +224,19 @@ export function ItinerariesPanel({
     cursor: 'pointer',
   };
 
+  if (rundownTrip) {
+    return (
+      <RundownExportModal
+        isOpen
+        trip={rundownTrip}
+        itineraries={groupedByTrip[rundownTrip.id] || []}
+        participants={participants}
+        employees={employees}
+        onClose={() => setRundownTrip(null)}
+      />
+    );
+  }
+
   return (
     <div style={s.wrapper}>
       {/* Topbar (matching Reservasi) */}
@@ -683,15 +696,6 @@ export function ItinerariesPanel({
           </div>
         </div>
       )}
-
-      <RundownExportModal
-        isOpen={Boolean(rundownTrip)}
-        trip={rundownTrip}
-        itineraries={rundownTrip ? (groupedByTrip[rundownTrip.id] || []) : []}
-        participants={participants}
-        employees={employees}
-        onClose={() => setRundownTrip(null)}
-      />
     </div>
   );
 }

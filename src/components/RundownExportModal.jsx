@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Printer, Plus, Trash2, Users, BedDouble, ClipboardList, Check, UserPlus } from 'lucide-react';
+import {
+  X, Printer, Plus, Trash2, Users, BedDouble, ArrowLeft,
+  Check, UserPlus, Utensils, Anchor, AlertTriangle, Copy, ChevronRight, ChevronLeft,
+} from 'lucide-react';
 import { parseNotesToDays } from './ItineraryBoard.jsx';
+import { formatMessageItineraryUpdate } from '../utils.js';
 
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const DAY_NAMES = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -9,6 +13,14 @@ function fmtFullDate(dateStr) {
   if (!dateStr) return '-';
   const d = new Date(dateStr + 'T00:00:00');
   if (isNaN(d.getTime())) return dateStr;
+  return `${DAY_NAMES[d.getDay()]}, ${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function addDaysStr(dateStr, offset) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  if (isNaN(d.getTime())) return '';
+  d.setDate(d.getDate() + offset);
   return `${DAY_NAMES[d.getDay()]}, ${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
 }
 
@@ -47,8 +59,16 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
     () => (participants || []).filter(p => p.trip_id === trip?.id),
     [participants, trip?.id]
   );
+  const allergyList = useMemo(
+    () => tripParticipants.filter(p => {
+      const a = String(p.alergi_makanan || '').trim();
+      return a && a !== '-' && a.toLowerCase() !== 'tidak ada' && a.toLowerCase() !== 'none';
+    }),
+    [tripParticipants]
+  );
+
   const existingNotes = (itineraries || []).map(it => it.notes).filter(Boolean).join('\n\n');
-  const days = parseNotesToDays(existingNotes, trip?.duration);
+  const days = useMemo(() => parseNotesToDays(existingNotes, trip?.duration), [existingNotes, trip?.duration]);
 
   const [meta, setMeta] = useState({
     tourLeader: '',
@@ -57,16 +77,22 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
     departureNote: '',
     teamMembers: [{ name: '', role: 'Tour Leader (Pemegang Keputusan Lapangan)' }],
     rooms: [normalizeRoom({})],
-    mealPics: [{ pic: '', note: '' }],
+    mealPeriod: '',
+    mealPics: [],
+    dayLogistics: {}, // { [dayIdx]: { boat, lunchGuest, lunchGuide, dinnerGuest, dinnerGuide } }
   });
   const [activeRoomIdx, setActiveRoomIdx] = useState(0);
   const [manualGuestDrafts, setManualGuestDrafts] = useState({});
   const [manualTlMode, setManualTlMode] = useState(false);
+  const [copiedWa, setCopiedWa] = useState(false);
+  const [activeTab, setActiveTab] = useState('tim'); // 'tim' | 'kamar' | 'harian' | 'all'
+  const [activeDayIdx, setActiveDayIdx] = useState(0);
 
   useEffect(() => {
     if (!isOpen || !trip) return;
     setActiveRoomIdx(0);
     setManualGuestDrafts({});
+    setCopiedWa(false);
     const defaultMeta = {
       tourLeader: '',
       fieldTeam: '',
@@ -74,7 +100,9 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
       departureNote: trip.end_date ? `${fmtFullDate(trip.end_date)} – Menuju pelabuhan 09.00, kapal berangkat 11.00` : '',
       teamMembers: [{ name: '', role: 'Tour Leader (Pemegang Keputusan Lapangan)' }],
       rooms: [normalizeRoom({})],
-      mealPics: [{ pic: '', note: '' }],
+      mealPeriod: trip.start_date ? `${fmtFullDate(trip.start_date)}` : '',
+      mealPics: [],
+      dayLogistics: {},
     };
 
     try {
@@ -91,6 +119,7 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
           teamMembers: Array.isArray(parsed.teamMembers) && parsed.teamMembers.length > 0
             ? parsed.teamMembers
             : defaultMeta.teamMembers,
+          dayLogistics: parsed.dayLogistics || {},
         });
         const isSavedTlInEmployees = (employees || []).some(e => e.full_name === parsed.tourLeader);
         setManualTlMode(Boolean(parsed.tourLeader && !isSavedTlInEmployees));
@@ -111,7 +140,6 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
     } catch (e) {}
   }, [meta, isOpen, storageKey]);
 
-  // Map each assigned guest name -> room label for quick lookup
   const guestRoomMap = useMemo(() => {
     const map = {};
     (meta.rooms || []).forEach((rm, idx) => {
@@ -129,6 +157,24 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
     [tripParticipants, guestRoomMap]
   );
 
+  // Auto-calculate PIC Makan summary grouped by PIC + Hotel from rooms
+  const autoMealPics = useMemo(() => {
+    const byPic = {};
+    (meta.rooms || []).forEach(rm => {
+      const pic = (rm.pic || '').trim() || 'Belum ditentukan';
+      const hotel = (rm.hotel || '').trim() || 'Penginapan';
+      const cnt = Number(rm.count) || (rm.guestList ? rm.guestList.length : 0);
+      if (!rm.hotel && cnt === 0) return;
+      if (!byPic[pic]) byPic[pic] = { hotels: new Set(), total: 0 };
+      byPic[pic].hotels.add(hotel);
+      byPic[pic].total += cnt;
+    });
+    return Object.entries(byPic).map(([pic, info]) => ({
+      pic,
+      note: `${Array.from(info.hotels).join(' & ')} (${info.total} Tamu)`,
+    }));
+  }, [meta.rooms]);
+
   if (!isOpen || !trip) return null;
 
   const periodStr = trip.start_date && trip.end_date
@@ -136,6 +182,7 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
     : (trip.duration || '-');
 
   const fieldTeamList = splitNames(meta.fieldTeam);
+  const teamCount = (meta.teamMembers || []).filter(t => (t.name || '').trim()).length;
 
   const handleSelectTourLeader = (value) => {
     if (value === '__manual__') {
@@ -177,29 +224,22 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
         if (!nextMembers.some(tm => tm.name === name)) {
           nextMembers.push({ name, role: emp.position || 'Tim Lapangan' });
         }
-      } else {
-        // Only remove from teamMembers if not the Tour Leader
-        if (name !== m.tourLeader) {
-          nextMembers = nextMembers.filter(tm => tm.name !== name);
-          if (nextMembers.length === 0) {
-            nextMembers = [{ name: m.tourLeader || '', role: 'Tour Leader (Pemegang Keputusan Lapangan)' }];
-          }
+      } else if (name !== m.tourLeader) {
+        nextMembers = nextMembers.filter(tm => tm.name !== name);
+        if (nextMembers.length === 0) {
+          nextMembers = [{ name: m.tourLeader || '', role: 'Tour Leader (Pemegang Keputusan Lapangan)' }];
         }
       }
-      return {
-        ...m,
-        fieldTeam: nextFieldList.join(', '),
-        teamMembers: nextMembers,
-      };
+      return { ...m, fieldTeam: nextFieldList.join(', '), teamMembers: nextMembers };
     });
   };
 
   const addGuestToRoom = (roomIdx, guestName) => {
     const clean = (guestName || '').trim();
     if (!clean) return;
-    setMeta(m => {
-      const nextRooms = (m.rooms || []).map((rm, idx) => {
-        // Remove from other rooms so a participant isn't duplicated across rooms
+    setMeta(m => ({
+      ...m,
+      rooms: (m.rooms || []).map((rm, idx) => {
         const filtered = (rm.guestList || []).filter(g => g !== clean);
         const nextList = idx === roomIdx ? [...filtered, clean] : filtered;
         return {
@@ -208,14 +248,14 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
           guests: nextList.join(', '),
           count: nextList.length > 0 ? String(nextList.length) : '',
         };
-      });
-      return { ...m, rooms: nextRooms };
-    });
+      }),
+    }));
   };
 
   const removeGuestFromRoom = (roomIdx, guestName) => {
-    setMeta(m => {
-      const nextRooms = (m.rooms || []).map((rm, idx) => {
+    setMeta(m => ({
+      ...m,
+      rooms: (m.rooms || []).map((rm, idx) => {
         if (idx !== roomIdx) return rm;
         const nextList = (rm.guestList || []).filter(g => g !== guestName);
         return {
@@ -224,14 +264,44 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
           guests: nextList.join(', '),
           count: nextList.length > 0 ? String(nextList.length) : '',
         };
-      });
-      return { ...m, rooms: nextRooms };
-    });
+      }),
+    }));
+  };
+
+  const updateDayLog = (dayIdx, field, val) => {
+    setMeta(m => ({
+      ...m,
+      dayLogistics: {
+        ...(m.dayLogistics || {}),
+        [dayIdx]: {
+          ...((m.dayLogistics || {})[dayIdx] || {}),
+          [field]: val,
+        },
+      },
+    }));
+  };
+
+  const handleCopyWaParticipant = async () => {
+    const encoded = formatMessageItineraryUpdate(trip, itineraries);
+    const decoded = decodeURIComponent(encoded);
+    try {
+      await navigator.clipboard.writeText(decoded);
+      setCopiedWa(true);
+      setTimeout(() => setCopiedWa(false), 2500);
+    } catch (e) {
+      alert('Gagal menyalin ke clipboard.');
+    }
   };
 
   const handlePrintPdf = () => {
     const dayBlocksHtml = days.map((day, idx) => {
-      const rowsHtml = (day.items || [])
+      const log = (meta.dayLogistics || {})[idx] || {};
+      const dayDateStr = trip.start_date ? addDaysStr(trip.start_date, idx) : '';
+      const heading = dayDateStr
+        ? `${day.title || `Day ${idx + 1}`} – ${dayDateStr}`
+        : (day.title || `Day ${idx + 1}`);
+
+      const itemRows = (day.items || [])
         .filter(it => it.text || it.time)
         .map(it => `
           <tr>
@@ -240,11 +310,20 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
             <td style="width:30%;">${escapeHtml(it.team || '-')}</td>
           </tr>
         `).join('');
+
+      const mealLogRows = [
+        log.lunchGuest ? `<tr><td>11.00/11.30</td><td><b>Lunch Box Tamu (Siang)</b></td><td>${escapeHtml(log.lunchGuest)}</td></tr>` : '',
+        log.lunchGuide ? `<tr><td>11.00/11.30</td><td><b>Lunch Box Guide (Siang)</b></td><td>${escapeHtml(log.lunchGuide)}</td></tr>` : '',
+        log.dinnerGuest ? `<tr><td>19.30</td><td><b>Dinner Box Tamu (Malam)</b></td><td>${escapeHtml(log.dinnerGuest)}</td></tr>` : '',
+        log.dinnerGuide ? `<tr><td>19.30</td><td><b>Dinner Guide (Malam)</b></td><td>${escapeHtml(log.dinnerGuide)}</td></tr>` : '',
+        log.boat ? `<tr style="background:#e0f2fe;"><td></td><td><b>BOAT</b></td><td><b>${escapeHtml(log.boat)}</b></td></tr>` : '',
+      ].filter(Boolean).join('');
+
       return `
-        <h3 style="margin:14px 0 6px;font-size:13px;color:#0c4a6e;">${escapeHtml(day.title || `Day ${idx + 1}`)}</h3>
+        <h3 style="margin:14px 0 6px;font-size:13px;color:#0c4a6e;">${escapeHtml(heading)}</h3>
         <table>
-          <thead><tr><th>Waktu</th><th>Kegiatan</th><th>Team</th></tr></thead>
-          <tbody>${rowsHtml || '<tr><td colspan="3" style="text-align:center;color:#94a3b8;">Belum ada kegiatan</td></tr>'}</tbody>
+          <thead><tr><th>Waktu</th><th>Kegiatan</th><th>Team / Keterangan</th></tr></thead>
+          <tbody>${(itemRows + mealLogRows) || '<tr><td colspan="3" style="text-align:center;color:#94a3b8;">Belum ada kegiatan</td></tr>'}</tbody>
         </table>
       `;
     }).join('');
@@ -261,9 +340,16 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
         return `<tr><td>${escapeHtml(r.hotel)}</td><td>${escapeHtml(r.roomNo)}</td><td>${escapeHtml(guestStr)}</td><td style="text-align:center;">${escapeHtml(cnt)}</td><td>${escapeHtml(r.pic)}</td></tr>`;
       }).join('');
 
-    const mealRows = (meta.mealPics || [])
+    const effectiveMeals = (meta.mealPics && meta.mealPics.length > 0) ? meta.mealPics : autoMealPics;
+    const mealRows = effectiveMeals
       .filter(m => m.pic || m.note)
       .map(m => `<tr><td>${escapeHtml(m.pic)}</td><td>${escapeHtml(m.note)}</td></tr>`).join('');
+
+    const allergyHtml = allergyList.length > 0
+      ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:8px 10px;border-radius:6px;margin-bottom:10px;font-size:11.5px;">
+          <b>Catatan Alergi Tamu:</b> ${allergyList.map(p => `${escapeHtml(p.full_name)} (${escapeHtml(p.alergi_makanan)})`).join(', ')}
+        </div>`
+      : '';
 
     const html = `<!doctype html>
 <html lang="id">
@@ -302,6 +388,7 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
       <tr><th>Kepulangan</th><td>${escapeHtml(meta.departureNote || '-')}</td></tr>
     </tbody>
   </table>
+  ${allergyHtml}
 
   ${teamRows ? `
     <h2>2. Susunan Tim</h2>
@@ -320,7 +407,7 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
   ` : ''}
 
   ${mealRows ? `
-    <h2>4. PIC Makan</h2>
+    <h2>4. PIC Makan ${meta.mealPeriod ? `(${escapeHtml(meta.mealPeriod)})` : ''}</h2>
     <table>
       <thead><tr><th style="width:30%;">PIC</th><th>Penginapan &amp; Jumlah Tamu</th></tr></thead>
       <tbody>${mealRows}</tbody>
@@ -330,18 +417,28 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
   <h2>5. Rundown per Hari</h2>
   ${dayBlocksHtml}
 
-  <h2>6. Tugas Tour Leader &amp; Ketentuan Tim</h2>
+  <h2>6. Tugas Tour Leader (${escapeHtml(meta.tourLeader || 'Tour Leader')})</h2>
   <ul>
     <li>Mengoordinasikan dan mengawasi kinerja seluruh divisi selama trip.</li>
-    <li>Memastikan seluruh program berjalan lancar sesuai itinerary &amp; kebutuhan konsumsi terpenuhi.</li>
-    <li>Mengawasi dan menjaga aset Nejtrip serta melaporkan kondisi akhir hari.</li>
-    <li>Instruksi final dan perubahan jadwal di lapangan bersumber satu pintu dari Tour Leader.</li>
-    <li>Setiap kendala di lapangan segera dilaporkan ke Tour Leader untuk diputuskan bersama.</li>
+    <li>Memastikan seluruh program berjalan lancar sesuai itinerary.</li>
+    <li>Memastikan konsumsi peserta dan guide terpenuhi.</li>
+    <li>Mengawasi dan menjaga aset Nejtrip.</li>
+    <li>Membuat laporan seluruh kegiatan open trip dari awal sampai akhir.</li>
+    <li>Semua dilaporkan 1 pintu ke Founder, koordinasi langsung via chat.</li>
   </ul>
 
-  <h2>7. Laporan Harian ke Founder</h2>
+  <h2>7. Ketentuan untuk Seluruh Tim</h2>
+  <ol>
+    <li>Instruksi final bersumber dari Tour Leader (satu pintu), karena sudah dikoordinasikan dengan Founder.</li>
+    <li>Perubahan jadwal atau tugas hanya atas persetujuan Tour Leader.</li>
+    <li>Setiap kendala di lapangan dilaporkan segera ke Tour Leader, bukan diputuskan sendiri.</li>
+    <li>Aset Nejtrip dijaga dan dilaporkan kondisinya setiap akhir hari.</li>
+    <li>Tim hadir tepat waktu pada agenda wajib: makan malam Day 4 dan kepulangan Day 5.</li>
+  </ol>
+
+  <h2>8. Laporan Harian ke Founder</h2>
   <div class="cash-box">
-    <div><b>Pengeluaran Dana Cash ${escapeHtml(trip.trip_name)}</b> — PIC: ${escapeHtml(meta.tourLeader || '__________')}</div>
+    <div><b>Pengeluaran Dana Cash ${escapeHtml(trip.trip_name)}</b> — PIC: <b>${escapeHtml(meta.tourLeader || '__________')}</b></div>
     <div style="margin-top:8px;">
       ${days.map((d, i) => `<div>DAY ${i + 1} : ___________________________________________</div>`).join('')}
       <div style="margin-top:6px;"><b>Total Kembali : ___________________________________</b></div>
@@ -363,40 +460,109 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(3px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 1000,
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          background: '#fff', borderRadius: 16, maxWidth: 780, width: '100%', maxHeight: '92dvh',
-          display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 24px 60px rgba(0,0,0,0.22)',
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #e2e8f0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ClipboardList size={18} color="#0284c7" />
-            <div>
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Rundown &amp; Laporan Tour Leader</h3>
-              <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>{trip.trip_name} · {tripParticipants.length} Peserta</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} style={{ background: '#f1f5f9', border: 0, borderRadius: 8, width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569' }}>
-            <X size={18} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 960, margin: '0 auto', width: '100%' }}>
+      {/* Top Action Bar */}
+      <div style={{
+        background: '#fff', border: '1.5px solid #e2eaed', borderRadius: 16, padding: '12px 16px',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10,
+        boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: 9,
+              color: '#334155', fontSize: 13, fontWeight: 700, minHeight: 36, padding: '0 12px',
+              display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexShrink: 0,
+            }}
+          >
+            <ArrowLeft size={15} /> Kembali
           </button>
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
+              Rundown &amp; Laporan Tour Leader
+            </h2>
+            <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>
+              {trip.trip_name} · {tripParticipants.length} Peserta · {teamCount} Tim
+            </p>
+          </div>
         </div>
 
-        <datalist id="rundown-employees-list">
-          {(employees || []).map(emp => (
-            <option key={emp.id} value={emp.full_name} />
-          ))}
-        </datalist>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={handleCopyWaParticipant}
+            style={{
+              background: copiedWa ? '#dcfce7' : '#f0fdf4',
+              border: `1px solid ${copiedWa ? '#86efac' : '#bbf7d0'}`,
+              borderRadius: 9, padding: '8px 12px', fontSize: 12, fontWeight: 700,
+              color: '#15803d', display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer',
+            }}
+          >
+            {copiedWa ? <Check size={14} /> : <Copy size={14} />}
+            {copiedWa ? 'Tersalin (WA)' : 'Salin WA Peserta'}
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintPdf}
+            style={{
+              background: '#0284c7', border: 0, borderRadius: 9, padding: '8px 14px',
+              fontSize: 12.5, fontWeight: 700, color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(2,132,199,0.22)',
+            }}
+          >
+            <Printer size={15} /> Cetak / PDF (TL)
+          </button>
+        </div>
+      </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {allergyList.length > 0 && (
+        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: '#991b1b' }}>
+          <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+          <span>
+            <b>Catatan Alergi Tamu ({allergyList.length}):</b>{' '}
+            {allergyList.map(p => `${p.full_name} (${p.alergi_makanan})`).join(', ')}
+          </span>
+        </div>
+      )}
+
+      {/* Navigation Tabs */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#fff', border: '1.5px solid #e2eaed', borderRadius: 14, padding: 8 }}>
+        {[
+          { id: 'tim', label: '1. Tim & Ringkasan' },
+          { id: 'kamar', label: `2. Kamar (${meta.rooms.length})` },
+          { id: 'harian', label: `3. Makan & Boat (${days.length} Hari)` },
+        ].map(tab => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                flex: '1 1 auto', minHeight: 36, padding: '6px 12px', borderRadius: 9,
+                fontSize: 12.5, fontWeight: 700, cursor: 'pointer', border: 0,
+                background: active ? '#0284c7' : '#f1f5f9',
+                color: active ? '#fff' : '#475569',
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <datalist id="rundown-employees-list">
+        {(employees || []).map(emp => (
+          <option key={emp.id} value={emp.full_name} />
+        ))}
+      </datalist>
+
+      {/* Section 1 & 2: Tim & Ringkasan */}
+      {activeTab === 'tim' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+
           {/* 1. Ringkasan */}
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: '#0369a1', marginBottom: 10 }}>1. Ringkasan Trip &amp; TL</div>
@@ -539,9 +705,12 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
               ))}
             </div>
           </div>
+        </div>
+      )}
 
-          {/* 3. Penginapan & Pembagian Kamar */}
-          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14 }}>
+      {/* Section 3: Penginapan & Pembagian Kamar */}
+      {activeTab === 'kamar' && (
+        <div style={{ background: '#fff', border: '1.5px solid #e2eaed', borderRadius: 14, padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: '#0369a1', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <BedDouble size={14} /> 3. Penginapan &amp; Pembagian Kamar
@@ -582,11 +751,8 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
                         key={p.id}
                         type="button"
                         onClick={() => {
-                          if (assigned) {
-                            setActiveRoomIdx(assigned.idx);
-                          } else {
-                            addGuestToRoom(activeRoomIdx, cleanName);
-                          }
+                          if (assigned) setActiveRoomIdx(assigned.idx);
+                          else addGuestToRoom(activeRoomIdx, cleanName);
                         }}
                         title={assigned ? `Sudah di ${assigned.label} (klik untuk fokus kamar)` : `Masukkan ke kamar aktif`}
                         style={{
@@ -647,7 +813,6 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
                       )}
                     </div>
 
-                    {/* Penghuni Kamar Chips + Dropdown */}
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingTop: 4, borderTop: '1px dashed #e2e8f0' }}>
                       {(rm.guestList || []).map(gName => (
                         <span
@@ -724,17 +889,160 @@ export function RundownExportModal({ isOpen, trip, itineraries = [], participant
                 );
               })}
             </div>
+
+            {autoMealPics.length > 0 && (
+              <div style={{ marginTop: 10, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 9, padding: '8px 10px', fontSize: 11.5, color: '#166534' }}>
+                <b>PIC Makan (Otomatis dari Kamar):</b>{' '}
+                {autoMealPics.map(m => `${m.pic}: ${m.note}`).join(' · ')}
+              </div>
+            )}
+          </div>
+      )}
+
+      {/* Section 4: Detail Jadwal Makan & Boat per Hari (Khusus TL) */}
+      {activeTab === 'harian' && (
+        <div style={{ background: '#fff', border: '1.5px solid #e2eaed', borderRadius: 14, padding: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#0369a1', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Utensils size={15} /> 4. Detail Makan &amp; Boat per Hari (Khusus Tour Leader)
+            </span>
+            <span style={{ fontSize: 11, color: '#64748b' }}>
+              Tidak ikut terkirim ke WA peserta
+            </span>
+          </div>
+
+          {activeTab === 'harian' && days.length > 1 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+              {days.map((d, i) => (
+                <button
+                  key={d.id || i}
+                  type="button"
+                  onClick={() => setActiveDayIdx(i)}
+                  style={{
+                    padding: '5px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                    border: activeDayIdx === i ? '1px solid #0284c7' : '1px solid #cbd5e1',
+                    background: activeDayIdx === i ? '#e0f2fe' : '#f8fafc',
+                    color: activeDayIdx === i ? '#0369a1' : '#475569',
+                  }}
+                >
+                  {d.title || `DAY ${i + 1}`}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {days.map((day, idx) => {
+              if (activeTab === 'harian' && idx !== activeDayIdx) return null;
+              const log = (meta.dayLogistics || {})[idx] || {};
+              const dayDateStr = trip.start_date ? addDaysStr(trip.start_date, idx) : '';
+              return (
+                <div key={day.id || idx} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+                      {day.title || `DAY ${idx + 1}`}{dayDateStr ? ` · ${dayDateStr}` : ''}
+                    </span>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <Anchor size={14} color="#0284c7" />
+                      <input
+                        type="text"
+                        placeholder="Nama Boat (misal: PEPEN)"
+                        value={log.boat || ''}
+                        onChange={e => updateDayLog(idx, 'boat', e.target.value)}
+                        style={{ height: 34, minHeight: 34, width: 190, fontSize: 12, background: '#fff' }}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 8 }}>
+                    <label style={{ fontSize: 11.5, fontWeight: 600, color: '#475569', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      Lunch Tamu (Siang)
+                      <input
+                        type="text"
+                        placeholder={`Contoh: ${tripParticipants.length || 27} box Delfika`}
+                        value={log.lunchGuest || ''}
+                        onChange={e => updateDayLog(idx, 'lunchGuest', e.target.value)}
+                        style={{ minHeight: 36, fontSize: 12, background: '#fff' }}
+                      />
+                    </label>
+                    <label style={{ fontSize: 11.5, fontWeight: 600, color: '#475569', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      Lunch Guide (Siang)
+                      <input
+                        type="text"
+                        placeholder={`Contoh: ${teamCount || 6} box Delfika`}
+                        value={log.lunchGuide || ''}
+                        onChange={e => updateDayLog(idx, 'lunchGuide', e.target.value)}
+                        style={{ minHeight: 36, fontSize: 12, background: '#fff' }}
+                      />
+                    </label>
+                    <label style={{ fontSize: 11.5, fontWeight: 600, color: '#475569', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      Dinner Tamu (Malam)
+                      <input
+                        type="text"
+                        placeholder={`Contoh: ${tripParticipants.length || 27} box Delfika`}
+                        value={log.dinnerGuest || ''}
+                        onChange={e => updateDayLog(idx, 'dinnerGuest', e.target.value)}
+                        style={{ minHeight: 36, fontSize: 12, background: '#fff' }}
+                      />
+                    </label>
+                    <label style={{ fontSize: 11.5, fontWeight: 600, color: '#475569', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      Dinner Guide (Malam)
+                      <input
+                        type="text"
+                        placeholder={`Contoh: ${teamCount || 6} box Delfika`}
+                        value={log.dinnerGuide || ''}
+                        onChange={e => updateDayLog(idx, 'dinnerGuide', e.target.value)}
+                        style={{ minHeight: 36, fontSize: 12, background: '#fff' }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, padding: '12px 18px', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
-          <button type="button" onClick={onClose} style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: '8px 14px', fontSize: 13, fontWeight: 600, color: '#334155' }}>
-            Tutup
+      {/* Bottom Step Navigation */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <button
+          type="button"
+          onClick={() => setActiveTab(activeTab === 'harian' ? 'kamar' : 'tim')}
+          disabled={activeTab === 'tim'}
+          style={{
+            background: '#fff', border: '1px solid #cbd5e1', borderRadius: 9, padding: '8px 14px',
+            fontSize: 12.5, fontWeight: 700, color: '#334155', opacity: activeTab === 'tim' ? 0.4 : 1,
+            display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer',
+          }}
+        >
+          <ChevronLeft size={14} /> Sebelumnya
+        </button>
+
+        {activeTab !== 'harian' ? (
+          <button
+            type="button"
+            onClick={() => setActiveTab(activeTab === 'tim' ? 'kamar' : 'harian')}
+            style={{
+              background: '#0284c7', border: 0, borderRadius: 9, padding: '8px 16px',
+              fontSize: 12.5, fontWeight: 700, color: '#fff',
+              display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer',
+            }}
+          >
+            Berikutnya <ChevronRight size={14} />
           </button>
-          <button type="button" onClick={handlePrintPdf} style={{ background: '#0284c7', border: 0, borderRadius: 8, padding: '8px 16px', fontSize: 13, fontWeight: 700, color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Printer size={15} /> Cetak / Simpan PDF
+        ) : (
+          <button
+            type="button"
+            onClick={handlePrintPdf}
+            style={{
+              background: '#0284c7', border: 0, borderRadius: 9, padding: '8px 16px',
+              fontSize: 12.5, fontWeight: 700, color: '#fff',
+              display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer',
+            }}
+          >
+            <Printer size={14} /> Cetak / Simpan PDF (TL)
           </button>
-        </div>
+        )}
       </div>
     </div>
   );
