@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Download, Pencil, Trash2, MessageCircle, FileText, ChevronRight, ChevronDown, Calendar, MapPin, Layers, RotateCcw, SlidersHorizontal, Eye, EyeOff, Printer } from 'lucide-react';
-import { displayValue, toWhatsAppUrl, formatMessageNewParticipant } from '../utils.js';
+import { displayValue, toWhatsAppUrl, formatMessageNewParticipant, exportStyledExcel } from '../utils.js';
 
 const MONTH_NAMES_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
@@ -55,24 +55,33 @@ function formatExportCell(col, row, relationOptions) {
 
 function exportCSV(active, filteredRows, relationOptions) {
   const exportColumns = active.columns.filter(col => !col.computed);
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const headers = ['No', ...exportColumns.map(c => c.label)].map(esc).join(',');
-  const rows = filteredRows.map((row, idx) =>
-    [idx + 1, ...exportColumns.map(col => formatExportCell(col, row, relationOptions))].map(esc).join(',')
-  );
-  const metaLines = [
-    esc(`LAPORAN ${String(active.title || active.label || active.key).toUpperCase()}`),
-    esc(`Total Data: ${filteredRows.length} | Diekspor: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`),
-    '',
-  ];
-  const csv = '\uFEFF' + [...metaLines, headers, ...rows].join('\r\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${active.key}_${new Date().toISOString().split('T')[0]}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const headers = ['No', ...exportColumns.map(c => c.label)];
+  const currencyCols = [];
+  const textCols = [];
+  exportColumns.forEach((col, i) => {
+    const colIdx = i + 1;
+    if (col.type === 'currency') currencyCols.push(colIdx);
+    if (['phone', 'id_number', 'booking_ref', 'bank_account', 'refund_account'].includes(col.name)) textCols.push(colIdx);
+  });
+  const rows = filteredRows.map((row, idx) => [
+    idx + 1,
+    ...exportColumns.map(col => (
+      col.type === 'currency'
+        ? Number(row[col.name] || 0)
+        : formatExportCell(col, row, relationOptions)
+    )),
+  ]);
+  exportStyledExcel({
+    filename: `${active.key}_${new Date().toISOString().split('T')[0]}.xls`,
+    sheetName: String(active.label || active.key || 'Data').slice(0, 30),
+    title: `LAPORAN ${String(active.title || active.label || active.key).toUpperCase()}`,
+    subtitle: `Total Data: ${filteredRows.length}`,
+    headers,
+    rows,
+    currencyCols,
+    textCols,
+    centerCols: [0],
+  });
 }
 
 function exportTablePDF(active, filteredRows, relationOptions) {

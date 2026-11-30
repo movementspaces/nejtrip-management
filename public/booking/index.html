@@ -2494,12 +2494,13 @@
       const isGroup = state.bookingType === 'group';
       const isOpen = !isGroup || state.activePersonIndex === i;
       const isComplete = Boolean(p.full_name?.trim() && p.id_number?.trim() && p.phone?.trim() && p.jenis_kelamin && (state.registrantIndex !== i || p.email?.trim()));
-      const hasOptionalFilled = Boolean(p.city || p.emergency_contact || p.alergi_makanan || p.medical_history || p.instagram || p.fins_size || p.return_flight || p.return_flight_note);
-      const showOptional = state.showOptionalByPerson[i] ?? hasOptionalFilled;
-      const nikLen = (p.id_number || '').length;
       const autoDeparture = (state.selectedTrip?.trip_type && state.selectedTrip.trip_type !== '__all__'
         ? state.selectedTrip.trip_type
         : (state.transport && state.transport !== '__all__' ? state.transport : '')) || 'Sesuai Trip';
+      const isPelniTrip = autoDeparture.toLowerCase().includes('pelni');
+      const hasOptionalFilled = Boolean(p.city || p.emergency_contact || p.alergi_makanan || p.medical_history || p.instagram || p.fins_size || (isPelniTrip && (p.return_flight || p.return_flight_note)));
+      const showOptional = state.showOptionalByPerson[i] ?? hasOptionalFilled;
+      const nikLen = (p.id_number || '').length;
 
       return `
     <div class="participant-block" id="person-block-${i}" style="border-color:${isOpen ? 'var(--blue-mid)' : 'var(--gray-200)'};">
@@ -2571,7 +2572,7 @@
         </div>
 
         <button type="button" class="optional-toggle" onclick="toggleOptional(${i})">
-          <span>Info Tambahan (Kota Asal, Fins, Kepulangan, Alergi, IG)</span>
+          <span>Info Tambahan (Kota Asal, Fins${isPelniTrip ? ', Kepulangan' : ''}, Alergi, IG)</span>
           <span>${showOptional ? 'Tutup ▲' : 'Isi (Opsional) ▼'}</span>
         </button>
 
@@ -2620,8 +2621,9 @@
               <div style="font-size:11px;color:var(--gray-500);margin-top:4px;">Otomatis sesuai transport trip (${autoDeparture})</div>
             </div>
           </div>
+          ${isPelniTrip ? `
           <div class="field-group">
-            <label class="field-label">Kepulangan Peserta (Request / Add-On)</label>
+            <label class="field-label">Kepulangan Peserta (Khusus Pelni — Request / Add-On)</label>
             <select class="field-input" id="p${i}_return_flight" onchange="updatePerson(${i},'return_flight',this.value)"
               style="cursor:pointer;background-color:#fff">
               <option value="" ${!p.return_flight ? 'selected' : ''}>Sesuai Trip (Include — ${autoDeparture})</option>
@@ -2637,6 +2639,7 @@
               * Jika ingin menggunakan pesawat pulangnya, booking pesawat jauh-jauh hari.
             </div>
           </div>
+          ` : ''}
           <div class="field-group">
             <label class="field-label">Username Instagram</label>
             <div style="position:relative">
@@ -3175,10 +3178,11 @@
         const autoDeparture = (state.selectedTrip?.trip_type && state.selectedTrip.trip_type !== '__all__'
           ? state.selectedTrip.trip_type
           : (state.transport && state.transport !== '__all__' ? state.transport : '')) || null;
+        const isPelniTrip = Boolean(autoDeparture && autoDeparture.toLowerCase().includes('pelni'));
 
         const buildRows = (mode) => state.persons.map((p, i) => {
           const depVal = (p.departure_flight && p.departure_flight.trim()) || autoDeparture;
-          const retVal = p.return_flight
+          const retVal = isPelniTrip && p.return_flight
             ? (p.return_flight_note && p.return_flight_note.trim() ? `${p.return_flight} — ${p.return_flight_note.trim()}` : p.return_flight)
             : (autoDeparture ? `Sesuai Trip (Include — ${autoDeparture})` : 'Sesuai Trip (Include)');
 

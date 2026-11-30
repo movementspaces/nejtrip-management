@@ -338,6 +338,79 @@ export function ParticipantEditView({
               />
             </label>
           </div>
+
+          {/* Add-On & Extend (Diving, Try Scuba, Pesawat, dll.) */}
+          {(() => {
+            let rawCharges = form.additional_charges || [];
+            if (typeof rawCharges === 'string') {
+              try { rawCharges = JSON.parse(rawCharges); } catch { rawCharges = []; }
+            }
+            const chargesList = Array.isArray(rawCharges) ? rawCharges : [];
+            const updateCharges = (next) => setField('additional_charges', next);
+            const presets = ['Diving', 'Try Scuba', 'Extend Penginapan (1 Malam)', 'Pesawat Add-On'];
+            return (
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px dashed #e2e8f0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: '#475569' }}>
+                    Add-On &amp; Extend (Diving, Try Scuba, Penginapan, Pesawat)
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {presets.map(preset => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => updateCharges([...chargesList, { description: preset, name: preset, amount: 0 }])}
+                        style={{
+                          background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 999,
+                          padding: '3px 9px', fontSize: 11, fontWeight: 600, color: '#334155', cursor: 'pointer',
+                        }}
+                      >
+                        + {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {chargesList.map((ch, idx) => (
+                  <div key={idx} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      value={ch.description || ch.name || ''}
+                      onChange={e => {
+                        const next = chargesList.map((item, i) => (
+                          i === idx ? { ...item, description: e.target.value, name: e.target.value } : item
+                        ));
+                        updateCharges(next);
+                      }}
+                      placeholder="Nama Add-On / Extend"
+                      style={{ flex: 2, minWidth: 0 }}
+                    />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={ch.amount ? Number(ch.amount).toLocaleString('id-ID') : ''}
+                      onChange={e => {
+                        const amt = Number(e.target.value.replace(/\D/g, '') || 0);
+                        const next = chargesList.map((item, i) => (i === idx ? { ...item, amount: amt } : item));
+                        updateCharges(next);
+                      }}
+                      placeholder="Nominal Rp"
+                      style={{ flex: 1, minWidth: 110, textAlign: 'right' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateCharges(chargesList.filter((_, i) => i !== idx))}
+                      style={{
+                        padding: '6px 10px', background: '#fef2f2', border: '1px solid #fecaca',
+                        borderRadius: 8, color: '#dc2626', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                      }}
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       </div>
 

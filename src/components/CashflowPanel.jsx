@@ -4,7 +4,7 @@ import {
   Calendar, Lock, Eye, EyeOff, TrendingUp, Wallet, Briefcase, Search, ChevronDown, X,
 } from 'lucide-react';
 import { money } from '../config.js';
-import { getUniqueExpenses } from '../utils.js';
+import { getUniqueExpenses, exportStyledExcel } from '../utils.js';
 import { SearchableSelect } from './SearchableSelect.jsx';
 
 const BLUE = '#1e9dbf';
@@ -321,14 +321,17 @@ export function CashflowPanel({ records = {}, userRole, supabase, onReload, onTo
       periodTotals.tripCrewFee,
       periodTotals.tripIncome - periodTotals.tripExpense - periodTotals.tripCrewFee,
     ];
-    downloadCleanCsv(
-      `laporan_arus_kas_${selectedQuarter}_${selectedYear}.csv`,
-      'LAPORAN ARUS KAS & GAJI TIM NEJTRIP',
-      `Periode: ${periodLabel} | Pengeluaran Kantor: Rp ${periodTotals.officeExpense.toLocaleString('id-ID')}`,
+    exportStyledExcel({
+      filename: `laporan_arus_kas_${selectedQuarter}_${selectedYear}.xls`,
+      sheetName: 'Arus Kas',
+      title: 'LAPORAN ARUS KAS & GAJI TIM NEJTRIP',
+      subtitle: `Periode: ${periodLabel} | Pengeluaran Kantor: Rp ${periodTotals.officeExpense.toLocaleString('id-ID')}`,
       headers,
       rows,
-      totalRow
-    );
+      totalRow,
+      centerCols: [2, 3, 4],
+      currencyCols: [5, 6, 7, 8],
+    });
   };
 
   const handlePrintQuarterPdf = () => {

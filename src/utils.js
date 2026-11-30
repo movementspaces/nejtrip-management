@@ -52,6 +52,137 @@ export function usernameToEmail(username) {
 export function emailToUsername(email = '') {
   return email.endsWith('@nejtrip.local') ? email.replace('@nejtrip.local', '') : email;
 }
+export function exportStyledExcel({
+  filename,
+  sheetName = 'Laporan',
+  title = '',
+  subtitle = '',
+  headers = [],
+  rows = [],
+  totalRow = null,
+  currencyCols = [],
+  textCols = [],
+  centerCols = [],
+  rightCols = [],
+}) {
+  const esc = (v) => String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const currencySet = new Set(currencyCols);
+  const textSet = new Set(textCols);
+  const centerSet = new Set(centerCols);
+  const rightSet = new Set(rightCols);
+
+  const colWidths = headers.map((h, colIdx) => {
+    let maxLen = String(h || '').length;
+    rows.forEach(r => {
+      const cellLen = String(r[colIdx] ?? '').length;
+      if (cellLen > maxLen) maxLen = cellLen;
+    });
+    if (totalRow && totalRow[colIdx] !== undefined) {
+      const tLen = String(totalRow[colIdx] ?? '').length;
+      if (tLen > maxLen) maxLen = tLen;
+    }
+    const px = Math.min(320, Math.max(65, (maxLen + 4) * 8));
+    return Math.round(px);
+  });
+
+  const colCount = Math.max(1, headers.length);
+  const exportDateStr = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const renderCell = (val, colIdx, isTotal = false) => {
+    const isCurrency = currencySet.has(colIdx);
+    const isText = textSet.has(colIdx);
+    const align = centerSet.has(colIdx)
+      ? 'center'
+      : (rightSet.has(colIdx) || isCurrency ? 'right' : 'left');
+
+    let style = `border:1px solid #cbd5e1;padding:6px 8px;vertical-align:middle;text-align:${align};font-size:10pt;white-space:normal;word-wrap:break-word;`;
+    if (isTotal) {
+      style += 'background-color:#e2e8f0;font-weight:bold;border-top:2px solid #334155;color:#0f172a;';
+    }
+    if (isCurrency && val !== '' && val !== null && val !== undefined && !isNaN(Number(val))) {
+      const num = Number(val);
+      return `<td style="${style}mso-number-format:'&quot;Rp &quot;#,##0';" x:num="${num}">${num}</td>`;
+    }
+    if (isText) {
+      return `<td style="${style}mso-number-format:'\\@';">${esc(val ?? '-')}</td>`;
+    }
+    return `<td style="${style}">${esc(val ?? '-')}</td>`;
+  };
+
+  const bodyRowsHtml = rows.map((row, rIdx) => {
+    const bg = rIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
+    return `<tr style="background-color:${bg};">${headers.map((_, cIdx) => renderCell(row[cIdx], cIdx, false)).join('')}</tr>`;
+  }).join('');
+
+  const totalRowHtml = totalRow
+    ? `<tr>${headers.map((_, cIdx) => renderCell(totalRow[cIdx] ?? '', cIdx, true)).join('')}</tr>`
+    : '';
+
+  const html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8" />
+<!--[if gte mso 9]><xml>
+<x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+<x:Name>${esc(sheetName)}</x:Name>
+<x:WorksheetOptions>
+  <x:PageSetup>
+    <x:Layout x:Orientation="Landscape"/>
+    <x:Header x:Margin="0.2"/>
+    <x:Footer x:Margin="0.2"/>
+    <x:PageMargins x:Bottom="0.4" x:Left="0.35" x:Right="0.35" x:Top="0.4"/>
+  </x:PageSetup>
+  <x:FitToPage/>
+  <x:Print>
+    <x:ValidPrinterInfo/>
+    <x:PaperSizeIndex>9</x:PaperSizeIndex>
+    <x:FitWidth>1</x:FitWidth>
+    <x:FitHeight>0</x:FitHeight>
+  </x:Print>
+  <x:DisplayGridlines/>
+</x:WorksheetOptions>
+</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook>
+</xml><![endif]-->
+<style>
+  @page { size: A4 landscape; margin: 0.4in 0.35in; }
+  body { font-family: Calibri, Arial, sans-serif; color: #111827; }
+  table { border-collapse: collapse; }
+</style>
+</head>
+<body>
+<table>
+  <colgroup>${colWidths.map(w => `<col width="${w}" />`).join('')}</colgroup>
+  ${title ? `<tr><td colspan="${colCount}" style="font-size:14pt;font-weight:bold;color:#0f172a;padding:6px 4px;border:none;">${esc(title)}</td></tr>` : ''}
+  ${subtitle ? `<tr><td colspan="${colCount}" style="font-size:10pt;font-weight:bold;color:#0369a1;padding:2px 4px;border:none;">${esc(subtitle)}</td></tr>` : ''}
+  <tr><td colspan="${colCount}" style="font-size:9.5pt;color:#64748b;padding:2px 4px 10px;border:none;">Diekspor pada: ${esc(exportDateStr)}</td></tr>
+  <tr>
+    ${headers.map(h => `<th style="background-color:#0369a1;color:#ffffff;font-weight:bold;font-size:10.5pt;text-align:center;vertical-align:middle;border:1px solid #0284c7;padding:8px 10px;">${esc(h)}</th>`).join('')}
+  </tr>
+  ${bodyRowsHtml}
+  ${totalRowHtml}
+</table>
+</body>
+</html>`;
+
+  const outFilename = filename.replace(/\.csv$/i, '.xls');
+  const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = outFilename.endsWith('.xls') ? outFilename : `${outFilename}.xls`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 const PARTICIPANT_EXTRA_PREFIXES = {
   fins_size: 'Nomer Fins: ',
   departure_flight: 'Keberangkatan: ',
@@ -531,15 +662,22 @@ export function generateGroupInvoiceHTML(participants, trip, invoiceNumber, invo
       <td>${formatPrice(p.package_price)}</td>
     </tr>
   `).join('');
-  // Generate all additional charges rows
+  // Generate all additional charges rows (exclude zero-amount metadata fallbacks)
   const allAdditionalCharges = [];
   participants.forEach(p => {
-    const charges = p.additional_charges || [];
+    let charges = p.additional_charges || [];
+    if (typeof charges === 'string') {
+      try { charges = JSON.parse(charges); } catch { charges = []; }
+    }
     if (Array.isArray(charges) && charges.length > 0) {
       charges.forEach(charge => {
+        const label = charge.description || charge.name || '';
+        const amt = Number(charge.amount || 0);
+        if (!label && amt <= 0) return;
+        if (amt === 0 && (label.startsWith('Nomer Fins:') || label.startsWith('Keberangkatan:') || label.startsWith('Kepulangan '))) return;
         allAdditionalCharges.push({
-          description: `${charge.description} (${p.full_name})`,
-          amount: charge.amount
+          description: `${label || 'Tambahan'} (${p.full_name})`,
+          amount: amt
         });
       });
     }
@@ -1087,11 +1225,23 @@ export function generateInvoiceHTML(participant, trip, invoiceNumber, invoiceDat
       maximumFractionDigits: 0,
     }).format(num);
   };
-  // Generate additional charges rows for table
-  const additionalChargesRows = Array.isArray(additionalChargesArray) && additionalChargesArray.length > 0
-    ? additionalChargesArray.map(charge => `
+  // Generate additional charges rows for table (exclude zero-amount metadata fallbacks)
+  const parsedAdditionalCharges = typeof additionalChargesArray === 'string'
+    ? (() => { try { return JSON.parse(additionalChargesArray); } catch { return []; } })()
+    : additionalChargesArray;
+  const visibleAdditionalCharges = Array.isArray(parsedAdditionalCharges)
+    ? parsedAdditionalCharges.filter(charge => {
+        const label = charge?.description || charge?.name || '';
+        const amt = Number(charge?.amount || 0);
+        if (!label && amt <= 0) return false;
+        if (amt === 0 && (label.startsWith('Nomer Fins:') || label.startsWith('Keberangkatan:') || label.startsWith('Kepulangan '))) return false;
+        return true;
+      })
+    : [];
+  const additionalChargesRows = visibleAdditionalCharges.length > 0
+    ? visibleAdditionalCharges.map(charge => `
                     <tr>
-                        <td colspan="2">${charge.description}</td>
+                        <td colspan="2">${charge.description || charge.name || 'Tambahan'}</td>
                         <td>${formatPrice(charge.amount)}</td>
                     </tr>
                 `).join('')

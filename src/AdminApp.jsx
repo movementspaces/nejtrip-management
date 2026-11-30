@@ -1712,11 +1712,43 @@ function App() {
     setToast({ type, title, message, duration: 3000, position: 'bottom-right' });
   };
 
-  async function handleGenerateInvoiceWithFacilities(customFacilities) {
+  async function handleGenerateInvoiceWithFacilities(customFacilities, customAddOns = null) {
     const { participant, groupMembers, trip } = facilitiesModal;
     
     try {
       setLoading(true);
+
+      let effectiveParticipant = participant;
+      let effectiveGroupMembers = groupMembers;
+
+      if (Array.isArray(customAddOns)) {
+        const isMetaFallback = (c) => {
+          const label = c?.description || c?.name || '';
+          return Number(c?.amount || 0) === 0 && (label.startsWith('Nomer Fins:') || label.startsWith('Keberangkatan:') || label.startsWith('Kepulangan '));
+        };
+        const getMeta = (p) => {
+          let raw = p?.additional_charges || [];
+          if (typeof raw === 'string') {
+            try { raw = JSON.parse(raw); } catch { raw = []; }
+          }
+          return Array.isArray(raw) ? raw.filter(isMetaFallback) : [];
+        };
+
+        if (participant.group_id && groupMembers.length > 1) {
+          const mergedMain = [...getMeta(groupMembers[0]), ...customAddOns];
+          effectiveGroupMembers = groupMembers.map((m, idx) => (
+            idx === 0 ? { ...m, additional_charges: mergedMain } : { ...m, additional_charges: getMeta(m) }
+          ));
+          await supabase.from('participants').update({ additional_charges: mergedMain }).eq('id', groupMembers[0].id);
+          for (const m of groupMembers.slice(1)) {
+            await supabase.from('participants').update({ additional_charges: getMeta(m) }).eq('id', m.id);
+          }
+        } else {
+          const merged = [...getMeta(participant), ...customAddOns];
+          effectiveParticipant = { ...participant, additional_charges: merged };
+          await supabase.from('participants').update({ additional_charges: merged }).eq('id', participant.id);
+        }
+      }
       
       // Import invoice functions
       const { generateInvoiceHTML, generateGroupInvoiceHTML } = await import('./utils.js');
@@ -1741,14 +1773,14 @@ function App() {
       let filename;
       
       // Check if group or solo
-      if (participant.group_id && groupMembers.length > 1) {
+      if (effectiveParticipant.group_id && effectiveGroupMembers.length > 1) {
         // Group invoice
-        invoiceHTML = generateGroupInvoiceHTML(groupMembers, trip, invoiceNumber, today, logoMarkup, customFacilities);
-        filename = `Invoice_${invoiceNumber}_${participant.group_name || 'Group'}.pdf`;
+        invoiceHTML = generateGroupInvoiceHTML(effectiveGroupMembers, trip, invoiceNumber, today, logoMarkup, customFacilities);
+        filename = `Invoice_${invoiceNumber}_${effectiveParticipant.group_name || 'Group'}.pdf`;
       } else {
         // Solo invoice
-        invoiceHTML = generateInvoiceHTML(participant, trip, invoiceNumber, today, logoMarkup, customFacilities);
-        filename = `Invoice_${invoiceNumber}_${participant.full_name}.pdf`;
+        invoiceHTML = generateInvoiceHTML(effectiveParticipant, trip, invoiceNumber, today, logoMarkup, customFacilities);
+        filename = `Invoice_${invoiceNumber}_${effectiveParticipant.full_name}.pdf`;
       }
       
       console.log('Invoice HTML length:', invoiceHTML?.length);

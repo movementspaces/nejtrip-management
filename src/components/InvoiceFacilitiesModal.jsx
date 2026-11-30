@@ -1,7 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { X, FileText, Download } from 'lucide-react';
+import { X, FileText, Download, Plus, Trash2 } from 'lucide-react';
 
 const BLUE = '#1e9dbf';
+
+const ADDON_PRESETS = [
+  { label: 'Diving', amount: '' },
+  { label: 'Try Scuba', amount: '' },
+  { label: 'Extend Penginapan (1 Malam)', amount: '' },
+  { label: 'Pesawat Add-On', amount: '' },
+];
+
+function parseParticipantAddOns(p) {
+  let raw = p?.additional_charges || [];
+  if (typeof raw === 'string') {
+    try { raw = JSON.parse(raw); } catch { raw = []; }
+  }
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(c => {
+      const label = c?.description || c?.name || '';
+      const amt = Number(c?.amount || 0);
+      if (amt === 0 && (label.startsWith('Nomer Fins:') || label.startsWith('Keberangkatan:') || label.startsWith('Kepulangan '))) return false;
+      return Boolean(label || amt > 0);
+    })
+    .map(c => ({
+      description: c.description || c.name || '',
+      amount: c.amount ? String(c.amount) : '',
+    }));
+}
 
 const s = {
   overlay: {
@@ -154,22 +180,49 @@ export function InvoiceFacilitiesModal({
   loading = false,
 }) {
   const [facilities, setFacilities] = useState('');
+  const [addOns, setAddOns] = useState([]);
 
   useEffect(() => {
-    if (isOpen && defaultFacilities) {
-      setFacilities(defaultFacilities);
+    if (isOpen) {
+      if (defaultFacilities) setFacilities(defaultFacilities);
+      const isGrp = participant?.group_id && groupMembers.length > 1;
+      const initialAddOns = isGrp
+        ? groupMembers.flatMap(m => parseParticipantAddOns(m))
+        : parseParticipantAddOns(participant);
+      setAddOns(initialAddOns);
     }
-  }, [isOpen, defaultFacilities]);
+  }, [isOpen, defaultFacilities, participant, groupMembers]);
 
   if (!isOpen) return null;
 
   const isGroup = participant?.group_id && groupMembers.length > 1;
-  const totalAmount = isGroup 
+  const baseAmount = isGroup 
     ? groupMembers.reduce((sum, m) => sum + Number(m.package_price || 0), 0)
     : Number(participant?.package_price || 0);
+  const addOnsTotal = addOns.reduce((sum, item) => sum + Number(String(item.amount || '').replace(/\D/g, '') || 0), 0);
+  const totalAmount = baseAmount + addOnsTotal;
+
+  const addAddOnRow = (description = '', amount = '') => {
+    setAddOns(prev => [...prev, { description, amount }]);
+  };
+
+  const updateAddOnRow = (idx, field, val) => {
+    setAddOns(prev => prev.map((item, i) => (i === idx ? { ...item, [field]: val } : item)));
+  };
+
+  const removeAddOnRow = (idx) => {
+    setAddOns(prev => prev.filter((_, i) => i !== idx));
+  };
 
   const handleGenerate = () => {
-    onGenerate(facilities);
+    const cleanAddOns = addOns
+      .map(item => ({
+        description: String(item.description || '').trim(),
+        name: String(item.description || '').trim(),
+        amount: Number(String(item.amount || '').replace(/\D/g, '') || 0),
+      }))
+      .filter(item => item.description || item.amount > 0);
+    onGenerate(facilities, cleanAddOns);
   };
 
   return (
@@ -248,7 +301,7 @@ export function InvoiceFacilitiesModal({
               value={facilities}
               onChange={(e) => setFacilities(e.target.value)}
               placeholder="Masukkan deskripsi fasilitas..."
-              rows={10}
+              rows={8}
             />
             <span style={s.helperText}>
               {isGroup 
@@ -256,6 +309,90 @@ export function InvoiceFacilitiesModal({
                 : 'Edit deskripsi fasilitas yang akan muncul di invoice PDF'
               }
             </span>
+          </div>
+
+          {/* Custom Add-Ons Section */}
+          <div style={s.formGroup}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <label style={s.label}>
+                Add-On / Tambahan Lain (Extend, Diving, Try Scuba, Pesawat, dll.)
+              </label>
+              <button
+                type="button"
+                onClick={() => addAddOnRow('', '')}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 4,
+                  background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd',
+                  borderRadius: 6, padding: '4px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                <Plus size={13} /> Tambah Item
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {ADDON_PRESETS.map(preset => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => addAddOnRow(preset.label, preset.amount)}
+                  style={{
+                    background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 999,
+                    padding: '4px 10px', fontSize: 11.5, fontWeight: 600, color: '#334155', cursor: 'pointer',
+                  }}
+                >
+                  + {preset.label}
+                </button>
+              ))}
+            </div>
+
+            {addOns.length === 0 ? (
+              <div style={{ fontSize: 12, color: '#94a3b8', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: 8, padding: '10px 12px' }}>
+                Belum ada add-on. Klik preset di atas atau <b>+ Tambah Item</b> jika peserta menambah Diving, Try Scuba, Extend, dll.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {addOns.map((item, idx) => (
+                  <div key={idx} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      value={item.description}
+                      onChange={e => updateAddOnRow(idx, 'description', e.target.value)}
+                      placeholder="Nama add-on (mis. Try Scuba / Extend 1 Malam)"
+                      style={{
+                        flex: 2, minWidth: 0, padding: '8px 10px', fontSize: 13,
+                        border: '1.5px solid #e5e7eb', borderRadius: 8, background: '#fff',
+                      }}
+                    />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={item.amount ? Number(String(item.amount).replace(/\D/g, '') || 0).toLocaleString('id-ID') : ''}
+                      onChange={e => updateAddOnRow(idx, 'amount', e.target.value.replace(/\D/g, ''))}
+                      placeholder="Nominal Rp"
+                      style={{
+                        flex: 1, minWidth: 100, padding: '8px 10px', fontSize: 13, fontWeight: 600,
+                        border: '1.5px solid #e5e7eb', borderRadius: 8, background: '#fff', textAlign: 'right',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeAddOnRow(idx)}
+                      style={{
+                        padding: 8, background: '#fef2f2', border: '1px solid #fecaca',
+                        color: '#dc2626', borderRadius: 8, cursor: 'pointer', display: 'flex',
+                      }}
+                      title="Hapus item"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                <div style={{ textAlign: 'right', fontSize: 12.5, fontWeight: 700, color: '#0369a1' }}>
+                  Subtotal Add-On: Rp {addOnsTotal.toLocaleString('id-ID')}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

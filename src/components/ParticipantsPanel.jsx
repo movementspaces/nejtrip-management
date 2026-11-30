@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Download, ChevronRight, ChevronDown, Search, Trash2, Edit, MessageCircle, FileText, Calendar, Ship, Plane, Compass, Clock, SlidersHorizontal, Eye, EyeOff, Printer } from 'lucide-react';
-import { displayValue, formatMessageNewParticipant, extractParticipantExtraField } from '../utils.js';
+import { displayValue, formatMessageNewParticipant, extractParticipantExtraField, exportStyledExcel } from '../utils.js';
 import { money } from '../config.js';
 
 const BLUE   = '#1e9dbf';
@@ -894,7 +894,7 @@ export function ParticipantsPanel({
     const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     const handleExportParticipantsExcel = () => {
-      const tripTitle = trip ? `${trip.trip_code ? trip.trip_code + ' - ' : ''}${trip.trip_name}` : 'Peserta Trip';
+      const tripTitle = trip ? trip.trip_name : 'Peserta Trip';
       const headers = [
         'No', 'Kode Booking', 'Nama Lengkap', 'No. KTP / NIK', 'No. WhatsApp', 'Email',
         'Jenis Kelamin', 'Kota Asal', 'Meeting Point', 'Nama Group', 'Nomer Fins',
@@ -909,32 +909,44 @@ export function ParticipantsPanel({
         sumPrice += price;
         sumDp += dp;
         return [
-          idx + 1, p.booking_ref || '-', p.full_name || '-', p.id_number ? `'${p.id_number}` : '-',
-          p.phone ? `'${p.phone}` : '-', p.email || '-', p.jenis_kelamin || '-', p.city || '-',
-          p.meeting_point || '-', p.group_name || '-', extractParticipantExtraField(p, 'fins_size') || '-',
-          extractParticipantExtraField(p, 'departure_flight') || '-', extractParticipantExtraField(p, 'return_flight') || '-',
-          price, dp,
-          p.participant_status || '-', p.alergi_makanan || '-', p.medical_history || '-', p.emergency_contact || '-',
-        ].map(escCsv).join(',');
+          idx + 1,
+          p.booking_ref || '-',
+          p.full_name || '-',
+          p.id_number || '-',
+          p.phone || '-',
+          p.email || '-',
+          p.jenis_kelamin || '-',
+          p.city || '-',
+          p.meeting_point || '-',
+          p.group_name || '-',
+          extractParticipantExtraField(p, 'fins_size') || '-',
+          extractParticipantExtraField(p, 'departure_flight') || '-',
+          extractParticipantExtraField(p, 'return_flight') || '-',
+          price,
+          dp,
+          p.participant_status || '-',
+          p.alergi_makanan || '-',
+          p.medical_history || '-',
+          p.emergency_contact || '-',
+        ];
       });
-      const meta = [
-        escCsv(`DATA PESERTA TRIP - ${tripTitle.toUpperCase()}`),
-        escCsv(`Periode: ${trip?.start_date || '-'} s/d ${trip?.end_date || '-'} | Total Peserta: ${pList.length} | Diekspor: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`),
-        '',
-      ];
       const totalRow = [
-        '', '', escCsv(`TOTAL (${pList.length} Peserta)`), '', '', '', '', '', '', '', '', '', '',
-        escCsv(sumPrice), escCsv(sumDp), '', '', '', '',
-      ].join(',');
-      const csv = '\uFEFF' + [...meta, headers.map(escCsv).join(','), ...rows, '', totalRow].join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      const safeName = (trip?.trip_code || trip?.trip_name || 'peserta').replace(/[^a-zA-Z0-9_-]/g, '_');
-      a.download = `peserta_${safeName}_${new Date().toISOString().split('T')[0]}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+        '', '', `TOTAL (${pList.length} Peserta)`, '', '', '', '', '', '', '', '', '', '',
+        sumPrice, sumDp, '', '', '', '',
+      ];
+      const safeName = (trip?.trip_name || 'peserta').replace(/[^a-zA-Z0-9_-]/g, '_');
+      exportStyledExcel({
+        filename: `peserta_${safeName}_${new Date().toISOString().split('T')[0]}.xls`,
+        sheetName: 'Data Peserta',
+        title: `DATA PESERTA TRIP - ${String(tripTitle).toUpperCase()}`,
+        subtitle: `Periode: ${trip?.start_date || '-'} s/d ${trip?.end_date || '-'} | Total Peserta: ${pList.length}`,
+        headers,
+        rows,
+        totalRow,
+        currencyCols: [13, 14],
+        textCols: [1, 3, 4],
+        centerCols: [0, 6, 10, 15],
+      });
     };
 
     const handleExportParticipantsPdf = () => {

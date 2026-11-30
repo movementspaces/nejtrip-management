@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { money } from '../config.js';
+import { exportStyledExcel } from '../utils.js';
 import { SearchableSelect } from './SearchableSelect.jsx';
 import {
   ChevronRight, Trash2, Edit, Save, Plus, FileText,
@@ -33,28 +34,28 @@ const selectStyle = {
 };
 
 function exportCSV(rows, tripLabel) {
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const headers = ['Trip', 'Tanggal', 'Kategori', 'Vendor', 'Jumlah (Rp)', 'Catatan'].map(esc).join(',');
+  const headers = ['Trip', 'Tanggal', 'Kategori', 'Vendor', 'Jumlah (Rp)', 'Catatan'];
   const totalAmount = rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  const body = rows.map(r =>
-    [tripLabel, r.expense_date || '-', r.expense_category || '-', r._vendorName || '-', Number(r.amount || 0), r.notes || '-']
-      .map(esc)
-      .join(',')
-  );
-  const metaLines = [
-    esc(`LAPORAN PENGELUARAN - ${String(tripLabel).toUpperCase()}`),
-    esc(`Jumlah Item: ${rows.length} | Diekspor: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`),
-    '',
-  ];
-  const totalRow = ['', '', '', esc('TOTAL PENGELUARAN'), esc(totalAmount), ''].join(',');
-  const csv = '\uFEFF' + [...metaLines, headers, ...body, '', totalRow].join('\r\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `pengeluaran_${new Date().toISOString().split('T')[0]}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const bodyRows = rows.map(r => [
+    tripLabel,
+    r.expense_date || '-',
+    r.expense_category || '-',
+    r._vendorName || '-',
+    Number(r.amount || 0),
+    r.notes || '-',
+  ]);
+  const totalRow = ['', '', '', 'TOTAL PENGELUARAN', totalAmount, ''];
+  exportStyledExcel({
+    filename: `pengeluaran_${new Date().toISOString().split('T')[0]}.xls`,
+    sheetName: 'Pengeluaran',
+    title: `LAPORAN PENGELUARAN - ${String(tripLabel).toUpperCase()}`,
+    subtitle: `Jumlah Item: ${rows.length}`,
+    headers,
+    rows: bodyRows,
+    totalRow,
+    currencyCols: [4],
+    centerCols: [1],
+  });
 }
 
 export function ExpensesPanel({
