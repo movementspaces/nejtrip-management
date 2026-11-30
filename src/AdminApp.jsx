@@ -2109,7 +2109,7 @@ function App() {
 
         {/* Dashboard, Expenses, Itineraries, atau Table biasa */}
         {activeKey === 'dashboard' ? (
-          <DashboardView records={records} stats={stats} />
+          <DashboardView records={records} stats={stats} userRole={userRole} />
         ) : activeKey === 'trips_form' ? (
           <TripFormView
             onClose={() => { setActiveKey('trips'); setEditingTripData(null); }}

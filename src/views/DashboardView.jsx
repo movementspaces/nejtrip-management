@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Rocket, Wallet, MapPin, Users } from 'lucide-react';
+import { Rocket, Wallet, MapPin, Users, Lock } from 'lucide-react';
 import { money } from '../config.js';
 import { getUniqueExpenses } from '../utils.js';
 
@@ -260,9 +260,10 @@ const STATUS_COLOR = {
   'Batal':             { background: '#fee2e2', color: '#b91c1c' },
 };
 
-export function DashboardView({ records, stats }) {
+export function DashboardView({ records, stats, userRole }) {
   const isMobile = window.innerWidth < 768;
   const isSmallMobile = window.innerWidth < 480;
+  const hideFinance = userRole !== 'owner';
 
   // Hitung pendapatan bersih (income - expense) per bulan, 12 bulan terakhir
   const revenueByMonth = useMemo(() => {
@@ -547,15 +548,25 @@ export function DashboardView({ records, stats }) {
           </div>
           
           <div className="flex-1 min-h-[165px] sm:min-h-[210px] mb-3 sm:mb-5 relative z-10">
-            <LineChart
-              data={revenueByMonth}
-              labels={monthLabels}
-              color="#1e9dbf"
-              height={isMobile ? 180 : 220}
-              width={isMobile ? 420 : 660}
-              formatValue={v => v === 0 ? 'Rp 0' : money.format(v)}
-              emptyMessage="Belum ada data pembayaran"
-            />
+            <div className={hideFinance ? 'blur-[7px] select-none pointer-events-none opacity-80' : ''}>
+              <LineChart
+                data={revenueByMonth}
+                labels={monthLabels}
+                color="#1e9dbf"
+                height={isMobile ? 180 : 220}
+                width={isMobile ? 420 : 660}
+                formatValue={v => v === 0 ? 'Rp 0' : money.format(v)}
+                emptyMessage="Belum ada data pembayaran"
+              />
+            </div>
+            {hideFinance && (
+              <div className="absolute inset-0 flex items-center justify-center z-20">
+                <div className="inline-flex items-center gap-1.5 bg-white/95 border border-gray-200 shadow-sm px-3 py-1.5 rounded-full text-xs font-semibold text-gray-600">
+                  <Lock size={13} className="text-gray-500" />
+                  <span>Khusus Owner</span>
+                </div>
+              </div>
+            )}
           </div>
           
           {/* Arus Kas summary */}
@@ -564,7 +575,7 @@ export function DashboardView({ records, stats }) {
               <p className="text-gray-600 text-xs font-semibold uppercase sm:mb-1.5">
                 Pendapatan
               </p>
-              <p className="text-base sm:text-xl lg:text-2xl font-bold text-green-600">
+              <p className={`text-base sm:text-xl lg:text-2xl font-bold text-green-600 ${hideFinance ? 'blur-[6px] select-none' : ''}`}>
                 {money.format(stats.income)}
               </p>
             </div>
@@ -573,7 +584,7 @@ export function DashboardView({ records, stats }) {
               <p className="text-gray-600 text-xs font-semibold uppercase sm:mb-1.5">
                 Pengeluaran
               </p>
-              <p className="text-base sm:text-xl lg:text-2xl font-bold text-red-600">
+              <p className={`text-base sm:text-xl lg:text-2xl font-bold text-red-600 ${hideFinance ? 'blur-[6px] select-none' : ''}`}>
                 {money.format(stats.expense)}
               </p>
             </div>
@@ -584,7 +595,7 @@ export function DashboardView({ records, stats }) {
               </p>
               <p className={`text-base sm:text-xl lg:text-2xl font-bold ${
                 stats.income - stats.expense >= 0 ? 'text-blue-600' : 'text-red-600'
-              }`}>
+              } ${hideFinance ? 'blur-[6px] select-none' : ''}`}>
                 {money.format(stats.income - stats.expense)}
               </p>
             </div>
@@ -660,10 +671,17 @@ export function DashboardView({ records, stats }) {
         {/* Profit card */}
         <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl text-white p-4 sm:p-5 flex flex-col gap-3">
           <div>
-            <p className="text-gray-300 text-xs font-semibold uppercase tracking-wide mb-1">
-              Total Profit Bersih
-            </p>
-            <p className="text-2xl sm:text-3xl font-bold">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <p className="text-gray-300 text-xs font-semibold uppercase tracking-wide">
+                Total Profit Bersih
+              </p>
+              {hideFinance && (
+                <span className="inline-flex items-center gap-1 bg-white/10 text-gray-200 px-2 py-0.5 rounded-full text-[10px] font-semibold">
+                  <Lock size={10} /> Khusus Owner
+                </span>
+              )}
+            </div>
+            <p className={`text-2xl sm:text-3xl font-bold ${hideFinance ? 'blur-[7px] select-none' : ''}`}>
               {money.format(Math.max(0, stats.income - stats.expense))}
             </p>
           </div>
@@ -697,7 +715,7 @@ export function DashboardView({ records, stats }) {
                         <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
                         <span className="text-gray-300 font-medium truncate">{b.label}</span>
                       </div>
-                      <span className="text-white font-semibold shrink-0">{money.format(b.val)}</span>
+                      <span className={`text-white font-semibold shrink-0 ${hideFinance ? 'blur-[5px] select-none' : ''}`}>{money.format(b.val)}</span>
                     </div>
                   ))}
                 </div>
