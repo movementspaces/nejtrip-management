@@ -241,7 +241,14 @@ export function ParticipantEditView({
               Status Peserta
               <select
                 value={form.participant_status || 'Isi formulir'}
-                onChange={e => setField('participant_status', e.target.value)}
+                onChange={e => {
+                  const st = e.target.value;
+                  onChange(prev => ({
+                    ...prev,
+                    participant_status: st,
+                    dp_amount: st === 'DP' && !prev.dp_amount ? '1000000' : prev.dp_amount,
+                  }));
+                }}
                 style={{ fontWeight: 700 }}
               >
                 {PARTICIPANT_STATUSES.map(st => (
@@ -264,6 +271,48 @@ export function ParticipantEditView({
                 style={{ fontWeight: 700, color: BLUE }}
               />
             </label>
+
+            {(form.participant_status === 'DP' || form.payment_preference === 'DP') && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>Nominal DP (Rp)</span>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {[1000000, 1500000, 2000000].map(preset => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setField('dp_amount', String(preset))}
+                        style={{
+                          padding: '2px 7px', borderRadius: 999, fontSize: 10.5, fontWeight: 700, cursor: 'pointer',
+                          border: Number(form.dp_amount) === preset ? '1px solid #0284c7' : '1px solid #cbd5e1',
+                          background: Number(form.dp_amount) === preset ? '#e0f2fe' : '#fff',
+                          color: Number(form.dp_amount) === preset ? '#0369a1' : '#475569',
+                        }}
+                      >
+                        {(preset / 1000000).toLocaleString('id-ID')} jt
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={formatRupiahInput(form.dp_amount)}
+                  onChange={e => setField('dp_amount', e.target.value.replace(/\D/g, ''))}
+                  placeholder="Min. 1.000.000"
+                  style={{ fontWeight: 700, color: '#ea580c' }}
+                />
+                {Number(form.dp_amount) > 0 && Number(form.dp_amount) < 1000000 ? (
+                  <span style={{ fontSize: 11, color: '#dc2626', fontWeight: 600 }}>Minimal DP Rp 1.000.000</span>
+                ) : Number(form.package_price) > 0 && Number(form.dp_amount) > 0 ? (
+                  <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+                    Sisa Pelunasan: Rp {Math.max(0, Number(form.package_price) - Number(form.dp_amount)).toLocaleString('id-ID')}
+                  </span>
+                ) : (
+                  <span style={{ fontSize: 11, color: '#64748b' }}>Minimal DP Rp 1.000.000/orang</span>
+                )}
+              </div>
+            )}
 
             <label style={labelStyle}>
               Meeting Point (MEPO)

@@ -569,13 +569,23 @@ export function ParticipantFormView({ trip: initialTrip, onSubmit, onClose, trip
                         <>
                           <div>
                             <label style={s.label}>Status Pembayaran</label>
-                            <select style={s.select} value={p.participant_status} onChange={(e) => updateParticipant(idx, 'participant_status', e.target.value)}>
+                            <select
+                              style={s.select}
+                              value={p.participant_status}
+                              onChange={(e) => {
+                                const st = e.target.value;
+                                updateParticipant(idx, 'participant_status', st);
+                                if (st === 'DP' && !p.dp_amount) {
+                                  updateParticipant(idx, 'dp_amount', '1000000');
+                                }
+                              }}
+                            >
                               <option value="Isi formulir">Isi formulir</option><option value="DP">DP</option><option value="Lunas">Lunas</option>
                             </select>
                           </div>
                           <div>
-                            <label style={s.label}>Nominal DP</label>
-                            <input type="text" inputMode="numeric" style={s.input} placeholder="0" value={formatRupiah(p.dp_amount)} onChange={(e) => updateParticipant(idx, 'dp_amount', e.target.value)} />
+                            <label style={s.label}>Nominal DP (Min. 1 jt)</label>
+                            <input type="text" inputMode="numeric" style={s.input} placeholder="Min. 1.000.000" value={formatRupiah(p.dp_amount)} onChange={(e) => updateParticipant(idx, 'dp_amount', e.target.value)} />
                           </div>
                         </>
                       )}

@@ -327,8 +327,9 @@ export function formatMessageNewParticipant(participant, trip) {
   }
 
   if (!isDP && !isLunas) {
-    rincianBiayaLines.push(`- DP Minimal    : Rp 1.000.000`);
-    rincianBiayaLines.push(`- Sisa Pelunasan: ${formatPrice(Math.max(0, grandTotal - 1000000))}`);
+    const plannedDp = dpAmount >= 1000000 ? dpAmount : 1000000;
+    rincianBiayaLines.push(`- ${dpAmount >= 1000000 ? 'Pilihan DP' : 'DP Minimal'}    : ${formatPrice(plannedDp)}`);
+    rincianBiayaLines.push(`- Sisa Pelunasan: ${formatPrice(Math.max(0, grandTotal - plannedDp))}`);
     rincianBiayaLines.push(`- Status        : *SEGERA LAKUKAN DP*`);
   } else if (isDP) {
     rincianBiayaLines.push(`- DP Dibayar    : ${formatPrice(dpAmount)}`);

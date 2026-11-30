@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <title>Nejtrip - Form Booking & Checkout</title>
   <meta name="description"
     content="Daftarkan diri Anda untuk trip bersama Nejtrip. Isi data peserta dan dapatkan konfirmasi booking langsung." />
@@ -1806,6 +1807,7 @@
       persons: [emptyPerson()],
       groupName: '',         // nama grup (wajib diisi jika lebih dari 1 peserta)
       paymentPreference: 'DP', // 'DP' | 'Lunas'
+      dpPerPerson: 1000000,  // nominal DP per orang (minimal Rp 1.000.000)
       submitting: false,
       error: '',
       bookingRef: '',
@@ -1865,7 +1867,39 @@
 
     function selectPayment(pref) {
       state.paymentPreference = pref;
+      if (pref === 'DP' && (!state.dpPerPerson || state.dpPerPerson < 1000000)) {
+        state.dpPerPerson = 1000000;
+      }
+      state.error = '';
       render();
+    }
+
+    function setPresetDp(amount) {
+      state.dpPerPerson = amount;
+      state.error = '';
+      render();
+    }
+
+    function updateCustomDp(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      const num = digits ? parseInt(digits, 10) : 0;
+      state.dpPerPerson = num;
+      const inputEl = document.getElementById('custom-dp-input');
+      if (inputEl) {
+        inputEl.value = num ? num.toLocaleString('id-ID') : '';
+      }
+      const totalEl = document.getElementById('dp-total-preview');
+      if (totalEl) {
+        totalEl.textContent = 'Rp ' + (num * state.persons.length).toLocaleString('id-ID');
+      }
+      const summaryValEl = document.getElementById('summary-bill-value');
+      if (summaryValEl && state.paymentPreference === 'DP') {
+        summaryValEl.textContent = 'Rp ' + (num * state.persons.length).toLocaleString('id-ID');
+      }
+      const errEl = document.getElementById('dp-min-warning');
+      if (errEl) {
+        errEl.style.display = num > 0 && num < 1000000 ? 'block' : 'none';
+      }
     }
 
     function setBookingType(type) {
@@ -2498,8 +2532,8 @@
         }
       }
       const total = basePrice ? basePrice * state.persons.length : 0;
-      
-      let dpAmount = 1000000 * state.persons.length;
+      const dpPerPerson = Number(state.dpPerPerson) || 0;
+      const dpAmount = dpPerPerson * state.persons.length;
 
       let tripDisplay = '';
       if (trip) {
@@ -2559,15 +2593,43 @@
             </div>
           </div>
         </label>
-        <label class="pkg-card ${state.paymentPreference === 'DP' ? 'selected' : ''}" style="cursor:pointer;margin:0" onclick="selectPayment('DP')">
+        <div class="pkg-card ${state.paymentPreference === 'DP' ? 'selected' : ''}" style="cursor:pointer;margin:0;flex-direction:column;align-items:stretch;gap:12px;" onclick="selectPayment('DP')">
           <div class="pkg-left">
             <div class="pkg-radio"></div>
             <div>
               <div class="pkg-name">Down Payment (DP)</div>
-              <div class="pkg-mepo">Minimal Rp 1.000.000/orang</div>
+              <div class="pkg-mepo">Bisa custom nominal, minimal Rp 1.000.000/orang</div>
             </div>
           </div>
-        </label>
+          ${state.paymentPreference === 'DP' ? `
+            <div onclick="event.stopPropagation()" style="background:#fff;border:1px solid var(--blue-mid);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;cursor:default;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="field-label" style="margin:0;font-size:12px;">Nominal DP / Orang (Rp)</label>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${[1000000, 1500000, 2000000].map(preset => `
+                    <button type="button" onclick="setPresetDp(${preset})" style="padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid ${dpPerPerson === preset ? 'var(--blue)' : 'var(--gray-300)'};background:${dpPerPerson === preset ? 'var(--blue-light)' : '#fff'};color:${dpPerPerson === preset ? 'var(--blue-dark)' : 'var(--gray-700)'};">
+                      Rp ${(preset / 1000000).toLocaleString('id-ID')} jt
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+              <input id="custom-dp-input" type="text" inputmode="numeric" class="field-input"
+                value="${dpPerPerson ? dpPerPerson.toLocaleString('id-ID') : ''}"
+                placeholder="Minimal 1.000.000"
+                oninput="updateCustomDp(this.value)"
+                style="font-weight:700;color:var(--blue-dark);" />
+              <div id="dp-min-warning" style="display:${dpPerPerson > 0 && dpPerPerson < 1000000 ? 'block' : 'none'};font-size:11.5px;font-weight:600;color:#dc2626;">
+                Minimal DP adalah Rp 1.000.000 per orang.
+              </div>
+              ${state.persons.length > 1 ? `
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--gray-700);">
+                  <span>Total DP (${state.persons.length} orang):</span>
+                  <strong id="dp-total-preview" style="color:var(--blue-dark);">Rp ${Number(dpAmount).toLocaleString('id-ID')}</strong>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
       </div>
     </div>
 
@@ -2587,7 +2649,7 @@
       </div>
       <div class="summary-row" style="margin-top:8px;padding-top:12px;border-top:1px dashed var(--gray-300)">
         <div>Total Tagihan Saat Ini ${state.paymentPreference === 'DP' ? '(DP)' : '(Lunas)'}</div>
-        <div style="font-weight:800;font-size:16px;color:var(--blue)">Rp ${Number(state.paymentPreference === 'DP' ? dpAmount : total).toLocaleString('id-ID')}</div>
+        <div id="summary-bill-value" style="font-weight:800;font-size:16px;color:var(--blue)">Rp ${Number(state.paymentPreference === 'DP' ? dpAmount : total).toLocaleString('id-ID')}</div>
       </div>
       ` : `
       <div class="summary-row" style="border-top:1px solid var(--gray-200);margin-top:8px;padding-top:12px">
@@ -2627,8 +2689,8 @@
       const mainPerson = state.persons[0];
       const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
       const total = basePrice ? basePrice * state.persons.length : 0;
-      
-      let dpAmount = 1000000 * state.persons.length;
+      const dpPerPerson = Number(state.dpPerPerson) || 0;
+      const dpAmount = dpPerPerson * state.persons.length;
 
       const waMsg = encodeURIComponent(
         `Halo Nejtrip! Saya baru saja mendaftar trip via form online.\n\n` +
@@ -2955,7 +3017,20 @@
         
         const basePrice = state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : 0;
         const total = basePrice ? basePrice * state.persons.length : 0;
-        let dpAmount = 1000000 * state.persons.length;
+        const dpPerPerson = Number(state.dpPerPerson) || 0;
+        if (state.paymentPreference === 'DP' && dpPerPerson < 1000000) {
+          state.error = 'Nominal DP minimal Rp 1.000.000 per orang.';
+          state.submitting = false;
+          render();
+          return;
+        }
+        if (state.paymentPreference === 'DP' && basePrice > 0 && dpPerPerson > basePrice) {
+          state.error = 'Nominal DP per orang tidak boleh melebihi harga paket.';
+          state.submitting = false;
+          render();
+          return;
+        }
+        const dpAmount = dpPerPerson * state.persons.length;
 
         const buildRows = (includeNewCols) => state.persons.map((p, i) => {
           const base = {
@@ -2972,6 +3047,8 @@
             instagram: p.instagram ? p.instagram.replace(/^@/, '').trim() : null,
             meeting_point: state.selectedMepo || null,
             package_price: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : null,
+            payment_preference: state.paymentPreference || 'DP',
+            dp_amount: state.paymentPreference === 'DP' ? dpPerPerson : null,
             participant_status: 'Isi formulir',
             group_id: groupId,
             group_name: groupName,
