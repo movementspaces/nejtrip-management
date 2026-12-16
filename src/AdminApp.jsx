@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
-import { LogOut, Menu, X, User } from 'lucide-react';
+import { LogOut, Menu, X, User, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import './styles.css';
 
 import { tables, navSections, navIconMap, money } from './config.js';
@@ -806,6 +806,16 @@ function App() {
   // Mobile responsive states
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem('nejtrip_sidebar_collapsed') === '1'; } catch { return false; }
+  });
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed(prev => {
+      const next = !prev;
+      try { localStorage.setItem('nejtrip_sidebar_collapsed', next ? '1' : '0'); } catch {}
+      return next;
+    });
+  };
 
   // Handle window resize
   useEffect(() => {
@@ -1949,11 +1959,13 @@ function App() {
 
   const username = emailToUsername(session.user.email);
 
+  const desktopCollapsed = !isMobile && sidebarCollapsed;
+
   /* ── Main shell ── */
   return (
     <main className={`
-      grid h-dvh overflow-hidden
-      ${isMobile ? 'grid-cols-1 grid-rows-[auto_1fr]' : 'grid-cols-[260px_minmax(0,1fr)]'}
+      grid h-dvh overflow-hidden transition-[grid-template-columns] duration-300 ease-in-out
+      ${isMobile ? 'grid-cols-1 grid-rows-[auto_1fr]' : (desktopCollapsed ? 'grid-cols-[74px_minmax(0,1fr)]' : 'grid-cols-[260px_minmax(0,1fr)]')}
     `}>
 
       {/* Mobile Header */}
@@ -1998,7 +2010,7 @@ function App() {
       <aside className={`
         bg-[var(--color-tailadmin-dark)]
         text-[#8A99AF] flex flex-col justify-between 
-        px-4 pb-5 overflow-y-auto
+        ${desktopCollapsed ? 'px-2.5' : 'px-4'} pb-5 overflow-y-auto
         transition-all duration-300 ease-in-out
         scrollbar-none
         ${isMobile 
@@ -2008,25 +2020,36 @@ function App() {
           : 'sticky top-0 h-dvh border-r border-[#2e3a47]'
         }
       `}>
-        {/* Desktop Logo */}
+        {/* Desktop Logo & Collapse Toggle */}
         {!isMobile && (
-          <div className="flex items-center justify-center border-b border-[#2e3a47] mb-4 py-6 relative">
-            <div className="relative z-10">
-              <img
-                src="/logo.png"
-                alt="Nejtrip"
-                className="h-12 w-auto max-w-[220px] object-contain block drop-shadow-lg hover:scale-105 transition-transform duration-300"
-                onError={e => {
-                  e.currentTarget.style.display = 'none';
-                  e.currentTarget.nextSibling.style.display = 'flex';
-                }}
-              />
-              {/* Fallback text jika logo belum diupload */}
-              <div className="hidden items-center justify-center gap-1 text-white font-extrabold text-xl tracking-wide">
-                <span className="text-nejtrip-orange drop-shadow-lg">NEJ</span>
-                <span className="text-nejtrip-blue drop-shadow-lg">TRIP</span>
+          <div className={`flex items-center ${desktopCollapsed ? 'justify-center py-5' : 'justify-between py-5 px-1'} border-b border-[#2e3a47] mb-4 relative gap-2`}>
+            {!desktopCollapsed && (
+              <div className="relative z-10 min-w-0">
+                <img
+                  src="/logo.png"
+                  alt="Nejtrip"
+                  className="h-11 w-auto max-w-[165px] object-contain block drop-shadow-lg hover:scale-105 transition-transform duration-300"
+                  onError={e => {
+                    e.currentTarget.style.display = 'none';
+                    e.currentTarget.nextSibling.style.display = 'flex';
+                  }}
+                />
+                {/* Fallback text jika logo belum diupload */}
+                <div className="hidden items-center justify-center gap-1 text-white font-extrabold text-xl tracking-wide">
+                  <span className="text-nejtrip-orange drop-shadow-lg">NEJ</span>
+                  <span className="text-nejtrip-blue drop-shadow-lg">TRIP</span>
+                </div>
               </div>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              title={desktopCollapsed ? 'Perlebar Sidebar' : 'Kecilkan Sidebar'}
+              aria-label={desktopCollapsed ? 'Perlebar Sidebar' : 'Kecilkan Sidebar'}
+              className="p-2 rounded-lg text-[#8A99AF] hover:text-white hover:bg-[var(--color-tailadmin-dark-hover)] transition-colors shrink-0 cursor-pointer"
+            >
+              {desktopCollapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+            </button>
           </div>
         )}
 
@@ -2035,11 +2058,13 @@ function App() {
           {navSections.map(section => (
             <div key={section.title} className="space-y-1">
               {/* Section Header */}
-              <div className="flex items-center gap-3 px-3 py-2 mb-1">
-                <p className="text-orange-400 text-xs font-bold tracking-widest uppercase opacity-60">
-                  {section.title}
-                </p>
-              </div>
+              {!desktopCollapsed && (
+                <div className="flex items-center gap-3 px-3 py-2 mb-1">
+                  <p className="text-orange-400 text-xs font-bold tracking-widest uppercase opacity-60">
+                    {section.title}
+                  </p>
+                </div>
+              )}
               
               {/* Navigation Items */}
               <div className="space-y-0.5">
@@ -2055,9 +2080,10 @@ function App() {
                   return (
                       <button
                         key={key}
+                        title={desktopCollapsed ? table.label : undefined}
                         className={`
-                          group w-full flex items-center gap-3
-                          px-4 py-2.5 rounded-sm 
+                          group w-full flex items-center ${desktopCollapsed ? 'justify-center px-0' : 'gap-3 px-4'}
+                          py-2.5 rounded-sm 
                           text-sm font-medium transition-all duration-300
                           relative overflow-hidden
                           ${isActive 
@@ -2087,12 +2113,14 @@ function App() {
                       </div>
                       
                       {/* Label */}
-                      <span className="relative z-10 font-medium tracking-wide flex-1 text-left">
-                        {table.label}
-                      </span>
+                      {!desktopCollapsed && (
+                        <span className="relative z-10 font-medium tracking-wide flex-1 text-left">
+                          {table.label}
+                        </span>
+                      )}
 
                       {/* Coming Soon Badge */}
-                      {isComingSoon && (
+                      {!desktopCollapsed && isComingSoon && (
                         <span className="relative z-10 text-[10px] font-bold px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-500">
                           Soon
                         </span>
@@ -2109,11 +2137,12 @@ function App() {
         {/* Footer */}
         <div className="border-t border-[#2e3a47] pt-4 space-y-2 mt-4">
           <button 
-            className="group w-full flex items-center gap-3 
-              px-4 py-2.5 rounded-sm
+            title={desktopCollapsed ? 'Profil' : undefined}
+            className={`group w-full flex items-center ${desktopCollapsed ? 'justify-center px-0' : 'gap-3 px-4'} 
+              py-2.5 rounded-sm
               text-[#8A99AF] font-medium text-sm
               transition-all duration-300 
-              hover:bg-[var(--color-tailadmin-dark-hover)] hover:text-white"
+              hover:bg-[var(--color-tailadmin-dark-hover)] hover:text-white`}
             onClick={() => {
               setShowProfileModal(true);
               if (isMobile) setSidebarOpen(false);
@@ -2123,17 +2152,18 @@ function App() {
             <div className="flex items-center justify-center transition-all duration-300 text-[#8A99AF] group-hover:text-white">
               <User size={18} />
             </div>
-            <span className="font-medium tracking-wide flex-1 text-left">Profil</span>
+            {!desktopCollapsed && <span className="font-medium tracking-wide flex-1 text-left">Profil</span>}
           </button>
           
           <button 
-            className="group w-full flex items-center justify-center gap-3 
+            title={desktopCollapsed ? 'Logout' : undefined}
+            className={`group w-full flex items-center justify-center ${desktopCollapsed ? 'px-0' : 'gap-3 px-4'} 
               bg-[var(--color-tailadmin-dark-hover)] 
               rounded-sm 
-              text-[#8A99AF] font-medium h-10 px-4 text-sm
+              text-[#8A99AF] font-medium h-10 text-sm
               transition-all duration-300 
               hover:text-white 
-              active:scale-95"
+              active:scale-95`}
             onClick={() => {
               setConfirmModal({
                 isOpen: true,
@@ -2146,7 +2176,7 @@ function App() {
             type="button"
           >
             <LogOut size={18} className="transition-transform duration-300 group-hover:-translate-x-0.5" />
-            <span className="tracking-wide">Logout</span>
+            {!desktopCollapsed && <span className="tracking-wide">Logout</span>}
           </button>
         </div>
       </aside>
