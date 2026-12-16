@@ -646,6 +646,42 @@
       cursor: not-allowed;
     }
 
+    /* ── Searchable Dropdown ───────────────────────────────────── */
+    .ss-wrap { position: relative; width: 100%; }
+    .ss-trigger {
+      width: 100%; min-height: 40px; padding: 8px 12px;
+      border: 1.5px solid var(--gray-200); border-radius: 10px;
+      background: #fff; color: var(--gray-900); font-size: 13px;
+      font-weight: 600; font-family: inherit; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      text-align: left; transition: border-color .15s;
+    }
+    .ss-trigger.open { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-light); }
+    .ss-trigger-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ss-trigger-label.placeholder { color: var(--gray-400); font-weight: 500; }
+    .ss-menu {
+      position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 80;
+      background: #fff; border: 1.5px solid var(--blue-mid); border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); overflow: hidden;
+    }
+    .ss-search-box { padding: 8px; border-bottom: 1px solid var(--gray-200); background: #f8fafc; }
+    .ss-search-input {
+      width: 100%; padding: 7px 10px; border: 1px solid var(--gray-300); border-radius: 8px;
+      font-size: 13px; font-family: inherit; outline: none; background: #fff; color: var(--gray-900);
+    }
+    .ss-search-input:focus { border-color: var(--blue); }
+    .ss-list { max-height: 220px; overflow-y: auto; }
+    .ss-opt {
+      width: 100%; text-align: left; padding: 9px 12px; border: 0; background: #fff;
+      font-size: 13px; font-family: inherit; color: var(--gray-800); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .ss-opt:last-child { border-bottom: 0; }
+    .ss-opt:hover { background: #f0f9ff; }
+    .ss-opt.selected { background: var(--blue-light); color: var(--blue-dark); font-weight: 700; }
+    .ss-empty { padding: 12px; text-align: center; font-size: 12px; color: var(--gray-400); }
+
     .btn-add-person::before {
       content: '+';
       font-size: 18px;
@@ -1655,8 +1691,8 @@
                 <td style="padding:10px 14px;color:#0f172a;font-weight:500;text-align:right;border-bottom:1px solid #e2e8f0;">${dateRange}</td>
               </tr>
               <tr>
-                <td style="padding:10px 14px;color:#64748b;background-color:#f8fafc;border-bottom:1px solid #e2e8f0;">Paket &amp; Meeting Point</td>
-                <td style="padding:10px 14px;color:#0f172a;font-weight:500;text-align:right;border-bottom:1px solid #e2e8f0;">${data.packageName || '-'} · MEPO: ${data.meetingPoint || '-'}</td>
+                <td style="padding:10px 14px;color:#64748b;background-color:#f8fafc;border-bottom:1px solid #e2e8f0;">Paket &amp; Start Point</td>
+                <td style="padding:10px 14px;color:#0f172a;font-weight:500;text-align:right;border-bottom:1px solid #e2e8f0;">${data.packageName || '-'} · Start Point: ${data.meetingPoint || '-'}</td>
               </tr>
               <tr>
                 <td style="padding:10px 14px;color:#64748b;background-color:#f8fafc;border-bottom:1px solid #e2e8f0;">Metode Pembayaran</td>
@@ -1767,8 +1803,8 @@
                 <td style="padding:10px 14px;color:#0f172a;font-weight:600;text-align:right;border-bottom:1px solid #e2e8f0;">${data.tripName} (${dateRange})</td>
               </tr>
               <tr>
-                <td style="padding:10px 14px;color:#64748b;background-color:#f8fafc;border-bottom:1px solid #e2e8f0;">Paket &amp; Meeting Point</td>
-                <td style="padding:10px 14px;color:#0f172a;font-weight:500;text-align:right;border-bottom:1px solid #e2e8f0;">${data.packageName || '-'} · MEPO: ${data.meetingPoint || '-'}</td>
+                <td style="padding:10px 14px;color:#64748b;background-color:#f8fafc;border-bottom:1px solid #e2e8f0;">Paket &amp; Start Point</td>
+                <td style="padding:10px 14px;color:#0f172a;font-weight:500;text-align:right;border-bottom:1px solid #e2e8f0;">${data.packageName || '-'} · Start Point: ${data.meetingPoint || '-'}</td>
               </tr>
               <tr>
                 <td style="padding:10px 14px;color:#64748b;background-color:#f8fafc;border-bottom:1px solid #e2e8f0;">Metode Pembayaran</td>
@@ -1959,6 +1995,187 @@
       if (!d) return '';
       return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     }
+
+    function getTodayIsoDate() {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseTripPromoRules(trip) {
+      if (!trip || !trip.promo_rules) return [];
+      let raw = trip.promo_rules;
+      if (typeof raw === 'string') {
+        try { raw = JSON.parse(raw); } catch { return []; }
+      }
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .map(r => ({
+          label: String(r?.label || '').trim(),
+          discount: Number(r?.discount || 0),
+          quota: r?.quota ? parseInt(r.quota, 10) : null,
+          until_date: r?.until_date || null,
+        }))
+        .filter(r => r.discount > 0);
+    }
+
+    function evaluateTripPromoForPerson(trip, bookedCount, personOffset, todayStr) {
+      const rules = parseTripPromoRules(trip);
+      if (rules.length === 0) return { discount: 0, label: '' };
+      const slotNum = Number(bookedCount || 0) + Number(personOffset || 0) + 1;
+      let consumedQuota = 0;
+      for (const rule of rules) {
+        const withinDate = !rule.until_date || todayStr <= rule.until_date;
+        if (rule.quota && rule.quota > 0) {
+          const upper = consumedQuota + rule.quota;
+          consumedQuota = upper;
+          if (slotNum <= upper && withinDate) {
+            return { discount: rule.discount, label: rule.label || 'Promo Early Bird' };
+          }
+        } else if (withinDate) {
+          return { discount: rule.discount, label: rule.label || 'Promo Trip' };
+        }
+      }
+      return { discount: 0, label: '' };
+    }
+
+    function getActivePromoSummary(trip, bookedCount) {
+      const rules = parseTripPromoRules(trip);
+      if (rules.length === 0) return '';
+      const todayStr = getTodayIsoDate();
+      const firstMatch = evaluateTripPromoForPerson(trip, bookedCount, 0, todayStr);
+      if (!firstMatch.discount) return '';
+      let consumedQuota = 0;
+      for (const rule of rules) {
+        const withinDate = !rule.until_date || todayStr <= rule.until_date;
+        if (rule.quota && rule.quota > 0) {
+          const upper = consumedQuota + rule.quota;
+          consumedQuota = upper;
+          if (Number(bookedCount || 0) + 1 <= upper && withinDate) {
+            const rem = Math.max(0, upper - Number(bookedCount || 0));
+            return `Promo -Rp ${rule.discount.toLocaleString('id-ID')} (sisa ${rem} slot)`;
+          }
+        } else if (withinDate) {
+          const dateTxt = rule.until_date ? ` s/d ${formatDate(rule.until_date)}` : '';
+          return `Promo -Rp ${rule.discount.toLocaleString('id-ID')}${dateTxt}`;
+        }
+      }
+      return `Promo -Rp ${firstMatch.discount.toLocaleString('id-ID')}`;
+    }
+
+    function computeBookingPricing(trip, basePrice, personsCount) {
+      const bookedCount = trip ? Number(participantCounts[trip.id] || 0) : 0;
+      const todayStr = getTodayIsoDate();
+      const perPerson = [];
+      let normalTotal = 0;
+      let totalDiscount = 0;
+      for (let i = 0; i < personsCount; i++) {
+        const promo = evaluateTripPromoForPerson(trip, bookedCount, i, todayStr);
+        const appliedDiscount = basePrice > 0 ? Math.min(basePrice, promo.discount) : promo.discount;
+        const finalPrice = basePrice > 0 ? Math.max(0, basePrice - appliedDiscount) : 0;
+        perPerson.push({
+          basePrice,
+          discount: appliedDiscount,
+          promoLabel: promo.label,
+          finalPrice,
+        });
+        normalTotal += Number(basePrice || 0);
+        totalDiscount += Number(appliedDiscount || 0);
+      }
+      return {
+        perPerson,
+        normalTotal,
+        totalDiscount,
+        finalTotal: Math.max(0, normalTotal - totalDiscount),
+      };
+    }
+
+    // ── SEARCHABLE DROPDOWN HELPERS ───────────────────────────────────
+    const ssRegistry = {};
+    let openDropdownId = null;
+
+    function escAttr(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderSearchableSelect({ id, value, options, placeholder = '-- Pilih --', searchPlaceholder = 'Cari...', onSelectExpr }) {
+      ssRegistry[id] = { options, onSelectExpr, value };
+      const selectedOpt = options.find(o => String(o.value) === String(value));
+      const displayLabel = selectedOpt ? selectedOpt.label : placeholder;
+      const isOpen = openDropdownId === id;
+      return `
+        <div class="ss-wrap" id="ss-wrap-${id}" onclick="event.stopPropagation()">
+          <button type="button" class="ss-trigger ${isOpen ? 'open' : ''}" onclick="toggleBookingDropdown('${id}')">
+            <span class="ss-trigger-label ${selectedOpt ? '' : 'placeholder'}">${escAttr(displayLabel)}</span>
+            <span style="font-size:10px;color:var(--gray-500);flex-shrink:0;">${isOpen ? '▲' : '▼'}</span>
+          </button>
+          ${isOpen ? `
+            <div class="ss-menu">
+              <div class="ss-search-box">
+                <input type="text" class="ss-search-input" id="ss-search-${id}" placeholder="${escAttr(searchPlaceholder)}"
+                  oninput="filterBookingDropdown('${id}', this.value)" />
+              </div>
+              <div class="ss-list" id="ss-list-${id}">
+                ${renderDropdownOptionsHtml(id, options, value)}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderDropdownOptionsHtml(id, options, currentValue) {
+      if (!options || options.length === 0) {
+        return `<div class="ss-empty">Tidak ada pilihan yang cocok</div>`;
+      }
+      return options.map(opt => {
+        const isSel = String(opt.value) === String(currentValue);
+        const encodedVal = encodeURIComponent(String(opt.value));
+        return `
+          <button type="button" class="ss-opt ${isSel ? 'selected' : ''}" onclick="pickBookingDropdown('${id}', '${encodedVal}')">
+            <span>${escAttr(opt.label)}</span>
+            ${isSel ? '<span style="color:var(--blue);font-weight:800;">✓</span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleBookingDropdown(id) {
+      openDropdownId = openDropdownId === id ? null : id;
+      render();
+      if (openDropdownId === id) {
+        setTimeout(() => {
+          const inp = document.getElementById('ss-search-' + id);
+          if (inp) inp.focus();
+        }, 10);
+      }
+    }
+
+    function filterBookingDropdown(id, q) {
+      const reg = ssRegistry[id];
+      const listEl = document.getElementById('ss-list-' + id);
+      if (!reg || !listEl) return;
+      const needle = String(q || '').trim().toLowerCase();
+      const filtered = needle
+        ? reg.options.filter(o => String(o.label).toLowerCase().includes(needle))
+        : reg.options;
+      listEl.innerHTML = renderDropdownOptionsHtml(id, filtered, reg.value);
+    }
+
+    function pickBookingDropdown(id, encodedVal) {
+      const reg = ssRegistry[id];
+      const val = decodeURIComponent(encodedVal);
+      openDropdownId = null;
+      if (reg && typeof reg.onSelectExpr === 'function') {
+        reg.onSelectExpr(val);
+      }
+    }
+
+    document.addEventListener('click', () => {
+      if (openDropdownId !== null) {
+        openDropdownId = null;
+        render();
+      }
+    });
 
     function el(id) { return document.getElementById(id); }
 
@@ -2232,24 +2449,30 @@
       if (transports.length > 0 || durations.length > 0 || mepos.length > 0) {
         html += `
           <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(135px, 1fr));gap:8px;margin-bottom:14px;">
-            ${transports.length > 0 ? `
-              <select class="field-input" style="min-height:40px;font-size:13px;font-weight:600;background-color:#fff;" onchange="selectTransport(this.value)">
-                <option value="__all__" ${!state.transport || state.transport === '__all__' ? 'selected' : ''}>Semua Transport</option>
-                ${transports.map(tr => `<option value="${tr}" ${state.transport === tr ? 'selected' : ''}>${tr}</option>`).join('')}
-              </select>
-            ` : ''}
-            ${durations.length > 0 ? `
-              <select class="field-input" style="min-height:40px;font-size:13px;font-weight:600;background-color:#fff;" onchange="selectDuration(this.value)">
-                <option value="__all__" ${!state.duration || state.duration === '__all__' ? 'selected' : ''}>Semua Durasi</option>
-                ${durations.map(dur => `<option value="${dur}" ${state.duration === dur ? 'selected' : ''}>${dur}</option>`).join('')}
-              </select>
-            ` : ''}
-            ${mepos.length > 0 ? `
-              <select class="field-input" style="min-height:40px;font-size:13px;font-weight:600;background-color:#fff;" onchange="selectMepo(this.value)">
-                <option value="__all__" ${!state.selectedMepo || state.selectedMepo === '__all__' ? 'selected' : ''}>Semua MEPO</option>
-                ${mepos.map(m => `<option value="${m}" ${state.selectedMepo === m ? 'selected' : ''}>${m}</option>`).join('')}
-              </select>
-            ` : ''}
+            ${transports.length > 0 ? renderSearchableSelect({
+              id: 'filter_transport',
+              value: state.transport || '__all__',
+              placeholder: 'Semua Transport',
+              searchPlaceholder: 'Cari transport...',
+              options: [{ value: '__all__', label: 'Semua Transport' }, ...transports.map(tr => ({ value: tr, label: tr }))],
+              onSelectExpr: (v) => selectTransport(v),
+            }) : ''}
+            ${durations.length > 0 ? renderSearchableSelect({
+              id: 'filter_duration',
+              value: state.duration || '__all__',
+              placeholder: 'Semua Durasi',
+              searchPlaceholder: 'Cari durasi...',
+              options: [{ value: '__all__', label: 'Semua Durasi' }, ...durations.map(dur => ({ value: dur, label: dur }))],
+              onSelectExpr: (v) => selectDuration(v),
+            }) : ''}
+            ${mepos.length > 0 ? renderSearchableSelect({
+              id: 'filter_mepo',
+              value: state.selectedMepo || '__all__',
+              placeholder: 'Semua Start Point',
+              searchPlaceholder: 'Cari start point...',
+              options: [{ value: '__all__', label: 'Semua Start Point' }, ...mepos.map(m => ({ value: m, label: m }))],
+              onSelectExpr: (v) => selectMepo(v),
+            }) : ''}
           </div>
         `;
       }
@@ -2355,6 +2578,7 @@
             const priceStr = basePrice
               ? `${pricePrefix}Rp ${Number(basePrice).toLocaleString('id-ID')}${trip.trip_category === 'Private Trip' ? '/org' : ''}`
               : '';
+            const promoBadgeText = getActivePromoSummary(trip, booked);
 
             html += `
               <div class="date-card ${sel}" onclick="selectTrip('${trip.id}')" style="margin:0;min-width:0;width:100%;text-align:left;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;">
@@ -2368,7 +2592,10 @@
                     <i data-lucide="calendar" class="inline-icon" style="color:var(--blue)"></i>
                     <span>${rangeStr}</span>
                   </div>
-                  ${quotaBadge ? `<div style="display:inline-flex;background:var(--orange-light);color:var(--orange-dark);font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px">${quotaBadge}</div>` : ''}
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    ${quotaBadge ? `<div style="display:inline-flex;background:var(--orange-light);color:var(--orange-dark);font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px">${quotaBadge}</div>` : ''}
+                    ${promoBadgeText ? `<div style="display:inline-flex;background:#dcfce7;color:#15803d;font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px">${promoBadgeText}</div>` : ''}
+                  </div>
                 </div>
                 ${priceStr ? `<div style="padding:10px 14px;border-top:1px dashed var(--gray-200);font-size:14px;font-weight:800;color:var(--blue);">${priceStr}</div>` : ''}
               </div>
@@ -2385,7 +2612,7 @@
         if (tripMepos.length > 0 && (!state.selectedMepo || state.selectedMepo === '__all__' || !tripMepos.includes(state.selectedMepo))) {
           html += `
             <div class="card" style="border:2px solid var(--orange);background:#fffbf0;">
-              <div style="font-size:13px;font-weight:800;color:#92400e;margin-bottom:8px;">Pilih Meeting Point (MEPO) untuk trip ini:</div>
+              <div style="font-size:13px;font-weight:800;color:#92400e;margin-bottom:8px;">Pilih Start Point untuk trip ini:</div>
               <div class="filter-strip">
                 ${tripMepos.map(m => `
                   <button type="button" class="filter-chip ${state.selectedMepo === m ? 'active' : ''}" onclick="selectMepo('${m}', true)">${m}</button>
@@ -2422,7 +2649,7 @@
       if (trip) {
         const rangeStr = trip.start_date && trip.end_date
           ? `${formatDate(trip.start_date)} — ${formatDate(trip.end_date)}` : '';
-        badgeText = `<i data-lucide="ticket" class="inline-icon"></i> ${trip.trip_name}${rangeStr ? ' · ' + rangeStr : ''}${state.selectedMepo && state.selectedMepo !== '-' ? ' · MEPO: ' + state.selectedMepo : ''}`;
+        badgeText = `<i data-lucide="ticket" class="inline-icon"></i> ${trip.trip_name}${rangeStr ? ' · ' + rangeStr : ''}${state.selectedMepo && state.selectedMepo !== '-' ? ' · Start Point: ' + state.selectedMepo : ''}`;
       }
 
       let html = `
@@ -2555,12 +2782,17 @@
         <div class="field-row">
           <div class="field-group">
             <label class="field-label">Jenis Kelamin <span class="req">*</span></label>
-            <select class="field-input" id="p${i}_jenis_kelamin" onchange="updatePerson(${i},'jenis_kelamin',this.value)"
-              style="cursor:pointer;background-color:#fff">
-              <option value="" ${!p.jenis_kelamin ? 'selected' : ''}>-- Pilih --</option>
-              <option value="Laki-laki" ${p.jenis_kelamin === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option>
-              <option value="Perempuan" ${p.jenis_kelamin === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
-            </select>
+            ${renderSearchableSelect({
+              id: `p${i}_jenis_kelamin`,
+              value: p.jenis_kelamin || '',
+              placeholder: '-- Pilih --',
+              searchPlaceholder: 'Cari jenis kelamin...',
+              options: [
+                { value: 'Laki-laki', label: 'Laki-laki' },
+                { value: 'Perempuan', label: 'Perempuan' },
+              ],
+              onSelectExpr: (v) => updatePerson(i, 'jenis_kelamin', v),
+            })}
           </div>
           ${state.registrantIndex === i ? `
             <div class="field-group">
@@ -2604,15 +2836,20 @@
           <div class="field-row">
             <div class="field-group">
               <label class="field-label">Nomer Fins (Kaki Bebek)</label>
-              <select class="field-input" id="p${i}_fins_size" onchange="updatePerson(${i},'fins_size',this.value)"
-                style="cursor:pointer;background-color:#fff">
-                <option value="" ${!p.fins_size ? 'selected' : ''}>-- Pilih Ukuran Fins --</option>
-                <option value="36-38" ${p.fins_size === '36-38' ? 'selected' : ''}>36 - 38</option>
-                <option value="38-40" ${p.fins_size === '38-40' ? 'selected' : ''}>38 - 40</option>
-                <option value="40-42" ${p.fins_size === '40-42' ? 'selected' : ''}>40 - 42</option>
-                <option value="42-44" ${p.fins_size === '42-44' ? 'selected' : ''}>42 - 44</option>
-                <option value="Bawa Sendiri" ${p.fins_size === 'Bawa Sendiri' ? 'selected' : ''}>Bawa Sendiri / Tidak Perlu</option>
-              </select>
+              ${renderSearchableSelect({
+                id: `p${i}_fins_size`,
+                value: p.fins_size || '',
+                placeholder: '-- Pilih Ukuran Fins --',
+                searchPlaceholder: 'Cari ukuran fins...',
+                options: [
+                  { value: '36-38', label: '36 - 38' },
+                  { value: '38-40', label: '38 - 40' },
+                  { value: '40-42', label: '40 - 42' },
+                  { value: '42-44', label: '42 - 44' },
+                  { value: 'Bawa Sendiri', label: 'Bawa Sendiri / Tidak Perlu' },
+                ],
+                onSelectExpr: (v) => updatePerson(i, 'fins_size', v),
+              })}
             </div>
             <div class="field-group">
               <label class="field-label">Keberangkatan Peserta</label>
@@ -2624,12 +2861,18 @@
           ${isPelniTrip ? `
           <div class="field-group">
             <label class="field-label">Kepulangan Peserta (Khusus Pelni — Request / Add-On)</label>
-            <select class="field-input" id="p${i}_return_flight" onchange="updatePerson(${i},'return_flight',this.value)"
-              style="cursor:pointer;background-color:#fff">
-              <option value="" ${!p.return_flight ? 'selected' : ''}>Sesuai Trip (Include — ${autoDeparture})</option>
-              <option value="Pulang Pelni s/d Ambon + Lanjut Pesawat (Exclude)" ${p.return_flight === 'Pulang Pelni s/d Ambon + Lanjut Pesawat (Exclude)' ? 'selected' : ''}>Pulang Pelni (Include) s/d Ambon, lanjut Pesawat ke kota tujuan (Exclude)</option>
-              <option value="Request Pesawat Add-On (Exclude)" ${p.return_flight === 'Request Pesawat Add-On (Exclude)' ? 'selected' : ''}>Request Pesawat Add-On (Exclude)</option>
-            </select>
+            ${renderSearchableSelect({
+              id: `p${i}_return_flight`,
+              value: p.return_flight || '',
+              placeholder: `Sesuai Trip (Include — ${autoDeparture})`,
+              searchPlaceholder: 'Cari opsi kepulangan...',
+              options: [
+                { value: '', label: `Sesuai Trip (Include — ${autoDeparture})` },
+                { value: 'Pulang Pelni s/d Ambon + Lanjut Pesawat (Exclude)', label: 'Pulang Pelni (Include) s/d Ambon, lanjut Pesawat ke kota tujuan (Exclude)' },
+                { value: 'Request Pesawat Add-On (Exclude)', label: 'Request Pesawat Add-On (Exclude)' },
+              ],
+              onSelectExpr: (v) => updatePerson(i, 'return_flight', v),
+            })}
             ${p.return_flight ? `
               <input class="field-input" type="text" id="p${i}_return_flight_note" value="${p.return_flight_note || ''}"
                 placeholder="Tujuan kota / jam pesawat yang diinginkan (opsional)"
@@ -2671,7 +2914,8 @@
           basePrice = trip.mepo_prices[state.selectedMepo] || 0;
         }
       }
-      const total = basePrice ? basePrice * state.persons.length : 0;
+      const pricing = computeBookingPricing(trip, basePrice, state.persons.length);
+      const total = pricing.finalTotal;
       const dpPerPerson = Number(state.dpPerPerson) || 0;
       const dpAmount = dpPerPerson * state.persons.length;
 
@@ -2697,7 +2941,7 @@
         ${state.transport ? ' · ' + state.transport : ''}
         ${state.duration ? ' · ' + state.duration : ''}
       </div>
-      ${state.selectedMepo && state.selectedMepo !== '-' ? `<div style="font-size:13px;color:var(--gray-500)">Meeting Point: ${state.selectedMepo}</div>` : ''}
+      ${state.selectedMepo && state.selectedMepo !== '-' ? `<div style="font-size:13px;color:var(--gray-500)">Start Point: ${state.selectedMepo}</div>` : ''}
     </div>
 
     <div class="card">
@@ -2786,6 +3030,16 @@
         <div style="font-weight:700;color:var(--gray-900)">${state.persons.length} orang</div>
       </div>
       ${total > 0 ? `
+      ${pricing.totalDiscount > 0 ? `
+      <div class="summary-row" style="margin-top:8px;padding-top:12px;border-top:1px dashed var(--gray-300)">
+        <div>Harga Paket Normal</div>
+        <div style="font-weight:600;font-size:13px;color:var(--gray-500);text-decoration:line-through;">Rp ${Number(pricing.normalTotal).toLocaleString('id-ID')}</div>
+      </div>
+      <div class="summary-row">
+        <div style="color:#15803d;font-weight:700;">Potongan Promo</div>
+        <div style="font-weight:700;font-size:13px;color:#15803d;">- Rp ${Number(pricing.totalDiscount).toLocaleString('id-ID')}</div>
+      </div>
+      ` : ''}
       <div class="summary-row" style="margin-top:8px;padding-top:12px;border-top:1px dashed var(--gray-300)">
         <div>Total Harga Trip</div>
         <div style="font-weight:700;font-size:14px;color:var(--gray-900)">Rp ${Number(total).toLocaleString('id-ID')}</div>
@@ -2831,7 +3085,8 @@
       const trip = state.selectedTrip;
       const mainPerson = state.persons[0];
       const basePrice = trip && trip.mepo_prices && state.selectedMepo ? trip.mepo_prices[state.selectedMepo] : 0;
-      const total = basePrice ? basePrice * state.persons.length : 0;
+      const pricing = computeBookingPricing(trip, basePrice, state.persons.length);
+      const total = pricing.finalTotal;
       const dpPerPerson = Number(state.dpPerPerson) || 0;
       const dpAmount = dpPerPerson * state.persons.length;
 
@@ -2875,7 +3130,7 @@
       </div>
       ${state.selectedMepo && state.selectedMepo !== '-' ? `
       <div class="summary-row">
-        <div>Meeting Point</div>
+        <div>Start Point</div>
         <div style="font-weight:700;color:var(--gray-900)">${state.selectedMepo}</div>
       </div>` : ''}
       <div class="summary-row">
@@ -3028,7 +3283,7 @@
       if (state.category === 'Open Trip' && state.selectedTrip.meeting_point) {
         const tripMepos = state.selectedTrip.meeting_point.split(',').map(m => m.trim()).filter(Boolean);
         if (tripMepos.length > 0 && (!state.selectedMepo || state.selectedMepo === '__all__' || !tripMepos.includes(state.selectedMepo))) {
-          state.error = 'Pilih Meeting Point (MEPO) untuk trip yang dipilih.';
+          state.error = 'Pilih Start Point untuk trip yang dipilih.';
           render(); return;
         }
       }
@@ -3158,8 +3413,17 @@
 
         state.bookingRef = `NEJ-${tripPrefix}-${seq}${phoneDigits}`;
         
-        const basePrice = state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : 0;
-        const total = basePrice ? basePrice * state.persons.length : 0;
+        let basePrice = 0;
+        if (state.selectedTrip && state.selectedTrip.mepo_prices) {
+          if (state.category === 'Private Trip') {
+            const key = `${state.persons.length} Orang`;
+            basePrice = state.selectedTrip.mepo_prices[key] || state.selectedTrip.mepo_prices['5 Orang'] || 0;
+          } else if (state.selectedMepo) {
+            basePrice = state.selectedTrip.mepo_prices[state.selectedMepo] || 0;
+          }
+        }
+        const pricing = computeBookingPricing(state.selectedTrip, basePrice, state.persons.length);
+        const total = pricing.finalTotal;
         const dpPerPerson = Number(state.dpPerPerson) || 0;
         if (state.paymentPreference === 'DP' && dpPerPerson < 1000000) {
           state.error = 'Nominal DP minimal Rp 1.000.000 per orang.';
@@ -3204,7 +3468,7 @@
             alergi_makanan: p.alergi_makanan ? p.alergi_makanan.trim() : null,
             instagram: p.instagram ? p.instagram.replace(/^@/, '').trim() : null,
             meeting_point: state.selectedMepo || null,
-            package_price: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] : null,
+            package_price: pricing.perPerson[i]?.finalPrice || basePrice || null,
             payment_preference: state.paymentPreference || 'DP',
             dp_amount: state.paymentPreference === 'DP' ? dpPerPerson : null,
             participant_status: 'Isi formulir',
@@ -3256,7 +3520,7 @@
           packageName: [state.category, state.transport, state.duration].filter(Boolean).join(' · '),
           meetingPoint: state.selectedMepo || '-',
           totalPersons: state.persons.length,
-          totalPrice: state.selectedTrip && state.selectedTrip.mepo_prices && state.selectedMepo ? state.selectedTrip.mepo_prices[state.selectedMepo] * state.persons.length : 0,
+          totalPrice: total,
           bookingRef: state.bookingRef,
           paymentPreference: state.paymentPreference,
           dpAmount: dpAmount,
@@ -3363,10 +3627,17 @@
 
       if (sb) {
         try {
-          const { data: dbTrips } = await sb.from('trips')
-            .select('id, trip_name, trip_code, trip_category, trip_type, duration, meeting_point, start_date, end_date, quota, status, mepo_prices')
+          let { data: dbTrips, error: tripsErr } = await sb.from('trips')
+            .select('id, trip_name, trip_code, trip_category, trip_type, duration, meeting_point, start_date, end_date, quota, status, mepo_prices, promo_rules')
             .in('status', ['Perencanaan', 'Terkonfirmasi'])
             .order('start_date', { ascending: true });
+
+          if (tripsErr) {
+            ({ data: dbTrips } = await sb.from('trips')
+              .select('id, trip_name, trip_code, trip_category, trip_type, duration, meeting_point, start_date, end_date, quota, status, mepo_prices')
+              .in('status', ['Perencanaan', 'Terkonfirmasi'])
+              .order('start_date', { ascending: true }));
+          }
 
           if (dbTrips && dbTrips.length > 0) {
             const validTrips = dbTrips.filter(t => {
