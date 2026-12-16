@@ -1686,10 +1686,20 @@ function App() {
     if (!supabase || !session) return;
     setLoading(true);
     try {
-      const req = editingTripData
-        ? supabase.from('trips').update(payload).eq('id', editingTripData.id).select().single()
-        : supabase.from('trips').insert(payload).select().single();
-      const { data, error } = await req;
+      const saveTrip = async (body) => {
+        const req = editingTripData
+          ? supabase.from('trips').update(body).eq('id', editingTripData.id).select().single()
+          : supabase.from('trips').insert(body).select().single();
+        return await req;
+      };
+
+      let { data, error } = await saveTrip(payload);
+      let promoColMissing = false;
+      if (error && (error.code === '42703' || String(error.message || '').includes('promo_rules'))) {
+        promoColMissing = true;
+        const { promo_rules, ...fallbackPayload } = payload;
+        ({ data, error } = await saveTrip(fallbackPayload));
+      }
       if (error) throw error;
       setRecords(prev => ({
         ...prev,
@@ -1699,8 +1709,13 @@ function App() {
       }));
       setActiveKey('trips');
       setEditingTripData(null);
-      showToast('success', editingTripData ? 'Trip Diperbarui' : 'Trip Ditambahkan',
-        `${payload.trip_name} berhasil ${editingTripData ? 'diperbarui' : 'ditambahkan'}.`);
+      if (promoColMissing && payload.promo_rules) {
+        showToast('warning', 'Trip Tersimpan (Kolom Promo Belum Ada)',
+          'Trip tersimpan, namun kolom promo_rules belum dibuat di Supabase.');
+      } else {
+        showToast('success', editingTripData ? 'Trip Diperbarui' : 'Trip Ditambahkan',
+          `${payload.trip_name} berhasil ${editingTripData ? 'diperbarui' : 'ditambahkan'}.`);
+      }
     } catch (e) {
       showToast('error', 'Gagal Menyimpan', e.message);
     } finally {

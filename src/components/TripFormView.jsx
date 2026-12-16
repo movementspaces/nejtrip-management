@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { X, Globe, Lock, ClipboardList } from 'lucide-react';
+import { X, Globe, Lock, ClipboardList, Tag, Plus, Trash2 } from 'lucide-react';
 
 const BLUE   = '#1e9dbf';
 const ORANGE = '#f5921e';
 
 // ── Struktur hierarki dari diagram ─────────────────────────────────────────
 const SHARED_DURATIONS = {
-  'Via Pelni':    ['5D4N', '4D3N', '3D2N'],
+  'Via Pelni':    ['5D4N', '4D3N', '3D3N', '3D2N'],
   'Via Fastboat': ['4D3N'],
   'Via Pesawat':  ['3D2N'],
 };
@@ -21,6 +21,7 @@ const PRIVATE_DURATIONS = {
 const SHARED_MEPOS = {
   'Via Pelni:5D4N':    ['Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Ambon', 'Banda Neira'],
   'Via Pelni:4D3N':    ['Ambon', 'Banda Neira'],
+  'Via Pelni:3D3N':    ['Bitung', 'Ternate', 'Bacan', 'Sanana', 'Namlea', 'Ambon', 'Banda'],
   'Via Pelni:3D2N':    ['Ambon', 'Banda Neira'],
   'Via Fastboat:4D3N': ['Ambon (Executive)', 'Ambon (VIP)', 'Ambon (Premium)', 'Banda Neira'],
   'Via Pesawat:3D2N':  ['Ambon', 'Banda Neira'],
@@ -68,6 +69,15 @@ const DEFAULT_MEPO_PRICES = {
     "Ambon": 3599000,
     "Banda Neira": 2999000
   },
+  'Via Pelni:3D3N': {
+    "Bitung": 3800000,
+    "Ternate": 3550000,
+    "Bacan": 3450000,
+    "Sanana": 3350000,
+    "Namlea": 3150000,
+    "Ambon": 2999000,
+    "Banda": 2800000
+  },
   'Via Fastboat:4D3N': {
     "Ambon (Executive)": 4200000,
     "Ambon (VIP)": 4600000,
@@ -75,6 +85,11 @@ const DEFAULT_MEPO_PRICES = {
     "Banda Neira": 2999000
   }
 };
+
+const COMMON_START_POINTS = [
+  'Jakarta', 'Surabaya', 'Makassar', 'Bau-Bau', 'Bitung', 'Ternate',
+  'Bacan', 'Sanana', 'Namlea', 'Ambon', 'Banda', 'Banda Neira',
+];
 
 const STATUS_OPTIONS  = ['Perencanaan', 'Terkonfirmasi', 'Dalam Perjalanan', 'Selesai', 'Batal'];
 const COLOR_OPTIONS   = ['Biru', 'Orange', 'Hijau', 'Merah', 'Ungu', 'Pink', 'Kuning', 'Abu'];
@@ -202,10 +217,13 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
   const [endDate, setEndDate] = useState('');
   const [quota, setQuota] = useState('');
   const [mepoPrices, setMepoPrices] = useState({});
+  const [selectedStartPoints, setSelectedStartPoints] = useState([]);
+  const [customStartPoint, setCustomStartPoint] = useState('');
   const [waLink, setWaLink] = useState('');
   const [status, setStatus] = useState('Perencanaan');
   const [colorTag, setColorTag] = useState('');
   const [transportIncluded, setTransportIncluded] = useState(false);
+  const [promoRules, setPromoRules] = useState([]);
 
   useEffect(() => {
     if (editingData) {
@@ -219,19 +237,56 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
       setEndDate(editingData.end_date || '');
       setQuota(editingData.quota ? String(editingData.quota) : '');
       setMepoPrices(editingData.mepo_prices || {});
+      const fromField = editingData.meeting_point
+        ? editingData.meeting_point.split(',').map(x => x.trim()).filter(Boolean)
+        : [];
+      const fromPrices = editingData.trip_category !== 'Private Trip' && editingData.mepo_prices
+        ? Object.keys(editingData.mepo_prices)
+        : [];
+      setSelectedStartPoints(Array.from(new Set([...fromField, ...fromPrices])));
       setWaLink(editingData.wa_group_link || '');
       setStatus(editingData.status || 'Perencanaan');
       setColorTag(editingData.color_tag || '');
       setTransportIncluded(!!editingData.transport_included);
+      let parsedPromos = editingData.promo_rules || [];
+      if (typeof parsedPromos === 'string') {
+        try { parsedPromos = JSON.parse(parsedPromos); } catch { parsedPromos = []; }
+      }
+      setPromoRules(Array.isArray(parsedPromos) ? parsedPromos : []);
     }
   }, [editingData]);
 
   useEffect(() => { if (!isEdit) setTripCode(generateTripCode(category, transport, duration, '', existingTrips)); }, [category, transport, duration, isEdit]);
 
+  useEffect(() => {
+    if (!isEdit && category && transport && duration) {
+      const presetPoints = TRIP_STRUCTURE[category]?.mepos?.[`${transport}:${duration}`] || [];
+      setSelectedStartPoints(presetPoints);
+      if (category === 'Open Trip') {
+        const defaults = DEFAULT_MEPO_PRICES[`${transport}:${duration}`];
+        setMepoPrices(defaults ? { ...defaults } : {});
+      }
+    }
+  }, [category, transport, duration, isEdit]);
+
   const struct = TRIP_STRUCTURE[category];
   const transportOptions = struct?.transports || [];
   const durationOptions = (struct?.durations?.[transport]) || [];
-  const mepoOptions = struct?.mepos?.[`${transport}:${duration}`] || [];
+  const presetMepoOptions = struct?.mepos?.[`${transport}:${duration}`] || [];
+  const mepoOptions = selectedStartPoints.length > 0 ? selectedStartPoints : presetMepoOptions;
+
+  const addStartPoint = (name) => {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    if (!selectedStartPoints.some(p => p.toLowerCase() === clean.toLowerCase())) {
+      setSelectedStartPoints(prev => [...prev, clean]);
+    }
+    setCustomStartPoint('');
+  };
+
+  const removeStartPoint = (name) => {
+    setSelectedStartPoints(prev => prev.filter(p => p !== name));
+  };
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -242,14 +297,25 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
 
     const cleanedMepoPrices = {};
     for (const [k, v] of Object.entries(mepoPrices)) {
-      if (v) cleanedMepoPrices[k] = parseFloat(v);
+      if (!v) continue;
+      if (category === 'Open Trip' && selectedStartPoints.length > 0 && !selectedStartPoints.includes(k)) continue;
+      cleanedMepoPrices[k] = parseFloat(v);
     }
+
+    const cleanedPromoRules = (promoRules || [])
+      .map(r => ({
+        label: String(r.label || '').trim(),
+        discount: Number(String(r.discount || '').replace(/\D/g, '') || 0),
+        quota: r.quota ? parseInt(String(r.quota).replace(/\D/g, ''), 10) : null,
+        until_date: r.until_date || null,
+      }))
+      .filter(r => r.discount > 0);
 
     const payload = {
       trip_category: category,
       trip_type: transport,
       duration: duration || '',
-      meeting_point: mepoOptions.length ? mepoOptions.join(', ') : null,
+      meeting_point: selectedStartPoints.length ? selectedStartPoints.join(', ') : null,
       trip_name: tripName.trim(),
       trip_code: tripCode,
       start_date: startDate || null,
@@ -260,6 +326,7 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
       wa_group_link: waLink || null,
       status,
       color_tag: colorTag || null,
+      promo_rules: cleanedPromoRules.length ? cleanedPromoRules : null,
     };
 
     onSubmit(payload);
@@ -367,8 +434,8 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
               </div>
             )}
 
-            {/* Info MEPO — tampil setelah durasi dipilih */}
-            {duration && mepoOptions.length > 0 && (
+            {/* Info Start Point — tampil setelah durasi dipilih, bisa custom per trip */}
+            {duration && (
               <div style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
                   <span style={{ ...s.stepBadge, background: ORANGE }}>4</span>
@@ -376,14 +443,14 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
                     <>
                       <span style={{ fontWeight: 700, fontSize: 13, color: '#111827' }}>Start Point</span>
                       <span style={{ marginLeft: 8, fontSize: 11, color: ORANGE, fontWeight: 600, background: '#fff7ed', border: '1px solid #fcd9a0', borderRadius: 5, padding: '1px 7px' }}>
-                        Fixed — hanya Banda Neira
+                        Bisa disesuaikan jika perlu
                       </span>
                     </>
                   ) : (
                     <>
-                      <span style={{ fontWeight: 700, fontSize: 13, color: '#111827' }}>MEPO Tersedia</span>
+                      <span style={{ fontWeight: 700, fontSize: 13, color: '#111827' }}>Start Point Tersedia (Custom per Trip)</span>
                       <span style={{ marginLeft: 8, fontSize: 11, color: '#6b7280', fontWeight: 500 }}>
-                        — dipilih peserta saat booking
+                        — hapus yang tidak dilewati kapal atau tambah pelabuhan baru
                       </span>
                     </>
                   )}
@@ -392,20 +459,95 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
                   background: '#fff7ed',
                   border: '1.5px dashed #fcd9a0',
                   borderRadius: 10,
-                  padding: '10px 14px',
-                  display: 'flex', flexWrap: 'wrap', gap: 8,
+                  padding: '12px 14px',
+                  display: 'flex', flexDirection: 'column', gap: 10,
                 }}>
-                  {mepoOptions.map(m => (
-                    <span key={m} style={{
-                      background: '#fff',
-                      border: '1.5px solid #fcd9a0',
-                      borderRadius: 7,
-                      padding: '4px 10px',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: ORANGE,
-                    }}>{m}</span>
-                  ))}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {selectedStartPoints.length === 0 ? (
+                      <span style={{ fontSize: 12, color: '#9ca3af' }}>Belum ada Start Point dipilih. Tambahkan dari daftar di bawah atau ketik manual.</span>
+                    ) : (
+                      selectedStartPoints.map(m => (
+                        <span key={m} style={{
+                          background: '#fff',
+                          border: '1.5px solid #fcd9a0',
+                          borderRadius: 7,
+                          padding: '4px 8px 4px 10px',
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: ORANGE,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}>
+                          {m}
+                          <button
+                            type="button"
+                            onClick={() => removeStartPoint(m)}
+                            title={`Hapus ${m}`}
+                            style={{
+                              border: 0, background: '#fee2e2', color: '#dc2626',
+                              borderRadius: '50%', width: 16, height: 16, fontSize: 11, fontWeight: 700,
+                              cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0,
+                            }}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Input tambah custom start point */}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      style={{ ...s.input, flex: '1 1 200px', background: '#fff', height: 36 }}
+                      value={customStartPoint}
+                      onChange={e => setCustomStartPoint(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addStartPoint(customStartPoint);
+                        }
+                      }}
+                      placeholder="Ketik Start Point custom (mis: Sorong, Tual)..."
+                    />
+                    <button
+                      type="button"
+                      onClick={() => addStartPoint(customStartPoint)}
+                      style={{
+                        background: ORANGE, color: '#fff', border: 0, borderRadius: 8,
+                        padding: '0 14px', height: 36, fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                      }}
+                    >
+                      + Tambah Start Point
+                    </button>
+                  </div>
+
+                  {/* Quick-add preset ports */}
+                  {(() => {
+                    const pool = Array.from(new Set([...presetMepoOptions, ...COMMON_START_POINTS]))
+                      .filter(p => !selectedStartPoints.some(sp => sp.toLowerCase() === p.toLowerCase()));
+                    if (pool.length === 0) return null;
+                    return (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                        <span style={{ fontSize: 11, color: '#92400e', fontWeight: 600 }}>Tambah cepat:</span>
+                        {pool.map(p => (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => addStartPoint(p)}
+                            style={{
+                              background: '#fff', border: '1px solid #fed7aa', borderRadius: 999,
+                              padding: '2px 9px', fontSize: 11, fontWeight: 600, color: '#b45309', cursor: 'pointer',
+                            }}
+                          >
+                            + {p}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             )}
@@ -466,13 +608,13 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
                   </div>
                 </div>
 
-                {/* Harga Open Trip — per Meeting Point */}
-                {category === 'Open Trip' && mepoOptions.length > 0 && (
+                {/* Harga Open Trip — per Start Point */}
+                {category === 'Open Trip' && selectedStartPoints.length > 0 && (
                   <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1.5px dashed #e5e7eb' }}>
-                    <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 4 }}>Harga per Meeting Point</p>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 4 }}>Harga per Start Point</p>
                     <p style={{ fontSize: 11, color: '#6b7280', marginBottom: 10 }}>Harga otomatis terisi, bisa diubah manual</p>
                     <div style={s.grid2}>
-                      {mepoOptions.map(m => (
+                      {selectedStartPoints.map(m => (
                         <div key={m}>
                           <FieldLabel>{m}</FieldLabel>
                           <input style={s.input} type="text"
@@ -523,6 +665,120 @@ export function TripFormView({ onClose, onSubmit, loading, existingTrips = [], e
                     placeholder="https://chat.whatsapp.com/..."
                     onFocus={e => e.target.style.borderColor = BLUE}
                     onBlur={e => e.target.style.borderColor = '#e5e7eb'} />
+                </div>
+
+                {/* Promo & Diskon Custom */}
+                <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1.5px dashed #e5e7eb' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                    <div>
+                      <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Tag size={14} color={ORANGE} /> Promo &amp; Diskon Custom (Opsional)
+                      </p>
+                      <p style={{ fontSize: 11, color: '#6b7280', margin: '2px 0 0' }}>
+                        Atur potongan harga otomatis berdasarkan urutan pendaftar pertama atau sebelum tanggal tertentu
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {promoRules.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setPromoRules([
+                            { label: 'Early Bird 5 Orang Pertama', discount: 400000, quota: 5, until_date: '' },
+                            { label: 'Promo Daftar Awal', discount: 200000, quota: '', until_date: '' },
+                          ])}
+                          style={{
+                            background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 7,
+                            padding: '5px 10px', fontSize: 11.5, fontWeight: 600, color: '#c2410c', cursor: 'pointer',
+                          }}
+                        >
+                          Pakai Contoh (400rb / 200rb)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setPromoRules(prev => [...prev, { label: '', discount: '', quota: '', until_date: '' }])}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 4,
+                          background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: 7,
+                          padding: '5px 10px', fontSize: 12, fontWeight: 600, color: '#0369a1', cursor: 'pointer',
+                        }}
+                      >
+                        <Plus size={13} /> Tambah Tier Promo
+                      </button>
+                    </div>
+                  </div>
+
+                  {promoRules.length === 0 ? (
+                    <div style={{ fontSize: 12, color: '#9ca3af', background: '#fff', border: '1px dashed #d1d5db', borderRadius: 9, padding: '10px 12px' }}>
+                      Belum ada promo. Klik <b>+ Tambah Tier Promo</b> jika ingin memberikan potongan harga untuk pendaftar awal.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {promoRules.map((rule, idx) => (
+                        <div key={idx} style={{ background: '#fff', border: '1.5px solid #e5e7eb', borderRadius: 10, padding: 12 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                            <span style={{ fontSize: 11.5, fontWeight: 700, color: BLUE }}>
+                              Tier #{idx + 1} {idx === 0 ? '(Prioritas Pertama)' : '(Berikutnya)'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setPromoRules(prev => prev.filter((_, i) => i !== idx))}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4,
+                                background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 6,
+                                padding: '3px 8px', fontSize: 11, fontWeight: 600, color: '#dc2626', cursor: 'pointer',
+                              }}
+                            >
+                              <Trash2 size={12} /> Hapus
+                            </button>
+                          </div>
+                          <div style={s.grid2}>
+                            <div>
+                              <FieldLabel>Nama / Keterangan Promo</FieldLabel>
+                              <input
+                                style={s.input}
+                                type="text"
+                                value={rule.label || ''}
+                                onChange={e => setPromoRules(prev => prev.map((r, i) => i === idx ? { ...r, label: e.target.value } : r))}
+                                placeholder="mis: Early Bird 5 Orang Pertama"
+                              />
+                            </div>
+                            <div>
+                              <FieldLabel>Potongan Harga / Orang (Rp) *</FieldLabel>
+                              <input
+                                style={{ ...s.input, fontWeight: 700, color: '#0369a1' }}
+                                type="text"
+                                inputMode="numeric"
+                                value={rule.discount ? Number(String(rule.discount).replace(/\D/g, '') || 0).toLocaleString('id-ID') : ''}
+                                onChange={e => setPromoRules(prev => prev.map((r, i) => i === idx ? { ...r, discount: e.target.value.replace(/\D/g, '') } : r))}
+                                placeholder="mis: 400.000"
+                              />
+                            </div>
+                            <div>
+                              <FieldLabel>Batas Kuota (Orang Pertama)</FieldLabel>
+                              <input
+                                style={s.input}
+                                type="number"
+                                min="1"
+                                value={rule.quota ?? ''}
+                                onChange={e => setPromoRules(prev => prev.map((r, i) => i === idx ? { ...r, quota: e.target.value } : r))}
+                                placeholder="Kosongkan = orang seterusnya"
+                              />
+                            </div>
+                            <div>
+                              <FieldLabel>Berlaku Sampai Tanggal</FieldLabel>
+                              <input
+                                style={s.input}
+                                type="date"
+                                value={rule.until_date || ''}
+                                onChange={e => setPromoRules(prev => prev.map((r, i) => i === idx ? { ...r, until_date: e.target.value } : r))}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ marginTop: 14, display: 'flex', gap: 16, alignItems: 'center' }}>
