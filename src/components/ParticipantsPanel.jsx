@@ -897,7 +897,7 @@ export function ParticipantsPanel({
       const tripTitle = trip ? trip.trip_name : 'Peserta Trip';
       const headers = [
         'No', 'Kode Booking', 'Nama Lengkap', 'No. KTP / NIK', 'No. WhatsApp', 'Email',
-        'Jenis Kelamin', 'Kota Asal', 'Meeting Point', 'Nama Group', 'Nomer Fins',
+        'Jenis Kelamin', 'Kota Asal', 'Start Point', 'Nama Group', 'Nomer Fins',
         'Keberangkatan', 'Kepulangan (Add-On)', 'Harga Paket (Rp)',
         'Nominal DP (Rp)', 'Status Peserta', 'Alergi Makanan', 'Riwayat Penyakit', 'Kontak Darurat',
       ];
@@ -1003,7 +1003,7 @@ export function ParticipantsPanel({
         <th>Nama Lengkap</th>
         <th>No. KTP / NIK</th>
         <th>WhatsApp</th>
-        <th>MEPO</th>
+        <th>Start Point</th>
         <th>Fins</th>
         <th>Penerbangan / Add-On</th>
         <th style="text-align:right;">Harga Paket</th>

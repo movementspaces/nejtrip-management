@@ -504,7 +504,7 @@ export function ParticipantFormView({ trip: initialTrip, onSubmit, onClose, trip
                     </div>
                   </div>
                   <div className="mt-3">
-                    <label style={s.label}>Meeting Point</label>
+                    <label style={s.label}>Start Point</label>
                     <select style={s.select} value={groupMeetingPoint} onChange={(e) => setGroupMeetingPoint(e.target.value)}>
                       <option value="">Pilih meeting point</option>
                       {mepoOptions.map(m => <option key={m} value={m}>{m}</option>)}

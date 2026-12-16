@@ -300,10 +300,10 @@ export function ParticipantEditView({
             )}
 
             <label style={labelStyle}>
-              Meeting Point (MEPO)
+              Start Point
               {mepoOptions.length > 0 ? (
                 <select value={form.meeting_point || ''} onChange={e => setField('meeting_point', e.target.value)}>
-                  <option value="">-- Pilih MEPO --</option>
+                  <option value="">-- Pilih Start Point --</option>
                   {mepoOptions.map(m => <option key={m} value={m}>{m}</option>)}
                   {form.meeting_point && !mepoOptions.includes(form.meeting_point) && (
                     <option value={form.meeting_point}>{form.meeting_point}</option>
