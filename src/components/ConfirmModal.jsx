@@ -6,6 +6,7 @@ export function ConfirmModal({
   type = 'delete', // 'delete' or 'logout'
   title,
   message,
+  confirmText = '',
   itemLabel = '',
   loading = false,
   onConfirm,
@@ -151,7 +152,7 @@ export function ConfirmModal({
                 <span>Memproses...</span>
               </div>
             ) : (
-              isDeleteType ? 'Hapus' : 'Logout'
+              confirmText || (isDeleteType ? 'Hapus' : (isLogoutType ? 'Logout' : 'Ya, Lanjutkan'))
             )}
           </button>
         </div>

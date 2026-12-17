@@ -912,6 +912,7 @@ function App() {
       type: 'warning',
       title: 'Tinggalkan Form?',
       message: 'Perubahan yang sedang Anda isi belum disimpan. Yakin ingin kembali dan membuang perubahan?',
+      confirmText: 'Tinggalkan',
       onConfirm: () => {
         setConfirmModal(prev => ({ ...prev, isOpen: false }));
         onProceed();
@@ -3208,6 +3209,7 @@ function App() {
         type={confirmModal.type}
         title={confirmModal.title}
         message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
         itemLabel={confirmModal.itemLabel}
         loading={loading}
         onConfirm={() => {
