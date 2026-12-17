@@ -2352,6 +2352,14 @@
       }
     });
 
+    window.addEventListener('beforeunload', (e) => {
+      const hasTyped = state.persons.some(p => (p.full_name || p.id_number || p.phone || p.email || '').trim().length > 0);
+      if (state.step >= 2 && state.step < 4 && !state.submitting && hasTyped) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
     function el(id) { return document.getElementById(id); }
 
     function selectPayment(pref) {

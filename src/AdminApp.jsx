@@ -743,7 +743,9 @@ const S = {
 function App() {
   // Load activeKey from localStorage, default to 'dashboard'
   const [activeKey, setActiveKey] = useState(() => {
-    return localStorage.getItem('nejtrip_activeKey') || 'dashboard';
+    const saved = localStorage.getItem('nejtrip_activeKey');
+    const validKeys = navSections.flatMap(sec => sec.keys);
+    return saved && validKeys.includes(saved) ? saved : 'dashboard';
   });
   const [records,     setRecords]     = useState({});
   const [loading,     setLoading]     = useState(false);
@@ -887,6 +889,36 @@ function App() {
     }
   }, [activeKey]);
 
+  // Warn user on browser reload/close when a form or modal is open
+  const isFormActive = ['trips_form', 'participants_form', 'participants_edit'].includes(activeKey) || isModalOpen;
+
+  useEffect(() => {
+    if (!isFormActive) return;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isFormActive]);
+
+  const confirmLeaveForm = (onProceed) => {
+    if (!isFormActive) {
+      onProceed();
+      return;
+    }
+    setConfirmModal({
+      isOpen: true,
+      type: 'warning',
+      title: 'Tinggalkan Form?',
+      message: 'Perubahan yang sedang Anda isi belum disimpan. Yakin ingin kembali dan membuang perubahan?',
+      onConfirm: () => {
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        onProceed();
+      },
+    });
+  };
+
   useEffect(() => {
     if (!supabase) { setAuthChecked(true); return; }
 
@@ -895,6 +927,8 @@ function App() {
       console.log('Auth state change event:', event, 'has session:', !!s);
 
       if (event === 'SIGNED_OUT') {
+        localStorage.removeItem('nejtrip_activeKey');
+        setActiveKey('dashboard');
         setRecords({});
         setUserRole(null);
         setUserFullName(null);
@@ -906,6 +940,10 @@ function App() {
         setSession(null);
         setAuthChecked(true);
       } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') && s) {
+        if (event === 'SIGNED_IN') {
+          localStorage.setItem('nejtrip_activeKey', 'dashboard');
+          setActiveKey('dashboard');
+        }
         setSession(s);
         loadUserRole(s);
         loadAll(s);
@@ -2106,8 +2144,18 @@ function App() {
                         `}
                       onClick={() => {
                         if (!isComingSoon) {
-                          setActiveKey(key);
-                          if (isMobile) setSidebarOpen(false);
+                          if (key === activeKey) {
+                            if (isMobile) setSidebarOpen(false);
+                            return;
+                          }
+                          confirmLeaveForm(() => {
+                            if (isModalOpen) closeModal();
+                            setEditingTripData(null);
+                            setParticipantFormTrip(null);
+                            setEditingParticipantData(null);
+                            setActiveKey(key);
+                            if (isMobile) setSidebarOpen(false);
+                          });
                         }
                       }}
                       type="button"
@@ -2260,7 +2308,7 @@ function App() {
           <DashboardView records={records} stats={stats} userRole={userRole} />
         ) : activeKey === 'trips_form' ? (
           <TripFormView
-            onClose={() => { setActiveKey('trips'); setEditingTripData(null); }}
+            onClose={() => confirmLeaveForm(() => { setActiveKey('trips'); setEditingTripData(null); })}
             onSubmit={handleTripSubmit}
             loading={loading}
             existingTrips={records.trips || []}
@@ -2270,7 +2318,7 @@ function App() {
           <ParticipantFormView
             trip={participantFormTrip}
             trips={records.trips || []}
-            onClose={() => { setActiveKey('participants'); setParticipantFormTrip(null); }}
+            onClose={() => confirmLeaveForm(() => { setActiveKey('participants'); setParticipantFormTrip(null); })}
             onSubmit={handleParticipantGroupSubmit}
             loading={loading}
           />
@@ -2281,7 +2329,7 @@ function App() {
             form={form}
             onChange={setForm}
             onSubmit={handleSubmit}
-            onCancel={() => { setEditingParticipantData(null); setActiveKey('participants'); }}
+            onCancel={() => confirmLeaveForm(() => { setEditingParticipantData(null); setActiveKey('participants'); })}
             loading={loading}
           />
         ) : activeKey === 'expenses' && isModalOpen ? (
