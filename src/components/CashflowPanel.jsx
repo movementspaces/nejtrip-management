@@ -322,7 +322,7 @@ export function CashflowPanel({ records = {}, userRole, supabase, onReload, onTo
       periodTotals.tripIncome - periodTotals.tripExpense - periodTotals.tripCrewFee,
     ];
     exportStyledExcel({
-      filename: `laporan_arus_kas_${selectedQuarter}_${selectedYear}.xls`,
+      filename: `laporan_arus_kas_${selectedQuarter}_${selectedYear}.xlsx`,
       sheetName: 'Arus Kas',
       title: 'LAPORAN ARUS KAS & GAJI TIM NEJTRIP',
       subtitle: `Periode: ${periodLabel} | Pengeluaran Kantor: Rp ${periodTotals.officeExpense.toLocaleString('id-ID')}`,
@@ -331,6 +331,8 @@ export function CashflowPanel({ records = {}, userRole, supabase, onReload, onTo
       totalRow,
       centerCols: [2, 3, 4],
       currencyCols: [5, 6, 7, 8],
+      sumCols: [4, 5, 6, 7, 8],
+      rowFormulaCols: { 8: (r) => `F${r}-G${r}-H${r}` },
     });
   };
 

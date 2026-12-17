@@ -52,7 +52,18 @@ export function usernameToEmail(username) {
 export function emailToUsername(email = '') {
   return email.endsWith('@nejtrip.local') ? email.replace('@nejtrip.local', '') : email;
 }
-export function exportStyledExcel({
+function colIndexToLetter(idx) {
+  let n = idx + 1;
+  let letters = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    letters = String.fromCharCode(65 + rem) + letters;
+    n = Math.floor((n - 1) / 26);
+  }
+  return letters;
+}
+
+export async function exportStyledExcel({
   filename,
   sheetName = 'Laporan',
   title = '',
@@ -61,22 +72,158 @@ export function exportStyledExcel({
   rows = [],
   totalRow = null,
   currencyCols = [],
+  sumCols = null,
+  rowFormulaCols = null,
   textCols = [],
   centerCols = [],
   rightCols = [],
 }) {
-  const esc = (v) => String(v ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  const ExcelJS = (await import('exceljs')).default;
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Nejtrip Management';
+  workbook.created = new Date();
+
+  const safeSheetName = String(sheetName || 'Laporan').replace(/[\\/?*[\]:]/g, '').slice(0, 31) || 'Laporan';
+  const sheet = workbook.addWorksheet(safeSheetName, {
+    pageSetup: {
+      paperSize: 9, // A4
+      orientation: 'landscape',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      margins: { left: 0.35, right: 0.35, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+    },
+  });
 
   const currencySet = new Set(currencyCols);
+  const sumSet = new Set(Array.isArray(sumCols) ? sumCols : currencyCols);
   const textSet = new Set(textCols);
   const centerSet = new Set(centerCols);
   const rightSet = new Set(rightCols);
 
-  const colWidths = headers.map((h, colIdx) => {
+  const exportDateStr = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const colCount = Math.max(1, headers.length);
+  const lastColLetter = colIndexToLetter(colCount - 1);
+
+  if (title) {
+    const r = sheet.addRow([title]);
+    sheet.mergeCells(`A${r.number}:${lastColLetter}${r.number}`);
+    r.getCell(1).font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF0F172A' } };
+    r.height = 24;
+  }
+  if (subtitle) {
+    const r = sheet.addRow([subtitle]);
+    sheet.mergeCells(`A${r.number}:${lastColLetter}${r.number}`);
+    r.getCell(1).font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0369A1' } };
+    r.height = 18;
+  }
+  {
+    const r = sheet.addRow([`Diekspor pada: ${exportDateStr}`]);
+    sheet.mergeCells(`A${r.number}:${lastColLetter}${r.number}`);
+    r.getCell(1).font = { name: 'Calibri', size: 9.5, color: { argb: 'FF64748B' } };
+    r.height = 18;
+  }
+
+  const headerRow = sheet.addRow(headers);
+  headerRow.height = 26;
+  headerRow.eachCell((cell) => {
+    cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0369A1' } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.border = {
+      top: { style: 'thin', color: { argb: 'FF0284C7' } },
+      left: { style: 'thin', color: { argb: 'FF0284C7' } },
+      bottom: { style: 'thin', color: { argb: 'FF0284C7' } },
+      right: { style: 'thin', color: { argb: 'FF0284C7' } },
+    };
+  });
+
+  const dataStartRow = headerRow.number + 1;
+
+  rows.forEach((rowVals, rIdx) => {
+    const excelRowNum = dataStartRow + rIdx;
+    const mappedVals = headers.map((_, cIdx) => {
+      if (rowFormulaCols && typeof rowFormulaCols[cIdx] === 'function') {
+        return { formula: rowFormulaCols[cIdx](excelRowNum), result: Number(rowVals[cIdx] || 0) };
+      }
+      if (currencySet.has(cIdx) && rowVals[cIdx] !== '' && rowVals[cIdx] !== null && rowVals[cIdx] !== undefined && !isNaN(Number(rowVals[cIdx]))) {
+        return Number(rowVals[cIdx]);
+      }
+      if (textSet.has(cIdx)) {
+        return String(rowVals[cIdx] ?? '-');
+      }
+      return rowVals[cIdx] ?? '-';
+    });
+
+    const row = sheet.addRow(mappedVals);
+    const bgArgb = rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      const cIdx = colNumber - 1;
+      const isCurrency = currencySet.has(cIdx);
+      const isText = textSet.has(cIdx);
+      const align = centerSet.has(cIdx)
+        ? 'center'
+        : (rightSet.has(cIdx) || isCurrency ? 'right' : 'left');
+
+      cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF111827' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+      cell.alignment = { horizontal: align, vertical: 'middle', wrapText: true };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      };
+      if (isCurrency) {
+        cell.numFmt = '"Rp "#,##0;-"Rp "#,##0;"Rp "0';
+      } else if (isText) {
+        cell.numFmt = '@';
+      }
+    });
+  });
+
+  const dataEndRow = dataStartRow + rows.length - 1;
+
+  if (totalRow) {
+    const totalVals = headers.map((_, cIdx) => {
+      if (rows.length > 0 && sumSet.has(cIdx)) {
+        const colLetter = colIndexToLetter(cIdx);
+        const fallbackNum = !isNaN(Number(totalRow[cIdx])) ? Number(totalRow[cIdx]) : 0;
+        return { formula: `SUM(${colLetter}${dataStartRow}:${colLetter}${dataEndRow})`, result: fallbackNum };
+      }
+      return totalRow[cIdx] ?? '';
+    });
+
+    const tRow = sheet.addRow(totalVals);
+    tRow.height = 22;
+    tRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      const cIdx = colNumber - 1;
+      const isCurrency = currencySet.has(cIdx);
+      const align = centerSet.has(cIdx)
+        ? 'center'
+        : (rightSet.has(cIdx) || isCurrency ? 'right' : 'left');
+
+      cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+      cell.alignment = { horizontal: align, vertical: 'middle', wrapText: true };
+      cell.border = {
+        top: { style: 'medium', color: { argb: 'FF334155' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        bottom: { style: 'thin', color: { argb: 'FF334155' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      };
+      if (isCurrency) {
+        cell.numFmt = '"Rp "#,##0;-"Rp "#,##0;"Rp "0';
+      }
+    });
+  }
+
+  headers.forEach((h, colIdx) => {
     let maxLen = String(h || '').length;
     rows.forEach(r => {
       const cellLen = String(r[colIdx] ?? '').length;
@@ -86,99 +233,19 @@ export function exportStyledExcel({
       const tLen = String(totalRow[colIdx] ?? '').length;
       if (tLen > maxLen) maxLen = tLen;
     }
-    const px = Math.min(320, Math.max(65, (maxLen + 4) * 8));
-    return Math.round(px);
+    if (currencySet.has(colIdx)) maxLen = Math.max(maxLen + 4, 16);
+    sheet.getColumn(colIdx + 1).width = Math.min(42, Math.max(10, maxLen + 3));
   });
 
-  const colCount = Math.max(1, headers.length);
-  const exportDateStr = new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
+  const buffer = await workbook.xlsx.writeBuffer();
+  const baseName = String(filename || 'laporan').replace(/\.(csv|xls|xlsx)$/i, '');
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-
-  const renderCell = (val, colIdx, isTotal = false) => {
-    const isCurrency = currencySet.has(colIdx);
-    const isText = textSet.has(colIdx);
-    const align = centerSet.has(colIdx)
-      ? 'center'
-      : (rightSet.has(colIdx) || isCurrency ? 'right' : 'left');
-
-    let style = `border:1px solid #cbd5e1;padding:6px 8px;vertical-align:middle;text-align:${align};font-size:10pt;white-space:normal;word-wrap:break-word;`;
-    if (isTotal) {
-      style += 'background-color:#e2e8f0;font-weight:bold;border-top:2px solid #334155;color:#0f172a;';
-    }
-    if (isCurrency && val !== '' && val !== null && val !== undefined && !isNaN(Number(val))) {
-      const num = Number(val);
-      return `<td style="${style}mso-number-format:'&quot;Rp &quot;#,##0';" x:num="${num}">${num}</td>`;
-    }
-    if (isText) {
-      return `<td style="${style}mso-number-format:'\\@';">${esc(val ?? '-')}</td>`;
-    }
-    return `<td style="${style}">${esc(val ?? '-')}</td>`;
-  };
-
-  const bodyRowsHtml = rows.map((row, rIdx) => {
-    const bg = rIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
-    return `<tr style="background-color:${bg};">${headers.map((_, cIdx) => renderCell(row[cIdx], cIdx, false)).join('')}</tr>`;
-  }).join('');
-
-  const totalRowHtml = totalRow
-    ? `<tr>${headers.map((_, cIdx) => renderCell(totalRow[cIdx] ?? '', cIdx, true)).join('')}</tr>`
-    : '';
-
-  const html = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta charset="utf-8" />
-<!--[if gte mso 9]><xml>
-<x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
-<x:Name>${esc(sheetName)}</x:Name>
-<x:WorksheetOptions>
-  <x:PageSetup>
-    <x:Layout x:Orientation="Landscape"/>
-    <x:Header x:Margin="0.2"/>
-    <x:Footer x:Margin="0.2"/>
-    <x:PageMargins x:Bottom="0.4" x:Left="0.35" x:Right="0.35" x:Top="0.4"/>
-  </x:PageSetup>
-  <x:FitToPage/>
-  <x:Print>
-    <x:ValidPrinterInfo/>
-    <x:PaperSizeIndex>9</x:PaperSizeIndex>
-    <x:FitWidth>1</x:FitWidth>
-    <x:FitHeight>0</x:FitHeight>
-  </x:Print>
-  <x:DisplayGridlines/>
-</x:WorksheetOptions>
-</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook>
-</xml><![endif]-->
-<style>
-  @page { size: A4 landscape; margin: 0.4in 0.35in; }
-  body { font-family: Calibri, Arial, sans-serif; color: #111827; }
-  table { border-collapse: collapse; }
-</style>
-</head>
-<body>
-<table>
-  <colgroup>${colWidths.map(w => `<col width="${w}" />`).join('')}</colgroup>
-  ${title ? `<tr><td colspan="${colCount}" style="font-size:14pt;font-weight:bold;color:#0f172a;padding:6px 4px;border:none;">${esc(title)}</td></tr>` : ''}
-  ${subtitle ? `<tr><td colspan="${colCount}" style="font-size:10pt;font-weight:bold;color:#0369a1;padding:2px 4px;border:none;">${esc(subtitle)}</td></tr>` : ''}
-  <tr><td colspan="${colCount}" style="font-size:9.5pt;color:#64748b;padding:2px 4px 10px;border:none;">Diekspor pada: ${esc(exportDateStr)}</td></tr>
-  <tr>
-    ${headers.map(h => `<th style="background-color:#0369a1;color:#ffffff;font-weight:bold;font-size:10.5pt;text-align:center;vertical-align:middle;border:1px solid #0284c7;padding:8px 10px;">${esc(h)}</th>`).join('')}
-  </tr>
-  ${bodyRowsHtml}
-  ${totalRowHtml}
-</table>
-</body>
-</html>`;
-
-  const outFilename = filename.replace(/\.csv$/i, '.xls');
-  const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = outFilename.endsWith('.xls') ? outFilename : `${outFilename}.xls`;
+  a.download = `${baseName}.xlsx`;
   a.click();
   URL.revokeObjectURL(url);
 }
