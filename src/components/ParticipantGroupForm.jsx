@@ -150,31 +150,33 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 50,
-      padding: '24px'
+      padding: '16px',
+      overflowY: 'auto'
     },
     container: {
       backgroundColor: '#fff',
-      borderRadius: '20px',
+      borderRadius: '16px',
       width: '100%',
       maxWidth: '900px',
       maxHeight: '95vh',
       display: 'flex',
       flexDirection: 'column',
       boxShadow: '0 24px 80px rgba(0,0,0,.2)',
-      overflow: 'hidden'
+      overflow: 'hidden',
+      margin: 'auto'
     },
     header: {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '18px 24px', borderBottom: '1.5px solid #f3f4f6', flexShrink: 0,
+      padding: '14px 16px', borderBottom: '1.5px solid #f3f4f6', flexShrink: 0,
     },
-    title: { margin: 0, fontSize: '16px', fontWeight: '600', color: '#111827' },
+    title: { margin: 0, fontSize: '15px', fontWeight: '600', color: '#111827' },
     closeBtn: {
       background: '#f3f4f6', border: 0, borderRadius: '8px', color: '#6b7280',
       cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
       width: '32px', height: '32px', transition: 'background .15s',
     },
     body: {
-      flex: 1, overflowY: 'auto', padding: '20px 24px',
+      flex: 1, overflowY: 'auto', padding: '16px',
     },
     modeToggle: {
       display: 'flex',
@@ -255,8 +257,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     participantCard: {
       border: '1px solid #e5e7eb',
       borderRadius: '8px',
-      padding: '20px',
-      marginBottom: '16px',
+      padding: '14px',
+      marginBottom: '12px',
       position: 'relative',
       backgroundColor: '#fafafa'
     },
@@ -284,18 +286,18 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     },
     grid: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-      gap: '16px'
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
+      gap: '12px'
     },
     grid2: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
-      gap: '14px'
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
+      gap: '12px'
     },
     grid3: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
-      gap: '14px'
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
+      gap: '12px'
     },
     addBtn: {
       width: '100%',
@@ -314,7 +316,8 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     },
     footer: {
       display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
-      gap: '10px', padding: '14px 24px 20px', borderTop: '1.5px solid #f3f4f6', flexShrink: 0,
+      gap: '8px', padding: '12px 16px', borderTop: '1.5px solid #f3f4f6', flexShrink: 0,
+      flexWrap: 'wrap',
     },
     btnCancel: {
       background: '#fff', border: '1.5px solid #e5e7eb', borderRadius: '9px',
@@ -330,9 +333,9 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
     groupBox: {
       background: '#fff7ed',
       border: '1.5px solid #fcd9a0',
-      borderRadius: '10px',
-      padding: '16px 18px',
-      marginBottom: '20px',
+      borderRadius: '8px',
+      padding: '14px',
+      marginBottom: '16px',
     },
     groupBoxTitle: {
       fontSize: '13px',

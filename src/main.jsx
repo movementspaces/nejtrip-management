@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-// import LandingPage from './views/LandingPage.jsx'; // Belum dipush — hanya booking yang aktif
+import LandingPage from './views/LandingPage.jsx';
 import AdminApp from './AdminApp.jsx';
 import './styles.css';
 
@@ -10,6 +10,7 @@ function MainRouter() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Navigate to="/app" replace />} />
+        <Route path="/landing" element={<LandingPage />} />
         <Route path="/app/*" element={<AdminApp />} />
       </Routes>
     </BrowserRouter>

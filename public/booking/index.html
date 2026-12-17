@@ -10,7 +10,8 @@
     content="Daftarkan diri Anda untuk trip bersama Nejtrip. Isi data peserta dan dapatkan konfirmasi booking langsung." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js" defer></script>
 
@@ -541,7 +542,10 @@
     }
 
     @media (max-width: 480px) {
-      .field-row, .package-grid, .review-detail {
+
+      .field-row,
+      .package-grid,
+      .review-detail {
         grid-template-columns: 1fr;
       }
 
@@ -647,40 +651,126 @@
     }
 
     /* ── Searchable Dropdown ───────────────────────────────────── */
-    .ss-wrap { position: relative; width: 100%; }
+    .ss-wrap {
+      position: relative;
+      width: 100%;
+    }
+
     .ss-trigger {
-      width: 100%; min-height: 40px; padding: 8px 12px;
-      border: 1.5px solid var(--gray-200); border-radius: 10px;
-      background: #fff; color: var(--gray-900); font-size: 13px;
-      font-weight: 600; font-family: inherit; cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      text-align: left; transition: border-color .15s;
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--gray-900);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      transition: border-color .15s;
     }
-    .ss-trigger.open { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-light); }
-    .ss-trigger-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ss-trigger-label.placeholder { color: var(--gray-400); font-weight: 500; }
+
+    .ss-trigger.open {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-light);
+    }
+
+    .ss-trigger-label {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ss-trigger-label.placeholder {
+      color: var(--gray-400);
+      font-weight: 500;
+    }
+
     .ss-menu {
-      position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 80;
-      background: #fff; border: 1.5px solid var(--blue-mid); border-radius: 10px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); overflow: hidden;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 80;
+      background: #fff;
+      border: 1.5px solid var(--blue-mid);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+      overflow: hidden;
     }
-    .ss-search-box { padding: 8px; border-bottom: 1px solid var(--gray-200); background: #f8fafc; }
+
+    .ss-search-box {
+      padding: 8px;
+      border-bottom: 1px solid var(--gray-200);
+      background: #f8fafc;
+    }
+
     .ss-search-input {
-      width: 100%; padding: 7px 10px; border: 1px solid var(--gray-300); border-radius: 8px;
-      font-size: 13px; font-family: inherit; outline: none; background: #fff; color: var(--gray-900);
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      background: #fff;
+      color: var(--gray-900);
     }
-    .ss-search-input:focus { border-color: var(--blue); }
-    .ss-list { max-height: 220px; overflow-y: auto; }
+
+    .ss-search-input:focus {
+      border-color: var(--blue);
+    }
+
+    .ss-list {
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
     .ss-opt {
-      width: 100%; text-align: left; padding: 9px 12px; border: 0; background: #fff;
-      font-size: 13px; font-family: inherit; color: var(--gray-800); cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border: 0;
+      background: #fff;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--gray-800);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       border-bottom: 1px solid #f1f5f9;
     }
-    .ss-opt:last-child { border-bottom: 0; }
-    .ss-opt:hover { background: #f0f9ff; }
-    .ss-opt.selected { background: var(--blue-light); color: var(--blue-dark); font-weight: 700; }
-    .ss-empty { padding: 12px; text-align: center; font-size: 12px; color: var(--gray-400); }
+
+    .ss-opt:last-child {
+      border-bottom: 0;
+    }
+
+    .ss-opt:hover {
+      background: #f0f9ff;
+    }
+
+    .ss-opt.selected {
+      background: var(--blue-light);
+      color: var(--blue-dark);
+      font-weight: 700;
+    }
+
+    .ss-empty {
+      padding: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--gray-400);
+    }
 
     .btn-add-person::before {
       content: '+';
@@ -1414,7 +1504,10 @@
         padding: 16px 14px;
       }
 
-      .btn-primary, .btn-secondary, .btn-add-person, .btn-wa {
+      .btn-primary,
+      .btn-secondary,
+      .btn-add-person,
+      .btn-wa {
         min-height: 46px;
       }
 
@@ -1425,34 +1518,66 @@
       .trip-info-header .trip-name {
         font-size: 17px;
       }
+
       .date-card-range {
         font-size: 22px;
       }
     }
+
     /* ── Modal S&K ────────────────────────────────────────────── */
     .tnc-overlay {
-      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.5); z-index: 999;
-      display: none; align-items: center; justify-content: center;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
       padding: 12px;
     }
+
     .tnc-modal {
-      background: white; border-radius: var(--radius-lg);
-      width: 100%; max-width: 550px; max-height: 88dvh;
-      display: flex; flex-direction: column; overflow: hidden;
+      background: white;
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 550px;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       box-shadow: var(--shadow-lg);
     }
+
     .tnc-header {
-      padding: 16px 20px; border-bottom: 1px solid var(--gray-200);
-      display: flex; justify-content: space-between; align-items: center;
-      font-weight: 700; font-size: 16px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 16px;
     }
+
     .tnc-body {
-      padding: 18px 20px; overflow-y: auto; font-size: 13.5px; line-height: 1.6;
+      padding: 18px 20px;
+      overflow-y: auto;
+      font-size: 13.5px;
+      line-height: 1.6;
       color: var(--gray-700);
     }
-    .tnc-close { cursor: pointer; color: var(--gray-500); padding: 4px; }
-    .tnc-close:hover { color: var(--gray-900); }
+
+    .tnc-close {
+      cursor: pointer;
+      color: var(--gray-500);
+      padding: 4px;
+    }
+
+    .tnc-close:hover {
+      color: var(--gray-900);
+    }
 
     /* ── Filter Chips & Accordion ─────────────────────────────── */
     .filter-strip {
@@ -1464,7 +1589,11 @@
       scrollbar-width: none;
       padding-bottom: 2px;
     }
-    .filter-strip::-webkit-scrollbar { display: none; }
+
+    .filter-strip::-webkit-scrollbar {
+      display: none;
+    }
+
     .filter-chip {
       padding: 7px 14px;
       border-radius: 999px;
@@ -1478,13 +1607,19 @@
       flex-shrink: 0;
       transition: all 0.15s ease;
     }
-    .filter-chip:hover { border-color: var(--blue); color: var(--blue-dark); }
+
+    .filter-chip:hover {
+      border-color: var(--blue);
+      color: var(--blue-dark);
+    }
+
     .filter-chip.active {
       border-color: var(--blue);
       background: var(--blue);
       color: var(--white);
       box-shadow: 0 2px 8px rgba(30, 157, 191, 0.25);
     }
+
     .filter-group-label {
       font-size: 11px;
       font-weight: 700;
@@ -1493,11 +1628,13 @@
       letter-spacing: .04em;
       margin-bottom: 6px;
     }
+
     .seg-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+
     .seg-btn {
       border: 1.5px solid var(--gray-200);
       border-radius: var(--radius);
@@ -1510,11 +1647,13 @@
       text-align: left;
       transition: all 0.15s ease;
     }
+
     .seg-btn.active {
       border-color: var(--blue);
       background: var(--blue-light);
       box-shadow: 0 0 0 3px rgba(30, 157, 191, 0.12);
     }
+
     .optional-toggle {
       width: 100%;
       background: var(--gray-50);
@@ -1530,6 +1669,7 @@
       justify-content: space-between;
       margin-bottom: 12px;
     }
+
     .quick-copy-btn {
       background: var(--blue-light);
       border: 1px solid var(--blue-mid);
@@ -1546,24 +1686,25 @@
       width: 100%;
       justify-content: center;
     }
-
   </style>
   <!-- Meta Pixel Code -->
   <script>
-  !function(f,b,e,v,n,t,s)
-  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-  n.queue=[];t=b.createElement(e);t.async=!0;
-  t.src=v;s=b.getElementsByTagName(e)[0];
-  s.parentNode.insertBefore(t,s)}(window, document,'script',
-  'https://connect.facebook.net/en_US/fbevents.js');
-  fbq('init', '28014387734865639');
-  fbq('track', 'PageView');
+    !function (f, b, e, v, n, t, s) {
+      if (f.fbq) return; n = f.fbq = function () {
+        n.callMethod ?
+        n.callMethod.apply(n, arguments) : n.queue.push(arguments)
+      };
+      if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
+      n.queue = []; t = b.createElement(e); t.async = !0;
+      t.src = v; s = b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t, s)
+    }(window, document, 'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '28014387734865639');
+    fbq('track', 'PageView');
   </script>
   <noscript><img height="1" width="1" style="display:none"
-  src="https://www.facebook.com/tr?id=28014387734865639&ev=PageView&noscript=1"
-  /></noscript>
+      src="https://www.facebook.com/tr?id=28014387734865639&ev=PageView&noscript=1" /></noscript>
   <!-- End Meta Pixel Code -->
 </head>
 
@@ -1610,7 +1751,7 @@
     function formatDateId(dateStr) {
       return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     }
-    
+
     function formatRupiah(num) {
       return Number(num).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
     }
@@ -1939,7 +2080,7 @@
           registrantIndex: state.registrantIndex,
           persons: state.persons,
         }));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function loadDraft() {
@@ -1953,11 +2094,11 @@
           state.registrantIndex = Number(parsed.registrantIndex) || 0;
           state.persons = parsed.persons.map(p => ({ ...emptyPerson(), ...p }));
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function clearDraft() {
-      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) { }
     }
 
     loadDraft();
@@ -2392,10 +2533,10 @@
       html += `
         <div class="seg-grid" style="margin-bottom: 14px;">
           ${['Open Trip', 'Private Trip'].map(cat => {
-            const active = state.category === cat;
-            const icon = cat === 'Open Trip' ? 'globe' : 'lock';
-            const sub = cat === 'Open Trip' ? 'Gabungan' : 'Khusus grup';
-            return `
+        const active = state.category === cat;
+        const icon = cat === 'Open Trip' ? 'globe' : 'lock';
+        const sub = cat === 'Open Trip' ? 'Gabungan' : 'Khusus grup';
+        return `
               <button type="button" class="seg-btn ${active ? 'active' : ''}" onclick="selectCategory('${cat}')">
                 <div class="trip-icon" style="width:34px;height:34px;"><i data-lucide="${icon}" class="inline-icon"></i></div>
                 <div style="min-width:0;">
@@ -2404,7 +2545,7 @@
                 </div>
               </button>
             `;
-          }).join('')}
+      }).join('')}
         </div>
       `;
 
@@ -2450,29 +2591,29 @@
         html += `
           <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(135px, 1fr));gap:8px;margin-bottom:14px;">
             ${transports.length > 0 ? renderSearchableSelect({
-              id: 'filter_transport',
-              value: state.transport || '__all__',
-              placeholder: 'Semua Transport',
-              searchPlaceholder: 'Cari transport...',
-              options: [{ value: '__all__', label: 'Semua Transport' }, ...transports.map(tr => ({ value: tr, label: tr }))],
-              onSelectExpr: (v) => selectTransport(v),
-            }) : ''}
+          id: 'filter_transport',
+          value: state.transport || '__all__',
+          placeholder: 'Semua Transport',
+          searchPlaceholder: 'Cari transport...',
+          options: [{ value: '__all__', label: 'Semua Transport' }, ...transports.map(tr => ({ value: tr, label: tr }))],
+          onSelectExpr: (v) => selectTransport(v),
+        }) : ''}
             ${durations.length > 0 ? renderSearchableSelect({
-              id: 'filter_duration',
-              value: state.duration || '__all__',
-              placeholder: 'Semua Durasi',
-              searchPlaceholder: 'Cari durasi...',
-              options: [{ value: '__all__', label: 'Semua Durasi' }, ...durations.map(dur => ({ value: dur, label: dur }))],
-              onSelectExpr: (v) => selectDuration(v),
-            }) : ''}
+          id: 'filter_duration',
+          value: state.duration || '__all__',
+          placeholder: 'Semua Durasi',
+          searchPlaceholder: 'Cari durasi...',
+          options: [{ value: '__all__', label: 'Semua Durasi' }, ...durations.map(dur => ({ value: dur, label: dur }))],
+          onSelectExpr: (v) => selectDuration(v),
+        }) : ''}
             ${mepos.length > 0 ? renderSearchableSelect({
-              id: 'filter_mepo',
-              value: state.selectedMepo || '__all__',
-              placeholder: 'Semua Start Point',
-              searchPlaceholder: 'Cari start point...',
-              options: [{ value: '__all__', label: 'Semua Start Point' }, ...mepos.map(m => ({ value: m, label: m }))],
-              onSelectExpr: (v) => selectMepo(v),
-            }) : ''}
+          id: 'filter_mepo',
+          value: state.selectedMepo || '__all__',
+          placeholder: 'Semua Start Point',
+          searchPlaceholder: 'Cari start point...',
+          options: [{ value: '__all__', label: 'Semua Start Point' }, ...mepos.map(m => ({ value: m, label: m }))],
+          onSelectExpr: (v) => selectMepo(v),
+        }) : ''}
           </div>
         `;
       }
@@ -2645,28 +2786,87 @@
     // ── STEP 2: Data Peserta ────────────────────────────────────────────
     function renderStep2(app) {
       const trip = state.selectedTrip;
-      let badgeText = '';
+      let tripCardHtml = '';
       if (trip) {
         const rangeStr = trip.start_date && trip.end_date
           ? `${formatDate(trip.start_date)} — ${formatDate(trip.end_date)}` : '';
-        badgeText = `<i data-lucide="ticket" class="inline-icon"></i> ${trip.trip_name}${rangeStr ? ' · ' + rangeStr : ''}${state.selectedMepo && state.selectedMepo !== '-' ? ' · Start Point: ' + state.selectedMepo : ''}`;
+        let basePrice = 0;
+        if (trip.mepo_prices) {
+          if (state.category === 'Private Trip') {
+            const key = `${state.persons.length} Orang`;
+            basePrice = trip.mepo_prices[key] || trip.mepo_prices['5 Orang'] || 0;
+          } else if (state.selectedMepo && trip.mepo_prices[state.selectedMepo]) {
+            basePrice = trip.mepo_prices[state.selectedMepo];
+          }
+        }
+        const booked = participantCounts[trip.id] || 0;
+        const promoText = getActivePromoSummary(trip, booked);
+        const metaChips = [
+          rangeStr ? `<span style="display:inline-flex;align-items:center;gap:5px;color:var(--gray-700);font-size:12.5px;font-weight:600;"><i data-lucide="calendar" class="inline-icon" style="color:var(--blue)"></i>${rangeStr}</span>` : '',
+          state.selectedMepo && state.selectedMepo !== '-' ? `<span style="display:inline-flex;align-items:center;gap:5px;color:var(--gray-700);font-size:12.5px;font-weight:600;"><i data-lucide="map-pin" class="inline-icon" style="color:var(--orange)"></i>Start Point: ${state.selectedMepo}</span>` : '',
+        ].filter(Boolean).join('');
+
+        tripCardHtml = `
+          <div style="background:linear-gradient(135deg,#f0f9fc 0%,#fffbf2 100%);border:1.5px solid var(--blue-mid);border-radius:14px;padding:14px 16px;margin-bottom:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
+                <span style="display:inline-flex;align-items:center;gap:4px;background:var(--blue);color:#fff;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.03em;text-transform:uppercase;">
+                  <i data-lucide="ticket" style="width:12px;height:12px;"></i> Trip Dipilih
+                </span>
+                ${[trip.trip_type, trip.duration].filter(Boolean).length ? `<span style="font-size:12px;font-weight:700;color:var(--blue-dark);">${[trip.trip_type, trip.duration].filter(Boolean).join(' · ')}</span>` : ''}
+              </div>
+              <button type="button" onclick="goBack(2)" style="background:#fff;border:1px solid var(--gray-300);border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;color:var(--gray-700);cursor:pointer;font-family:inherit;flex-shrink:0;">
+                Ganti Trip
+              </button>
+            </div>
+            <div style="font-size:16px;font-weight:800;color:var(--gray-900);line-height:1.3;margin-bottom:8px;">${trip.trip_name}</div>
+            ${metaChips ? `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;">${metaChips}</div>` : ''}
+            ${(basePrice > 0 || promoText) ? `
+              <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--blue-mid);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                ${basePrice > 0 ? `<div style="font-size:15px;font-weight:800;color:var(--blue-dark);">Rp ${Number(basePrice).toLocaleString('id-ID')}<span style="font-size:11.5px;font-weight:600;color:var(--gray-500);">/org</span></div>` : '<div></div>'}
+                ${promoText ? `<span style="background:#dcfce7;color:#15803d;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;">${promoText}</span>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
       }
+
+      const isSolo = state.bookingType === 'solo';
+      const isGroupType = state.bookingType === 'group';
 
       let html = `
     <div class="section-title">Data Pemesanan & Peserta</div>
     <div class="section-sub">Isi data dengan benar sesuai KTP</div>
-    ${badgeText ? `<div class="trip-badge"><i data-lucide="ticket" class="inline-icon"></i> ${badgeText}</div>` : ''}
+    ${tripCardHtml}
 
-    <div class="card" style="margin-bottom: 24px; padding: 16px;">
-      <div style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Tipe Booking</div>
-      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-        <label style="flex: 1; min-width: 140px; display: flex; align-items: center; gap: 8px; padding: 12px; border: 1.5px solid ${state.bookingType === 'solo' ? 'var(--blue)' : 'var(--gray-200)'}; border-radius: 8px; cursor: pointer; background: ${state.bookingType === 'solo' ? 'var(--blue-light)' : '#fff'};">
-          <input type="radio" name="booking_type" value="solo" ${state.bookingType === 'solo' ? 'checked' : ''} onchange="setBookingType('solo')" style="margin: 0;">
-          <span style="font-weight: 600; color: ${state.bookingType === 'solo' ? 'var(--blue-dark)' : 'var(--gray-700)'}">Solo (1 Orang)</span>
+    <div class="card" style="margin-bottom: 20px; padding: 16px;">
+      <div style="font-size: 13.5px; font-weight: 800; color: var(--gray-900); margin-bottom: 12px;">Tipe Booking</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+        <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1.5px solid ${isSolo ? 'var(--blue)' : 'var(--gray-200)'}; border-radius: 12px; cursor: pointer; background: ${isSolo ? 'var(--blue-light)' : '#fff'}; transition: all .15s;">
+          <input type="radio" name="booking_type" value="solo" ${isSolo ? 'checked' : ''} onchange="setBookingType('solo')" style="display:none;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <div style="width:36px;height:36px;border-radius:10px;background:${isSolo ? 'var(--blue)' : 'var(--gray-100)'};color:${isSolo ? '#fff' : 'var(--gray-500)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <i data-lucide="user" style="width:18px;height:18px;"></i>
+            </div>
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:800;color:${isSolo ? 'var(--blue-dark)' : 'var(--gray-900)'};">Solo</div>
+              <div style="font-size:11.5px;color:var(--gray-500);">Daftar untuk 1 peserta</div>
+            </div>
+          </div>
+          <div style="width:18px;height:18px;border-radius:50%;border:2px solid ${isSolo ? 'var(--blue)' : 'var(--gray-300)'};background:${isSolo ? 'var(--blue)' : '#fff'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;">${isSolo ? '✓' : ''}</div>
         </label>
-        <label style="flex: 1; min-width: 140px; display: flex; align-items: center; gap: 8px; padding: 12px; border: 1.5px solid ${state.bookingType === 'group' ? 'var(--blue)' : 'var(--gray-200)'}; border-radius: 8px; cursor: pointer; background: ${state.bookingType === 'group' ? 'var(--blue-light)' : '#fff'};">
-          <input type="radio" name="booking_type" value="group" ${state.bookingType === 'group' ? 'checked' : ''} onchange="setBookingType('group')" style="margin: 0;">
-          <span style="font-weight: 600; color: ${state.bookingType === 'group' ? 'var(--blue-dark)' : 'var(--gray-700)'}">Rombongan (> 1 Orang)</span>
+        <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1.5px solid ${isGroupType ? 'var(--blue)' : 'var(--gray-200)'}; border-radius: 12px; cursor: pointer; background: ${isGroupType ? 'var(--blue-light)' : '#fff'}; transition: all .15s;">
+          <input type="radio" name="booking_type" value="group" ${isGroupType ? 'checked' : ''} onchange="setBookingType('group')" style="display:none;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <div style="width:36px;height:36px;border-radius:10px;background:${isGroupType ? 'var(--blue)' : 'var(--gray-100)'};color:${isGroupType ? '#fff' : 'var(--gray-500)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <i data-lucide="users" style="width:18px;height:18px;"></i>
+            </div>
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:800;color:${isGroupType ? 'var(--blue-dark)' : 'var(--gray-900)'};">Group</div>
+              <div style="font-size:11.5px;color:var(--gray-500);">Daftar bareng teman / keluarga</div>
+            </div>
+          </div>
+          <div style="width:18px;height:18px;border-radius:50%;border:2px solid ${isGroupType ? 'var(--blue)' : 'var(--gray-300)'};background:${isGroupType ? 'var(--blue)' : '#fff'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;">${isGroupType ? '✓' : ''}</div>
         </label>
       </div>
     </div>
@@ -2783,16 +2983,16 @@
           <div class="field-group">
             <label class="field-label">Jenis Kelamin <span class="req">*</span></label>
             ${renderSearchableSelect({
-              id: `p${i}_jenis_kelamin`,
-              value: p.jenis_kelamin || '',
-              placeholder: '-- Pilih --',
-              searchPlaceholder: 'Cari jenis kelamin...',
-              options: [
-                { value: 'Laki-laki', label: 'Laki-laki' },
-                { value: 'Perempuan', label: 'Perempuan' },
-              ],
-              onSelectExpr: (v) => updatePerson(i, 'jenis_kelamin', v),
-            })}
+        id: `p${i}_jenis_kelamin`,
+        value: p.jenis_kelamin || '',
+        placeholder: '-- Pilih --',
+        searchPlaceholder: 'Cari jenis kelamin...',
+        options: [
+          { value: 'Laki-laki', label: 'Laki-laki' },
+          { value: 'Perempuan', label: 'Perempuan' },
+        ],
+        onSelectExpr: (v) => updatePerson(i, 'jenis_kelamin', v),
+      })}
           </div>
           ${state.registrantIndex === i ? `
             <div class="field-group">
@@ -2837,19 +3037,19 @@
             <div class="field-group">
               <label class="field-label">Nomer Fins (Kaki Bebek)</label>
               ${renderSearchableSelect({
-                id: `p${i}_fins_size`,
-                value: p.fins_size || '',
-                placeholder: '-- Pilih Ukuran Fins --',
-                searchPlaceholder: 'Cari ukuran fins...',
-                options: [
-                  { value: '36-38', label: '36 - 38' },
-                  { value: '38-40', label: '38 - 40' },
-                  { value: '40-42', label: '40 - 42' },
-                  { value: '42-44', label: '42 - 44' },
-                  { value: 'Bawa Sendiri', label: 'Bawa Sendiri / Tidak Perlu' },
-                ],
-                onSelectExpr: (v) => updatePerson(i, 'fins_size', v),
-              })}
+        id: `p${i}_fins_size`,
+        value: p.fins_size || '',
+        placeholder: '-- Pilih Ukuran Fins --',
+        searchPlaceholder: 'Cari ukuran fins...',
+        options: [
+          { value: '36-38', label: '36 - 38' },
+          { value: '38-40', label: '38 - 40' },
+          { value: '40-42', label: '40 - 42' },
+          { value: '42-44', label: '42 - 44' },
+          { value: 'Bawa Sendiri', label: 'Bawa Sendiri / Tidak Perlu' },
+        ],
+        onSelectExpr: (v) => updatePerson(i, 'fins_size', v),
+      })}
             </div>
             <div class="field-group">
               <label class="field-label">Keberangkatan Peserta</label>
@@ -2862,17 +3062,17 @@
           <div class="field-group">
             <label class="field-label">Kepulangan Peserta (Khusus Pelni — Request / Add-On)</label>
             ${renderSearchableSelect({
-              id: `p${i}_return_flight`,
-              value: p.return_flight || '',
-              placeholder: `Sesuai Trip (Include — ${autoDeparture})`,
-              searchPlaceholder: 'Cari opsi kepulangan...',
-              options: [
-                { value: '', label: `Sesuai Trip (Include — ${autoDeparture})` },
-                { value: 'Pulang Pelni s/d Ambon + Lanjut Pesawat (Exclude)', label: 'Pulang Pelni (Include) s/d Ambon, lanjut Pesawat ke kota tujuan (Exclude)' },
-                { value: 'Request Pesawat Add-On (Exclude)', label: 'Request Pesawat Add-On (Exclude)' },
-              ],
-              onSelectExpr: (v) => updatePerson(i, 'return_flight', v),
-            })}
+        id: `p${i}_return_flight`,
+        value: p.return_flight || '',
+        placeholder: `Sesuai Trip (Include — ${autoDeparture})`,
+        searchPlaceholder: 'Cari opsi kepulangan...',
+        options: [
+          { value: '', label: `Sesuai Trip (Include — ${autoDeparture})` },
+          { value: 'Pulang Pelni s/d Ambon + Lanjut Pesawat (Exclude)', label: 'Pulang Pelni (Include) s/d Ambon, lanjut Pesawat ke kota tujuan (Exclude)' },
+          { value: 'Request Pesawat Add-On (Exclude)', label: 'Request Pesawat Add-On (Exclude)' },
+        ],
+        onSelectExpr: (v) => updatePerson(i, 'return_flight', v),
+      })}
             ${p.return_flight ? `
               <input class="field-input" type="text" id="p${i}_return_flight_note" value="${p.return_flight_note || ''}"
                 placeholder="Tujuan kota / jam pesawat yang diinginkan (opsional)"
@@ -3396,13 +3596,13 @@
 
       try {
         const groupId = state.bookingType === 'group' ? crypto.randomUUID() : null;
-        const groupName = state.bookingType === 'group' 
+        const groupName = state.bookingType === 'group'
           ? (state.groupName && state.groupName.trim() ? state.groupName.trim() : `${state.persons[0].full_name} +${state.persons.length - 1}`) : null;
 
         const tripType = state.selectedTrip?.trip_type || '';
-        const tripPrefix = tripType === 'Via Pelni' ? 'PEL' : 
-                           tripType === 'Via Fastboat' ? 'FAST' : 
-                           state.selectedTrip?.trip_category === 'Private Trip' ? 'PRV' : 'OT';
+        const tripPrefix = tripType === 'Via Pelni' ? 'PEL' :
+          tripType === 'Via Fastboat' ? 'FAST' :
+            state.selectedTrip?.trip_category === 'Private Trip' ? 'PRV' : 'OT';
 
         const { data: countData, error: rpcError } = await sb.rpc('get_participants_count');
         const count = rpcError ? 0 : (countData || 0);
@@ -3412,7 +3612,7 @@
         const phoneDigits = firstPhone.replace(/\D/g, '').slice(-4).padStart(4, '0');
 
         state.bookingRef = `NEJ-${tripPrefix}-${seq}${phoneDigits}`;
-        
+
         let basePrice = 0;
         if (state.selectedTrip && state.selectedTrip.mepo_prices) {
           if (state.category === 'Private Trip') {
@@ -3615,7 +3815,7 @@
           allTrips = JSON.parse(cached);
           processUrlParams();
           render();
-        } catch (e) {}
+        } catch (e) { }
       }
 
       // 2. Fetch data terbaru dari Supabase di background
@@ -3662,15 +3862,15 @@
                 });
                 console.log('[Nejtrip] Participant counts:', participantCounts);
               }
-            } catch(e) { console.warn('[Nejtrip] Participant count error:', e); }
-            
+            } catch (e) { console.warn('[Nejtrip] Participant count error:', e); }
+
             // Render ulang dengan data terbaru
             processUrlParams();
             render();
           }
         } catch (e) { console.warn('Error loading trips:', e); }
       }
-      
+
       // Jika tidak ada cache, pastikan kita tetap render (hilangkan loading screen)
       if (!cached) {
         processUrlParams();
@@ -3701,11 +3901,11 @@
       if (e) e.preventDefault();
       const content = document.getElementById('tnc-content');
       // For now, use the same TNC for all transports as requested
-      content.innerHTML = TNC_PELNI; 
+      content.innerHTML = TNC_PELNI;
       document.getElementById('tnc-modal').style.display = 'flex';
       lucide.createIcons();
     }
-    
+
     function closeTnc() {
       document.getElementById('tnc-modal').style.display = 'none';
     }
