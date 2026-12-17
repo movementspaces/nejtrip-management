@@ -757,7 +757,7 @@ export function ItineraryBoard({ days, onChange, employees = [] }) {
       {pendingPreset && (
         <div
           style={{
-            position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)',
+            position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 1100,
           }}
           onClick={() => setPendingPreset(null)}

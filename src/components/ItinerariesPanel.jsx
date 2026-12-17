@@ -625,7 +625,7 @@ export function ItinerariesPanel({
       {previewTrip && (
         <div
           style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(3px)',
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, zIndex: 990,
           }}
           onClick={() => setPreviewTrip(null)}

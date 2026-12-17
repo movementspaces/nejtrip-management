@@ -145,7 +145,6 @@ export default function ParticipantGroupForm({ trip: initialTrip, onSubmit, onCa
       position: 'fixed',
       inset: 0,
       backgroundColor: 'rgba(0,0,0,0.45)',
-      backdropFilter: 'blur(4px)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',

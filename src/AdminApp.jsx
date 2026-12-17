@@ -1098,10 +1098,23 @@ function App() {
     const payload = normalizePayload(targetSection, form);
     setLoading(true); setMessage('');
     try {
-      const req = editTarget
-        ? supabase.from(targetSection.key).update(payload).eq('id', editTarget.id).select().single()
-        : supabase.from(targetSection.key).insert(payload).select().single();
-      const { data, error } = await req;
+      let currentPayload = { ...payload };
+      let data, error;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const req = editTarget
+          ? supabase.from(targetSection.key).update(currentPayload).eq('id', editTarget.id).select().single()
+          : supabase.from(targetSection.key).insert(currentPayload).select().single();
+        ({ data, error } = await req);
+        if (!error) break;
+        const msg = String(error.message || '');
+        const match = msg.match(/Could not find the '([^']+)' column/i) || msg.match(/column "([^"]+)" of relation/i);
+        if (match && match[1] && Object.prototype.hasOwnProperty.call(currentPayload, match[1])) {
+          console.warn(`Kolom ${match[1]} belum ada di tabel ${targetSection.key}, skip kolom tersebut.`);
+          delete currentPayload[match[1]];
+          continue;
+        }
+        break;
+      }
       if (error) throw error;
 
       console.log('Saved:', { activeKey: targetSection.key, participantStatus: form.participant_status, packagePrice: form.package_price });
@@ -2000,7 +2013,7 @@ function App() {
       {/* Sidebar Overlay for Mobile */}
       {isMobile && sidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[999] transition-opacity duration-300"
+          className="fixed inset-0 bg-black/50 z-[999] transition-opacity duration-300"
           style={{ top: '72px' }}
           onClick={() => setSidebarOpen(false)}
         />

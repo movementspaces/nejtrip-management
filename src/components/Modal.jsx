@@ -7,7 +7,6 @@ const s = {
   overlay: {
     alignItems: 'center',
     background: 'rgba(0,0,0,0.45)',
-    backdropFilter: 'blur(4px)',
     bottom: 0, left: 0, right: 0, top: 0,
     display: 'flex',
     justifyContent: 'center',
