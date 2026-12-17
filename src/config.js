@@ -330,7 +330,7 @@ export const navSections = [
   },
   {
     title: 'Data Master',
-    keys: ['vendors', 'employees', 'employee_earnings', 'evaluations']
+    keys: ['vendors', 'employees', 'evaluations']
   }
 ];
 
